@@ -1,6 +1,7 @@
 #include <cxxg/Game.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <cxxg/Utils.h>
 
 namespace cxxg {
@@ -11,7 +12,14 @@ Game::Game(Screen &Scr)
       [this](const auto &Scr) { handleResize(Scr.getSize()); });
 }
 
+Game::~Game() { utils::restoreBufferedInput(); }
+
 void Game::initialize(bool BufferedInput, unsigned TDU) {
+  // Make sure the terminal is restored when the program exits without
+  // destroying the game, e.g. by calling exit() from a signal handler.
+  static const int AtExitRegistered = std::atexit(utils::restoreBufferedInput);
+  (void)AtExitRegistered;
+
   // switch input if requested input type buffered/un-buffered does not match
   // the current one
   if (BufferedInput != utils::hasBufferedInput()) {
@@ -59,9 +67,7 @@ void Game::handleShowNotifications(bool Clear) {
 
 void Game::handleExit() {
   // set input back to buffered input
-  if (!utils::hasBufferedInput()) {
-    utils::switchBufferedInput();
-  }
+  utils::restoreBufferedInput();
 }
 
 RowAccessor Game::notify() {

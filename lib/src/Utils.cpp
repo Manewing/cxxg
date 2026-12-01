@@ -56,6 +56,12 @@ void registerSigintHandler(::std::function<void()> const &Handler) {
   signal(SIGINT, handleSigint);
 }
 
+void restoreBufferedInput() {
+  if (!hasBufferedInput()) {
+    switchBufferedInput();
+  }
+}
+
 std::time_t getTimeStamp() {
   auto Now = std::chrono::system_clock::now();
   return std::chrono::system_clock::to_time_t(Now);

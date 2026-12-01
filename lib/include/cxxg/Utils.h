@@ -69,6 +69,10 @@ bool hasBufferedInput();
 /// un-buffered (no '\n' needed for character input) or vice versa.
 void switchBufferedInput();
 
+/// Switches the input back to buffered if it is currently un-buffered, i.e.
+/// restores the terminal to the state it had before the game started.
+void restoreBufferedInput();
+
 /// Returns the path to the home directory if it could be acquired or
 /// empty string if not.
 std::filesystem::path getHomeDir();
