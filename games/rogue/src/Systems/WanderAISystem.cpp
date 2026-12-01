@@ -1,11 +1,9 @@
 #include <rogue/Components/AI.h>
 #include <rogue/Components/Transform.h>
 #include <rogue/Level.h>
+#include <rogue/Random.h>
 #include <rogue/Systems/WanderAISystem.h>
 #include <ymir/Noise.hpp>
-
-// FIXME move this, also should this be based on the level seed?
-static std::random_device RandomEngine;
 
 namespace rogue {
 
@@ -63,8 +61,8 @@ void WanderAISystem::updateEntity(entt::entity Entity, PositionComp &PC,
 ymir::Point2d<int>
 WanderAISystem::findRandomNonBlockedPosNextTo(ymir::Point2d<int> AtPos) const {
   auto AllNextPos = L.getAllNonBodyBlockedPosNextTo(AtPos);
-  auto It =
-      ymir::randomIterator(AllNextPos.begin(), AllNextPos.end(), RandomEngine);
+  auto It = ymir::randomIterator(AllNextPos.begin(), AllNextPos.end(),
+                                 random::getEngine());
   if (AllNextPos.empty() || It == AllNextPos.end()) {
     return AtPos;
   }

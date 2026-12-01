@@ -42,6 +42,7 @@ set(HEADER_FILES
   include/rogue/SaveGame.h
   include/rogue/Serialization.h
   include/rogue/Parser.h
+  include/rogue/Random.h
   include/rogue/RenderEventCollector.h
   include/rogue/Renderer.h
   include/rogue/Systems/AttackAISystem.h
@@ -122,6 +123,7 @@ set(SOURCE_FILES
   src/SaveGame.cpp
   src/Serialization.cpp
   src/Parser.cpp
+  src/Random.cpp
   src/RenderEventCollector.cpp
   src/Renderer.cpp
   src/Systems/AgilitySystem.cpp

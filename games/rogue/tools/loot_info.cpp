@@ -4,6 +4,7 @@
 #include <map>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffect.h>
+#include <rogue/Random.h>
 #include <rogue/UI/Item.h>
 #include <string>
 
@@ -217,7 +218,7 @@ int wrapped_main(int Argc, char *Argv[]) {
     dumpUsage(Argv[0]);
     return 1;
   }
-  std::srand(std::time(nullptr));
+  rogue::random::seed(std::time(nullptr));
 
   std::filesystem::path ItemDbConfig = Argv[1];
   if (!std::filesystem::exists(ItemDbConfig)) {

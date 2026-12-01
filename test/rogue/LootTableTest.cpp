@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <rogue/LootTable.h>
+#include <rogue/Random.h>
 
 namespace {
 
@@ -36,7 +37,7 @@ TEST(LootTableTest, SimpleLoot) {
   EXPECT_EQ(LTB.getSlotForRoll(15, LTB.getSlots()), 2);
   EXPECT_EQ(LTB.getSlotForRoll(30, LTB.getSlots()), 2);
 
-  std::srand(0);
+  rogue::random::seed(0);
   auto Loot = LTB.generateLoot();
   EXPECT_EQ(Loot.size(), 3);
 }
@@ -92,7 +93,7 @@ TEST(LootTableTest, NestedLootTables) {
                               {CoinsLTB, -1},
                           });
 
-  std::srand(0);
+  rogue::random::seed(0);
   auto Loot = LTB.generateLoot();
   EXPECT_EQ(Loot.size(), 3);
   EXPECT_EQ(Loot.at(0).ItId, 4);

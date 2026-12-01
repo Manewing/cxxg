@@ -13,6 +13,7 @@
 #include <rogue/Game.h>
 #include <rogue/GameConfig.h>
 #include <rogue/InventoryHandler.h>
+#include <rogue/Random.h>
 #include <rogue/Renderer.h>
 #include <rogue/UI/CommandLine.h>
 #include <rogue/UI/Controls.h>
@@ -64,7 +65,7 @@ void fillPlayerInventory(entt::registry &Reg, entt::entity Player,
 
 void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
   // Set seed for random number generator
-  std::srand(Cfg.Seed);
+  random::seed(Cfg.Seed);
 
   EHW.setEventHub(&EvHub);
   EHW.subscribe(*this, &Game::onEntityDiedEvent);

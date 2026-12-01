@@ -8,14 +8,12 @@
 #include <rogue/Components/Visual.h>
 #include <rogue/Event.h>
 #include <rogue/History.h>
+#include <rogue/Random.h>
 #include <rogue/Systems/CombatSystem.h>
 
 namespace rogue {
 
 namespace {
-
-// FIXME move this, also should this be based on the level seed?
-static std::random_device RandomEngine;
 
 /// Applies combat components to entities either being the target of an attack
 /// or the attacker.
@@ -72,7 +70,7 @@ std::optional<unsigned> applyDamage(entt::registry &Reg,
         Reg.any_of<BlindedDebuffComp>(DC.Source) ? 100.0 : 50.0;
 
     std::uniform_real_distribution<StatValue> Chance(0, MaxChance);
-    if (Chance(RandomEngine) <= BC->BlockChance) {
+    if (Chance(random::getEngine()) <= BC->BlockChance) {
       return std::nullopt;
     }
   }

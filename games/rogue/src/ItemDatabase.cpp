@@ -9,6 +9,7 @@
 #include <rogue/ItemSpecialization.h>
 #include <rogue/JSON.h>
 #include <rogue/JSONHelpers.h>
+#include <rogue/Random.h>
 
 namespace rogue {
 
@@ -633,7 +634,7 @@ ItemProtoId ItemDatabase::getRandomItemId() const {
   if (ItemProtos.empty()) {
     throw std::out_of_range("No item prototypes");
   }
-  const auto Idx = rand() % ItemProtos.size();
+  const auto Idx = random::uniformInt<std::size_t>(0, ItemProtos.size() - 1);
   const auto It = std::next(ItemProtos.begin(), Idx);
   return It->first;
 }

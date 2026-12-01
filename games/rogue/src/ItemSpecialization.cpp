@@ -3,20 +3,22 @@
 #include <rogue/ItemEffectImpl.h>
 #include <rogue/ItemPrototype.h>
 #include <rogue/ItemSpecialization.h>
+#include <rogue/Random.h>
 
 namespace rogue {
 
 std::shared_ptr<ItemEffect> StatsBuffSpecialization::createEffect() const {
   // Compute points to spent
   assert(MinPoints <= MaxPoints);
-  StatPoint Points = std::rand() % (MaxPoints - MinPoints + 1) + MinPoints;
+  StatPoint Points = random::uniformInt(MinPoints, MaxPoints);
 
   StatPoints Stats;
   auto AllStats = Stats.all();
 
   // Distribute points
   while (Points-- > 0) {
-    auto *Stat = AllStats[std::rand() % AllStats.size()];
+    auto *Stat =
+        AllStats[random::uniformInt<std::size_t>(0, AllStats.size() - 1)];
     *Stat += 1;
   }
 

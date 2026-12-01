@@ -1,6 +1,7 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <rogue/LevelDatabase.h>
+#include <rogue/Random.h>
 
 namespace {
 
@@ -32,7 +33,7 @@ TEST(LevelDatabaseTest, LevelTableGetSlotForRoll) {
   EXPECT_EQ(LTB.getSlotForRoll(15, LTB.getSlots()), 2);
   EXPECT_EQ(LTB.getSlotForRoll(30, LTB.getSlots()), 2);
 
-  std::srand(0);
+  rogue::random::seed(0);
   auto LI = LTB.getLevelInfo();
   (void)LI;
 }
@@ -93,7 +94,7 @@ TEST(LevelDatabaseTest, LevelDatabaseLoad) {
   OutStream.close();
 
   rogue::LevelDatabase Db = rogue::LevelDatabase::load(LevelDbConfig);
-  std::srand(0);
+  rogue::random::seed(0);
   auto LI = Db.getLevelInfo("level_1");
   EXPECT_EQ(LI.WorldType, "multi_level_dungeon");
   EXPECT_EQ(LI.LevelConfig, "levels/sewers.json");

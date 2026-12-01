@@ -9,12 +9,11 @@
 #include <rogue/EventHub.h>
 #include <rogue/ItemEffectImpl.h>
 #include <rogue/Level.h>
+#include <rogue/Random.h>
 #include <rogue/Systems/CombatSystem.h>
 #include <sstream>
 
 namespace rogue {
-
-static std::random_device RandomEngine;
 
 std::shared_ptr<ItemEffect> SetMeleeCompEffect::clone() const {
   return std::make_shared<SetMeleeCompEffect>(*this);
@@ -380,7 +379,7 @@ void DiscAreaHitEffect::createDamageEt(entt::registry &Reg,
   if (MaxTicks == 0) {
     Ticks = 0;
   } else if (MinTicks != -1U) {
-    Ticks = std::rand() % (MaxTicks - MinTicks + 1) + MinTicks;
+    Ticks = random::uniformInt(MinTicks, MaxTicks);
   }
   auto Et = createTempDamage(Reg, DC, Pos, EffectTile, Ticks);
 
@@ -462,7 +461,7 @@ void LearnRecipeEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
     return;
   }
 
-  auto Idx = std::rand() % AvailableRecipes.size();
+  auto Idx = random::uniformInt<std::size_t>(0, AvailableRecipes.size() - 1);
   const auto &RecipeId = AvailableRecipes[Idx];
 
   PC->KnownRecipes.insert(RecipeId);
@@ -501,7 +500,7 @@ void SpawnEntityEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
 
   if (Chance != 0) {
     std::uniform_real_distribution<double> Dist(0, 1);
-    if (Dist(RandomEngine) > Chance) {
+    if (Dist(random::getEngine()) > Chance) {
       return;
     }
   }

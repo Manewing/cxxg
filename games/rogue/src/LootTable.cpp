@@ -2,6 +2,7 @@
 #include <cassert>
 #include <random>
 #include <rogue/LootTable.h>
+#include <rogue/Random.h>
 #include <stdexcept>
 
 namespace rogue {
@@ -20,7 +21,7 @@ LootItem::LootItem(ItemProtoId ItId, unsigned MinCount, unsigned MaxCount)
 ItemProtoId LootItem::getItemId() const { return ItId; }
 
 void LootItem::fillLoot(std::vector<LootReward> &Loot) const {
-  auto Count = MinCount + std::rand() % (MaxCount - MinCount + 1);
+  auto Count = random::uniformInt(MinCount, MaxCount);
   Loot.push_back({ItId, Count});
 }
 
@@ -41,7 +42,7 @@ std::size_t LootTable::rollForSlot(const std::vector<LootSlot> &Slots) {
   for (const auto &Slot : Slots) {
     TotalWeight += Slot.Weight;
   }
-  int Roll = std::rand() % TotalWeight;
+  int Roll = random::uniformInt(0, TotalWeight - 1);
   return getSlotForRoll(Roll, Slots);
 }
 

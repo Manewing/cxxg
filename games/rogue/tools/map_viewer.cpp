@@ -7,6 +7,7 @@
 #include <rogue/ItemDatabase.h>
 #include <rogue/LevelDatabase.h>
 #include <rogue/LevelGenerator.h>
+#include <rogue/Random.h>
 #include <rogue/RenderEventCollector.h>
 #include <rogue/Renderer.h>
 #include <ymir/LayeredMap.hpp>
@@ -42,7 +43,7 @@ int main(int Argc, char *Argv[]) {
   } else {
     Cfg.Seed = std::time(nullptr);
   }
-  std::srand(Cfg.Seed);
+  rogue::random::seed(Cfg.Seed);
 
   cxxg::Screen Scr(cxxg::Screen::getTerminalSize());
   cxxg::utils::registerSigintHandler([]() { exit(0); });
