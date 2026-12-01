@@ -33,9 +33,11 @@ bool setStdinBlocking(bool Enabled) {
 }
 
 int readChar() {
-  unsigned char Char;
-  if (read(STDIN_FILENO, &Char, sizeof(Char)) < 0) {
-    return EOF;
+  unsigned char Char = 0;
+  // read() returns 0 at the end of the input and -1 on errors or if no input
+  // is available in non-blocking mode, in all cases no character was read
+  if (read(STDIN_FILENO, &Char, sizeof(Char)) <= 0) {
+    return KEY_INVALID;
   }
   return Char;
 }
