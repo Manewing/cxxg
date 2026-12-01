@@ -47,4 +47,49 @@ TEST(cxxg, Colors) {
   EXPECT_EQ(SS.str(), Ref.str()) << "RowColoredOutput";
 }
 
+TEST(cxxg, SetColor) {
+  const ::cxxg::types::TermColor None = ::cxxg::types::Color::NONE;
+  const ::cxxg::types::TermColor Red = ::cxxg::types::Color::RED;
+  using ColorInfo = ::std::vector<::cxxg::types::TermColor>;
+
+  // start is included, end is excluded
+  {
+    ::cxxg::Row Row(6);
+    Row.setColor(2, 4, Red);
+    EXPECT_EQ(Row.getColorInfo(), ColorInfo({None, None, Red, Red, None, None}))
+        << "RowSetColor";
+  }
+
+  // positions outside of the row are ignored
+  {
+    ::cxxg::Row Row(6);
+    Row.setColor(-3, 1, Red);
+    Row.setColor(5, 20, Red);
+    EXPECT_EQ(Row.getColorInfo(), ColorInfo({Red, None, None, None, None, Red}))
+        << "RowSetColorOutOfRange";
+  }
+
+  // empty and inverted intervals do not change anything
+  {
+    ::cxxg::Row Row(6);
+    Row.setColor(3, 3, Red);
+    Row.setColor(4, 2, Red);
+    Row.setColor(-5, -1, Red);
+    Row.setColor(6, 9, Red);
+    EXPECT_EQ(Row.getColorInfo(), ColorInfo(6, None)) << "RowSetColorEmpty";
+  }
+
+  // screen: bottom row is included, bottom column is excluded
+  {
+    ::std::stringstream SS;
+    ::cxxg::Screen Screen(::cxxg::types::Size{4, 4}, SS, false);
+    Screen.setColor({1, 1}, {3, 2}, Red);
+    const auto &ConstScreen = Screen;
+    EXPECT_EQ(ConstScreen[0].getColorInfo(), ColorInfo(4, None));
+    EXPECT_EQ(ConstScreen[1].getColorInfo(), ColorInfo({None, Red, Red, None}));
+    EXPECT_EQ(ConstScreen[2].getColorInfo(), ColorInfo({None, Red, Red, None}));
+    EXPECT_EQ(ConstScreen[3].getColorInfo(), ColorInfo(4, None));
+  }
+}
+
 } // namespace

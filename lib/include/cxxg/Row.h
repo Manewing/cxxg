@@ -152,10 +152,10 @@ public:
   /// @param[in] X - The offset for the access
   RowAccessor operator[](int X);
 
-  /// Sets the color for the interval [StartX, EndX] to the given
-  /// color.
+  /// Sets the color for the interval [StartX, EndX) to the given
+  /// color. Positions outside of the row are ignored.
   /// @param[in] StartX - Start of interval (included)
-  /// @param[in] EndX   - End of internval (included)
+  /// @param[in] EndX   - End of interval (excluded)
   /// @param[in] Cl     - The color to set
   void setColor(int StartX, int EndX, types::TermColor Cl);
 

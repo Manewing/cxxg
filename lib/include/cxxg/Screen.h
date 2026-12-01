@@ -55,10 +55,13 @@ public:
     return operator[](Pos.Y)[Pos.X];
   }
 
-  /// Sets the color for the rectangle defined by [Top, Bottom]
-  /// to the given color.
-  /// @param[in] Top    - Top corner of the rectangle
-  /// @param[in] Bottom - Bottom corner of the rectangle
+  /// Sets the color for the rectangle defined by Top and Bottom to the given
+  /// color. Note that the rows [Top.Y, Bottom.Y] include the bottom row, while
+  /// the columns [Top.X, Bottom.X) exclude the bottom column, see
+  /// Row::setColor.
+  /// @param[in] Top    - Top left corner of the rectangle (included)
+  /// @param[in] Bottom - Bottom right corner of the rectangle (row included,
+  ///                     column excluded)
   /// @param[in] Cl     - Color to set
   void setColor(types::Position Top, types::Position Bottom,
                 types::TermColor Cl);
