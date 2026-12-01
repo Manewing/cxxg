@@ -78,7 +78,7 @@ public:
   RowAccessor &operator<<(const Row &Rw);
 
   /// Handles the given width object, will set the maximum number of
-  /// characters before cutting off
+  /// characters before cutting off, see width()
   RowAccessor &operator<<(RWidth const &W);
 
   /// Outputs the given type to the row, first the the type will be converted
@@ -93,7 +93,9 @@ public:
   /// colors are written without buffering
   void flushBuffer();
 
-  /// @brief Sets the maximum number of characters before cutting off
+  /// @brief Sets the maximum number of characters before cutting off. All
+  /// characters written by this accessor count, also those written before the
+  /// width was set.
   RowAccessor &width(std::size_t Width);
 
 protected:
@@ -118,10 +120,11 @@ private:
   // If the accessor is still valid
   bool Valid = true;
 
-  // The maximum number of characters before cutting off until the next flush
+  // The maximum number of characters this accessor writes before cutting off
   std::optional<std::size_t> MaxWidth;
 
-  // Current number of characters written
+  // Current number of characters written, including characters that were
+  // clipped because they are outside of the row
   std::size_t NumCharactersWritten = 0;
 };
 

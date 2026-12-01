@@ -84,4 +84,46 @@ TEST(cxxg, Accesses) {
   EXPECT_EQ(SS.str(), Ref.str()) << "RowOutOfRange";
 }
 
+TEST(cxxg, RowAccessorWidth) {
+  const auto Red = ::cxxg::types::Color::RED;
+
+  // width limits the number of characters written
+  {
+    ::cxxg::Row Row(10);
+    Row[0].width(4) << "abcdefgh";
+    EXPECT_EQ(Row.getBuffer(), "abcd      ") << "WidthClipsOutput";
+  }
+
+  // width counts all characters written by the accessor
+  {
+    ::cxxg::Row Row(10);
+    Row[0].width(6) << "abcd" << Red << "efgh";
+    EXPECT_EQ(Row.getBuffer(), "abcdef    ") << "WidthAcrossFlushes";
+  }
+
+  // nothing is written if the width was already exceeded when it is set
+  {
+    ::cxxg::Row Row(10);
+    Row[0] << "abcde" << Red << ::cxxg::RWidth(3) << "fgh";
+    EXPECT_EQ(Row.getBuffer(), "abcde     ") << "WidthAlreadyExceeded";
+  }
+
+  // characters outside of the row count for the width as well
+  {
+    ::cxxg::Row Row(10);
+    Row[-4].width(6) << "abcd" << Red << "efgh";
+    EXPECT_EQ(Row.getBuffer(), "ef        ") << "WidthCountsClippedOutput";
+  }
+
+  // width is kept when the accessor is moved
+  {
+    ::cxxg::Row Row(10);
+    {
+      ::cxxg::RowAccessor Acc(::std::move(Row[0].width(6) << "ab" << Red));
+      Acc << "cdefgh";
+    }
+    EXPECT_EQ(Row.getBuffer(), "abcdef    ") << "WidthKeptOnMove";
+  }
+}
+
 } // namespace
