@@ -116,14 +116,18 @@ void clearStdin() {
 bool hasBufferedInput() { return BufferedInputEnabled; }
 
 void switchBufferedInput() {
+  auto Handle = GetStdHandle(STD_INPUT_HANDLE);
   if (BufferedInputEnabled) {
+    // Keep the original console mode untouched, it is restored when switching
+    // back to buffered input
     BufferedInputEnabled = false;
-    GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &ConsoleModeOld);
-    ConsoleModeOld &= ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
-    SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), ConsoleModeOld);
+    GetConsoleMode(Handle, &ConsoleModeOld);
+    const DWORD ConsoleModeNew =
+        ConsoleModeOld & ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
+    SetConsoleMode(Handle, ConsoleModeNew);
   } else {
     BufferedInputEnabled = true;
-    SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), ConsoleModeOld);
+    SetConsoleMode(Handle, ConsoleModeOld);
   }
 }
 
