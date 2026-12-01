@@ -1,9 +1,12 @@
 #include <cxxg/Utils.h>
 
+#include <cerrno>
 #include <chrono>
+#include <csignal>
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/ioctl.h>
+#include <sys/select.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -14,11 +17,53 @@ namespace {
 bool BufferedInputEnabled = true;
 termios TermAttrOld;
 
+::std::function<void()> SigintHandler;
 ::std::function<void(cxxg::types::Size)> WindowResizeHandler;
 
-void handleWindowResize(int) {
-  auto Size = ::cxxg::utils::getTerminalSize();
-  WindowResizeHandler(Size);
+// Signals that were received, but not yet processed by handlePendingSignals()
+volatile std::sig_atomic_t SigintPending = 0;
+volatile std::sig_atomic_t WindowResizePending = 0;
+
+// The signal handlers only record the signal. The registered handlers access
+// the game state, draw to the screen and allocate memory, none of which is
+// allowed in a signal context. They are executed by handlePendingSignals().
+void handleSigint(int) {
+  if (SigintPending) {
+    // Second interrupt before the first one was processed, the program does not
+    // read any input. Restore the terminal and force the exit.
+    if (!BufferedInputEnabled) {
+      tcsetattr(STDIN_FILENO, TCSANOW, &TermAttrOld);
+    }
+    _exit(130);
+  }
+  SigintPending = 1;
+}
+
+void handleWindowResize(int) { WindowResizePending = 1; }
+
+void installSignalHandler(int Signal, void (*Handler)(int)) {
+  struct sigaction Action = {};
+  Action.sa_handler = Handler;
+  sigemptyset(&Action.sa_mask);
+  // Restart interrupted system calls, e.g. writing to the terminal. Waiting
+  // for input with select() is always interrupted.
+  Action.sa_flags = SA_RESTART;
+  sigaction(Signal, &Action, nullptr);
+}
+
+/// Waits until input is available on stdin. Signals interrupt the wait in order
+/// to execute their handlers.
+void waitForInput() {
+  for (;;) {
+    fd_set ReadFds;
+    FD_ZERO(&ReadFds);
+    FD_SET(STDIN_FILENO, &ReadFds);
+    if (select(STDIN_FILENO + 1, &ReadFds, nullptr, nullptr, nullptr) >= 0 ||
+        errno != EINTR) {
+      return;
+    }
+    handlePendingSignals();
+  }
 }
 
 bool setStdinBlocking(bool Enabled) {
@@ -98,14 +143,40 @@ void setupTerminal() {
   }
 }
 
+void registerSigintHandler(::std::function<void()> const &Handler) {
+  SigintHandler = Handler;
+  installSignalHandler(SIGINT, handleSigint);
+}
+
 void registerWindowResizeHandler(
     ::std::function<void(cxxg::types::Size)> const &Handler) {
   WindowResizeHandler = Handler;
-  signal(SIGWINCH, handleWindowResize);
+  installSignalHandler(SIGWINCH, handleWindowResize);
+}
+
+bool handlePendingSignals() {
+  bool Handled = false;
+  if (WindowResizePending) {
+    WindowResizePending = 0;
+    if (WindowResizeHandler) {
+      WindowResizeHandler(getTerminalSize());
+    }
+    Handled = true;
+  }
+  if (SigintPending) {
+    SigintPending = 0;
+    if (SigintHandler) {
+      SigintHandler();
+    }
+    Handled = true;
+  }
+  return Handled;
 }
 
 int getChar(bool Blocking) {
+  handlePendingSignals();
   if (Blocking) {
+    waitForInput();
     return getCharBlockHandleEscape();
   }
   setStdinBlocking(false);

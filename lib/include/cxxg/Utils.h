@@ -44,15 +44,29 @@ std::string getCharTxt(int Char);
 /// Helper function for registering a handler (e.g. a lambda) for
 /// a SIGINT signal (after Ctrl+C). Note that only one handler can
 /// be registered.
+///
+/// On Unix the handler is not executed in the signal context, the signal is
+/// only recorded and the handler is executed from handlePendingSignals(). It
+/// is therefore safe to access the game state from the handler.
 /// @param[in] Handler - Handler to register
 void registerSigintHandler(::std::function<void()> const &Handler);
 
 /// Helper function for registering a handler (e.g. a lambda) for
 /// a SIGWINCH signal (after terminal resize). Note that only one handler can
 /// be registered.
+///
+/// On Unix the handler is not executed in the signal context, see
+/// registerSigintHandler().
 /// @param[in] Handler - Handler to register
 void registerWindowResizeHandler(
     ::std::function<void(cxxg::types::Size)> const &Handler);
+
+/// Executes the handlers of all signals that were received since the last
+/// call. This is called by getChar(), which also stops waiting for input when
+/// a signal is received. It only needs to be called directly from long running
+/// loops that do not read any input.
+/// @return Returns true if a handler was executed
+bool handlePendingSignals();
 
 /// Helper function to check for keyboard input, returning single character.
 /// @param[in] Blocking If true waits until key is pressed

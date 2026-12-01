@@ -1,17 +1,8 @@
 #include <cxxg/Utils.h>
 
 #include <chrono>
-#include <signal.h>
 
 namespace cxxg::utils {
-
-namespace {
-
-::std::function<void()> SigintHandler;
-
-void handleSigint(int) { SigintHandler(); }
-
-} // namespace
 
 std::string getCharTxt(int Char) {
   if (32 <= Char && Char < 127) {
@@ -49,11 +40,6 @@ std::string getCharTxt(int Char) {
     break;
   }
   return "???";
-}
-
-void registerSigintHandler(::std::function<void()> const &Handler) {
-  SigintHandler = Handler;
-  signal(SIGINT, handleSigint);
 }
 
 void restoreBufferedInput() {
