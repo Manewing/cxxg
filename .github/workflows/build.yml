@@ -43,7 +43,7 @@ jobs:
             c_compiler: cl
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -90,7 +90,7 @@ jobs:
         run: cmake -E tar cfv cxxg-${{ matrix.os }}-${{ matrix.build_type }}-${{ matrix.cpp_compiler }}.zip  --format=zip install
 
       - name: Archive production artifacts
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: cxxg-${{ matrix.os }}-${{ matrix.build_type }}-${{ matrix.cpp_compiler }}.zip
           path: ./cxxg-${{ matrix.os }}-${{ matrix.build_type }}-${{ matrix.cpp_compiler }}.zip
