@@ -1,6 +1,15 @@
 #include <cxxg/Utils.h>
 #include <gtest/gtest.h>
 
+TEST(Utils, GetCharTxt) {
+  using namespace cxxg::utils;
+  EXPECT_EQ(getCharTxt('a'), "'a'");
+  EXPECT_EQ(getCharTxt(' '), "SPACE");
+  EXPECT_EQ(getCharTxt(KEY_DEL), "KEY_DEL");
+  EXPECT_EQ(getCharTxt(KEY_DEL_C), "KEY_DEL_C");
+  EXPECT_EQ(getCharTxt(2000), "???");
+}
+
 #ifndef _WIN32
 
 #include <atomic>

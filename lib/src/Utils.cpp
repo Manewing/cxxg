@@ -36,6 +36,8 @@ std::string getCharTxt(int Char) {
     return "KEY_RIGHT";
   case KEY_DEL:
     return "KEY_DEL";
+  case KEY_DEL_C:
+    return "KEY_DEL_C";
   default:
     break;
   }

@@ -241,7 +241,7 @@ static constexpr auto GREEN = RgbColor{25, 255, 25};
 static constexpr auto YELLOW = RgbColor{255, 255, 25};
 static constexpr auto BLUE = RgbColor{80, 80, 255};
 static constexpr auto GREY = RgbColor{100, 100, 100};
-}; // namespace Color
+} // namespace Color
 
 struct ColoredChar {
   char Char = 0;

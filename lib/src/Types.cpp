@@ -81,5 +81,5 @@ std::ostream &operator<<(std::ostream &Out, const ColoredChar &Char) {
   return Out;
 }
 
-}; // namespace types
-}; // namespace cxxg
+} // namespace types
+} // namespace cxxg

@@ -113,4 +113,4 @@ void Game::setRandomSeed(size_t Seed) {
 
 void Game::handleResize(types::Size) { handleDraw(); }
 
-}; // namespace cxxg
+} // namespace cxxg

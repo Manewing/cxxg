@@ -1,5 +1,5 @@
-#ifndef CXXG_UTILS_HH
-#define CXXG_UTILS_HH
+#ifndef CXXG_UTILS_H
+#define CXXG_UTILS_H
 
 #include <ctime>
 #include <cxxg/Types.h>
@@ -91,7 +91,7 @@ void restoreBufferedInput();
 /// empty string if not.
 std::filesystem::path getHomeDir();
 
-/// Returns the time stamp in nano seconds since the start of the epoch.
+/// Returns the time stamp in seconds since the start of the epoch.
 std::time_t getTimeStamp();
 
 /// Sleeps for the given amount of micro-seconds.
@@ -104,4 +104,4 @@ cxxg::types::Size getTerminalSize();
 
 } // namespace cxxg
 
-#endif // #ifndef CXXG_UTILS_HH
+#endif // #ifndef CXXG_UTILS_H

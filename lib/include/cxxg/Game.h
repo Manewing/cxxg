@@ -105,6 +105,6 @@ private:
   ::std::vector<Row> Notifications;
 };
 
-}; // namespace cxxg
+} // namespace cxxg
 
 #endif // #ifndef CXXG_GAME_H
