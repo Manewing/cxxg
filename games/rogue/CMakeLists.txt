@@ -212,10 +212,13 @@ target_link_libraries(loot_info
 
 add_subdirectory(test)
 
+# The data directory is created as a whole, a stamp file records when that
+# was done the last time
+set(DATA_STAMP ${CMAKE_CURRENT_BINARY_DIR}/data.stamp)
 add_custom_target(
   rogue_create_data_dir
   ALL
-  DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/data/
+  DEPENDS ${DATA_STAMP}
 )
 
 list(APPEND PYTHONPATH ${CMAKE_CURRENT_SOURCE_DIR}/python)
@@ -225,12 +228,20 @@ set(RUN_PYTHON
   ${PYTHON_EXECUTABLE}
 )
 
-file(GLOB DATA_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/*.json ${CMAKE_CURRENT_SOURCE_DIR}/data/*.yaml)
-file(GLOB SCHEMA_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/schemas/*.json)
-file(GLOB_RECURSE LEVEL_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/levels/*.json)
-file(GLOB_RECURSE TILED_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/levels/*.tmj)
+# Everything below data is copied, so every file there is an input
+file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/data/*
+)
+file(GLOB SCHEMA_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/data/schemas/*.json
+)
+# Python modules used by the scripts below
+file(GLOB PYTHON_MODULE_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/python/pyrogue/*.py
+  ${CMAKE_CURRENT_SOURCE_DIR}/python/xzen/*.py
+)
 add_custom_command(
-  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/data/
+  OUTPUT ${DATA_STAMP}
 
   COMMAND ${CMAKE_COMMAND} -E copy_directory
     ${CMAKE_CURRENT_SOURCE_DIR}/data
@@ -264,13 +275,17 @@ add_custom_command(
     ${CMAKE_CURRENT_BINARY_DIR}/data/schemas
     ${CMAKE_BINARY_DIR}/test/rogue/schemas/
 
+  COMMAND ${CMAKE_COMMAND} -E touch ${DATA_STAMP}
+
   DEPENDS
-      ${SCHEMA_FILES}
       ${DATA_FILES}
-      ${LEVEL_FILES}
-      ${TILED_FILES}
-      ${CMAKE_CURRENT_SOURCE_DIR}/data/tiled_maps/tiled_id_map.json
+      ${PYTHON_MODULE_FILES}
       ${CMAKE_CURRENT_SOURCE_DIR}/scripts/schema_processor.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/scripts/yaml_json.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/scripts/entity_db_post_process.py
+
+  COMMENT "Creating rogue data directory"
+  VERBATIM
 )
 
 install(
