@@ -2,9 +2,9 @@
 #define ROGUE_COMPONENTS_COMBAT_H
 
 #include <entt/entt.hpp>
+#include <rogue/Components/RaceFaction.h>
 #include <rogue/Components/Stats.h>
 #include <ymir/Types.hpp>
-#include <rogue/Components/RaceFaction.h>
 
 namespace rogue {
 

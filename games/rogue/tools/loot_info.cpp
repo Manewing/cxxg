@@ -87,8 +87,8 @@ int handleLootTable(const rogue::ItemDatabase &ItemDb, int Argc, char *Argv[]) {
   return 0;
 }
 
-void dumpItemCreations(const rogue::ItemDatabase &ItemDb, rogue::ItemProtoId ItemId,
-                       unsigned Rolls) {
+void dumpItemCreations(const rogue::ItemDatabase &ItemDb,
+                       rogue::ItemProtoId ItemId, unsigned Rolls) {
   static const std::string LineSep(80, '-');
   for (std::size_t I = 0; I < Rolls; I++) {
     auto Item = ItemDb.createItem(ItemId);

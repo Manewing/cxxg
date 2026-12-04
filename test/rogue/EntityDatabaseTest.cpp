@@ -1,7 +1,7 @@
 #include <fstream>
 #include <gtest/gtest.h>
-#include <rogue/EntityDatabase.h>
 #include <rogue/EntityAssemblers.h>
+#include <rogue/EntityDatabase.h>
 #include <rogue/ItemDatabase.h>
 
 namespace {

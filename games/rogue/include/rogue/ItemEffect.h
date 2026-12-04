@@ -150,12 +150,14 @@ public:
     unsigned Amount = 0;
     std::string Name;
 
-    template <class Archive> void serialize(Archive &Ar) { Ar(ItemId, Amount, Name); }
+    template <class Archive> void serialize(Archive &Ar) {
+      Ar(ItemId, Amount, Name);
+    }
   };
 
 public:
   DismantleEffect() = default;
-  explicit DismantleEffect(                           std::vector<DismantleResult> Results);
+  explicit DismantleEffect(std::vector<DismantleResult> Results);
 
   std::shared_ptr<ItemEffect> clone() const final;
   std::string getName() const final;

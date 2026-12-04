@@ -94,8 +94,8 @@ void handleRangedAndMeleeAutoAttacks(Level &L) {
                          const FactionComp>();
   auto TargetView =
       L.Reg.view<const PositionComp, HealthComp, const FactionComp>();
-  View.each([&TargetView, &L](const auto &Entity, const auto &Pos,
-                              auto &Ag, const auto &Fac) {
+  View.each([&TargetView, &L](const auto &Entity, const auto &Pos, auto &Ag,
+                              const auto &Fac) {
     if (L.Reg.any_of<CombatActionComp>(Entity)) {
       if (L.Reg.any_of<MovementComp>(Entity)) {
         L.Reg.erase<MovementComp>(Entity);

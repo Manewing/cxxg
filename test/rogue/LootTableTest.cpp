@@ -86,12 +86,13 @@ TEST(LootTableTest, NestedLootTables) {
              {std::make_shared<rogue::LootItem>(PId(4), 40, 40), 50},
              {std::make_shared<rogue::LootItem>(PId(4), 20, 20), 100},
          });
-  rogue::LootTable LTB(1, {
-                              {std::make_shared<rogue::LootItem>(PId(1), 1, 1), 5},
-                              {std::make_shared<rogue::LootItem>(PId(2), 1, 1), 10},
-                              {std::make_shared<rogue::LootItem>(PId(3), 1, 1), 20},
-                              {CoinsLTB, -1},
-                          });
+  rogue::LootTable LTB(
+      1, {
+             {std::make_shared<rogue::LootItem>(PId(1), 1, 1), 5},
+             {std::make_shared<rogue::LootItem>(PId(2), 1, 1), 10},
+             {std::make_shared<rogue::LootItem>(PId(3), 1, 1), 20},
+             {CoinsLTB, -1},
+         });
 
   rogue::random::seed(0);
   auto Loot = LTB.generateLoot();

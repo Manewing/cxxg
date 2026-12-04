@@ -4,9 +4,9 @@
 #include <algorithm>
 #include <array>
 #include <iosfwd>
+#include <limits>
 #include <numeric>
 #include <rogue/Types.h>
-#include <limits>
 #include <tuple>
 
 namespace rogue {
@@ -47,7 +47,9 @@ struct StatPoints {
 
   std::ostream &dump(std::ostream &Out, bool DumpZero) const;
 
-  template <class Archive> void serialize(Archive &Ar) { Ar(Int, Str, Dex, Vit); }
+  template <class Archive> void serialize(Archive &Ar) {
+    Ar(Int, Str, Dex, Vit);
+  }
 };
 
 std::ostream &operator<<(std::ostream &Out, const StatPoints &SP);

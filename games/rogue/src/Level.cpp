@@ -12,9 +12,9 @@
 #include <rogue/Systems/NPCSystem.h>
 #include <rogue/Systems/PlayerSystem.h>
 #include <rogue/Systems/RegenSystem.h>
+#include <rogue/Systems/SearchAISystem.h>
 #include <rogue/Systems/StatsSystem.h>
 #include <rogue/Systems/WanderAISystem.h>
-#include <rogue/Systems/SearchAISystem.h>
 #include <sstream>
 #include <ymir/Algorithm/Dijkstra.hpp>
 #include <ymir/Algorithm/LineOfSight.hpp>

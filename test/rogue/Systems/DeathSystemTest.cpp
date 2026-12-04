@@ -31,7 +31,8 @@ TEST(DeathSystemTest, CheckEmptyContainersAreRemoved) {
   LIC.IsLooted = true;
   Reg.emplace<rogue::LootInteractComp>(Et, LIC);
   DS.update(rogue::System::UpdateType::NoTick);
-  EXPECT_FALSE(Reg.valid(Et)) << "Expect not yet looted empty containers not to be removed";
+  EXPECT_FALSE(Reg.valid(Et))
+      << "Expect not yet looted empty containers not to be removed";
 
   Et = Reg.create();
   LIC.IsLooted = false;

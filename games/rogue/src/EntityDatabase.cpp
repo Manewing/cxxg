@@ -216,7 +216,8 @@ makeSerializationIdCompAssembler(ItemDatabase &, const rapidjson::Value &Json) {
 }
 
 std::shared_ptr<EffectExecutorCompAssembler>
-makeEffectExecutorCompAssembler(ItemDatabase &ItemDb, const rapidjson::Value &Json) {
+makeEffectExecutorCompAssembler(ItemDatabase &ItemDb,
+                                const rapidjson::Value &Json) {
   const auto &JsonObj = Json.GetObject();
   EffectExecutorComp Comp;
   for (const auto &EffectJson : JsonObj["effects"].GetArray()) {
@@ -225,7 +226,8 @@ makeEffectExecutorCompAssembler(ItemDatabase &ItemDb, const rapidjson::Value &Js
 
     EffectExecutorComp::Info Info;
     Info.Effect = ItemDb.getItemEffect(EffectJson["effect_name"].GetString());
-    Info.DelayDist = std::uniform_int_distribution<unsigned>(MinDelay, MaxDelay);
+    Info.DelayDist =
+        std::uniform_int_distribution<unsigned>(MinDelay, MaxDelay);
     Comp.Effects.emplace_back(std::move(Info));
   }
   return std::make_shared<EffectExecutorCompAssembler>(std::move(Comp));

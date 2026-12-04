@@ -50,7 +50,7 @@ public:
 
 public:
   EmptyLevelGenerator(const GameContext &Ctx,
-                          const std::filesystem::path &DataDir, const Config &Cfg);
+                      const std::filesystem::path &DataDir, const Config &Cfg);
   std::shared_ptr<Level> generateLevel(int LevelId) const final;
 
 private:
@@ -74,7 +74,8 @@ public:
 
 public:
   DesignedMapLevelGenerator(const GameContext &Ctx,
-                          const std::filesystem::path &DataDir, const Config &Cfg);
+                            const std::filesystem::path &DataDir,
+                            const Config &Cfg);
 
   std::shared_ptr<Level> generateLevel(int LevelId) const final;
 
@@ -95,7 +96,8 @@ public:
 
 public:
   TiledMapLevelGenerator(const GameContext &Ctx,
-                          const std::filesystem::path &DataDir, const Config &Cfg);
+                         const std::filesystem::path &DataDir,
+                         const Config &Cfg);
 
   std::shared_ptr<Level> generateLevel(int LevelId) const final;
 
@@ -120,7 +122,8 @@ public:
 
 public:
   GeneratedMapLevelGenerator(const GameContext &Ctx,
-                          const std::filesystem::path &DataDir, const Config &Cfg);
+                             const std::filesystem::path &DataDir,
+                             const Config &Cfg);
 
   std::shared_ptr<Level> generateLevel(int LevelId) const final;
 
@@ -150,7 +153,7 @@ public:
 
 public:
   CompositeMultiLevelGenerator(const GameContext &Ctx,
-                          const std::filesystem::path &DataDir);
+                               const std::filesystem::path &DataDir);
 
   const LevelGenerator &getGeneratorForLevel(std::size_t LevelIdx) const;
 

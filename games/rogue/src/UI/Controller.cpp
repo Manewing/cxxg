@@ -134,8 +134,8 @@ void Controller::createYesNoDialog(std::string Text,
   }
 
   const auto DialogSize = cxxg::types::Size{40, 7};
-  auto &Wdw = WdwContainer.addWindow<YesNoDialog>(
-      cxxg::types::Position{0, 2}, DialogSize, Text, Cb);
+  auto &Wdw = WdwContainer.addWindow<YesNoDialog>(cxxg::types::Position{0, 2},
+                                                  DialogSize, Text, Cb);
   WdwContainer.centerWindow(Wdw);
 }
 

@@ -1,5 +1,5 @@
-#include <cxxg/Types.h>
 #include <cxxg/Row.h>
+#include <cxxg/Types.h>
 
 namespace cxxg {
 

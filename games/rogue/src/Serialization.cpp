@@ -173,21 +173,22 @@ void SaveGameSerializer::apply(Level &Lvl) {
       [this, &ItemDb, &Lvl](auto Entity, const auto &IdC, auto &EC) {
         auto It = EquipmentInfos.find(IdC.Id);
         if (It == EquipmentInfos.end()) {
-          throw std::runtime_error("SaveGame: Equipment not found in save for Id=" +
-                                   std::to_string(IdC.Id));
+          throw std::runtime_error(
+              "SaveGame: Equipment not found in save for Id=" +
+              std::to_string(IdC.Id));
         }
         It->second.applyTo(ItemDb, EC, Entity, Lvl.Reg);
       });
 
-  Lvl.Reg.view<const IdComp, InventoryComp>().each(
-      [this, &ItemDb](auto &IdC, auto &IC) {
-        auto It = InventoryInfos.find(IdC.Id);
-        if (It == InventoryInfos.end()) {
-          throw std::runtime_error("SaveGame: Inventory not found in save for Id=" +
-                                   std::to_string(IdC.Id));
-        }
-        It->second.applyTo(ItemDb, IC);
-      });
+  Lvl.Reg.view<const IdComp, InventoryComp>().each([this, &ItemDb](auto &IdC,
+                                                                   auto &IC) {
+    auto It = InventoryInfos.find(IdC.Id);
+    if (It == InventoryInfos.end()) {
+      throw std::runtime_error("SaveGame: Inventory not found in save for Id=" +
+                               std::to_string(IdC.Id));
+    }
+    It->second.applyTo(ItemDb, IC);
+  });
 
   Lvl.Reg.view<const IdComp, PlayerComp>().each([this](auto &IdC, auto &PC) {
     auto It = PlayerInfos.find(IdC.Id);
