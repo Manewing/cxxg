@@ -10,7 +10,7 @@ import yaml
 import argparse
 
 
-def clean(target: str) -> None:
+def clean(target: str) -> int:
     if os.path.isdir(target):
         print(f"Skipping directory: {target}", file=sys.stderr)
         return 0
