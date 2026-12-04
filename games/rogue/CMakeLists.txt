@@ -173,19 +173,19 @@ set(SOURCE_FILES
 )
 
 add_library(
-  lib${TARGET} STATIC
+  ${TARGET}_lib STATIC
   ${HEADER_FILES}
   ${SOURCE_FILES}
 )
 
 
-target_include_directories(lib${TARGET} PUBLIC include)
+target_include_directories(${TARGET}_lib PUBLIC include)
 
-target_link_libraries(lib${TARGET}
+target_link_libraries(${TARGET}_lib
   cxxg ymir EnTT::EnTT cereal::cereal
 )
 
-target_include_directories(lib${TARGET} SYSTEM
+target_include_directories(${TARGET}_lib SYSTEM
   PUBLIC
     ../../third-party/rapidjson/include
 )
@@ -195,7 +195,7 @@ add_executable(${TARGET}
 )
 
 target_link_libraries(${TARGET}
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_executable(map_viewer
@@ -203,7 +203,7 @@ add_executable(map_viewer
 )
 
 target_link_libraries(map_viewer
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_executable(loot_info
@@ -211,7 +211,7 @@ add_executable(loot_info
 )
 
 target_link_libraries(loot_info
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_subdirectory(test)
@@ -295,11 +295,6 @@ add_custom_command(
 install(
   TARGETS ${TARGET}
   RUNTIME DESTINATION bin
-)
-
-install(
-  TARGETS lib${TARGET}
-  ARCHIVE DESTINATION lib
 )
 
 install(

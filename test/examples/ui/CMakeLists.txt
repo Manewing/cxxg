@@ -14,5 +14,5 @@ add_executable(${TARGET}
 
 target_link_libraries(${TARGET}
   cxxg
-  librogue # FIXME base UI components need to be moved
+  rogue_lib # FIXME base UI components need to be moved
 )
