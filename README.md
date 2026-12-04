@@ -38,6 +38,9 @@ In order to build `cxxg` you need `cmake (version >= 3.5)`.
     cmake ../ -DBUILD_TESTS=[ON/OFF] -DPYTHON_EXECUTABLE=$PWD/../.venv/bin/python
     make
     ```
+   Compiler warnings are only treated as errors with `-DCXXG_WERROR=ON`. The
+   build type defaults to `Debug`, pass `-DCMAKE_BUILD_TYPE=Release` for an
+   optimized build.
 
 ## Python requirements
 | File | Used for |
