@@ -185,10 +185,6 @@ target_link_libraries(lib${TARGET}
   cxxg ymir EnTT::EnTT cereal::cereal
 )
 
-target_include_directories(lib${TARGET}
-  PUBLIC
-    ${YMIR_INSTALL}/include
-)
 target_include_directories(lib${TARGET} SYSTEM
   PUBLIC
     ../../third-party/rapidjson/include
