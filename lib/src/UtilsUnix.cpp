@@ -222,9 +222,9 @@ std::filesystem::path getHomeDir() {
 void sleep(size_t MicroSeconds) { usleep(MicroSeconds); }
 
 cxxg::types::Size getTerminalSize() {
-  winsize Ws;
-  ioctl(STDOUT_FILENO, TIOCGWINSZ, &Ws);
-  if (!Ws.ws_col || !Ws.ws_row) {
+  // Fall back to a default size if stdout is not a terminal
+  winsize Ws = {};
+  if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &Ws) != 0 || !Ws.ws_col || !Ws.ws_row) {
     return {80, 24};
   }
   return {Ws.ws_col, Ws.ws_row};

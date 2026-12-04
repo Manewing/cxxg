@@ -53,6 +53,22 @@ struct SignalHandlerReset {
   }
 };
 
+TEST(Utils, GetTerminalSizeFallsBackToDefaultWithoutTerminal) {
+  // Redirect stdout to a file, which has no terminal size
+  int SavedStdout = dup(STDOUT_FILENO);
+  int Fd = open("/dev/null", O_WRONLY);
+  ASSERT_GE(Fd, 0);
+  dup2(Fd, STDOUT_FILENO);
+  close(Fd);
+
+  auto Size = cxxg::utils::getTerminalSize();
+
+  dup2(SavedStdout, STDOUT_FILENO);
+  close(SavedStdout);
+
+  EXPECT_EQ(Size, (cxxg::types::Size{80, 24}));
+}
+
 TEST(Utils, GetCharReturnsInvalidAtEndOfInput) {
   StdinRedirect Redirect("/dev/null");
   EXPECT_EQ(cxxg::utils::getChar(/*Blocking=*/true), cxxg::utils::KEY_INVALID);
