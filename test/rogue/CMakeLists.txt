@@ -20,6 +20,7 @@ set(SOURCES
   RandomTest.cpp
   Systems/DeathSystemTest.cpp
   Systems/LOSSystemTest.cpp
+  Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
   UI/WordWrapTest.cpp
 )
