@@ -1,3 +1,6 @@
+#ifndef GAME_2048_H
+#define GAME_2048_H
+
 #include <cxxg/Game.h>
 
 class Game2048 : public ::cxxg::Game {
@@ -42,3 +45,5 @@ private:
   GameState State;
   ::std::string HighScoreFile;
 };
+
+#endif // #ifndef GAME_2048_H
