@@ -1,15 +1,16 @@
 # cxxg
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) ![GitHub CI](https://img.shields.io/github/actions/workflow/status/Manewing/cxxg/build.yml)
 
-A set of C++ console games for Unix systems together with a small library for accessing and modifiying the terminal screen.
+A set of C++ console games for Linux, macOS and Windows together with a small library for accessing and modifying the terminal screen.
 
 List of games:
-- 2048:
-- MasterMind:
+- 2048
+- MasterMind
 - Tetris
+- Rogue, a roguelike
 
 # Build
-In order to build `cxxg` you need `cmake (version >= 3.5)`.
+In order to build `cxxg` you need a C++17 compiler, `cmake (version >= 3.20)` and Python (version >= 3.11).
 
 1. Initialize submodules
     ```
