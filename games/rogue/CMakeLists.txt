@@ -1,9 +1,13 @@
 set(TARGET rogue)
 
 set(HEADER_FILES
+  include/rogue/BitOps.h
   include/rogue/Components/AI.h
+  include/rogue/Components/Buffs.h
   include/rogue/Components/Combat.h
   include/rogue/Components/Entity.h
+  include/rogue/Components/Helpers.h
+  include/rogue/Components/Items.h
   include/rogue/Components/LOS.h
   include/rogue/Components/Level.h
   include/rogue/Components/Player.h
@@ -22,6 +26,7 @@ set(HEADER_FILES
   include/rogue/Event.h
   include/rogue/EventHub.h
   include/rogue/Game.h
+  include/rogue/GameConfig.h
   include/rogue/GameWorld.h
   include/rogue/History.h
   include/rogue/Inventory.h
@@ -39,12 +44,14 @@ set(HEADER_FILES
   include/rogue/LevelDatabase.h
   include/rogue/LevelGenerator.h
   include/rogue/LootTable.h
-  include/rogue/SaveGame.h
-  include/rogue/Serialization.h
   include/rogue/Parser.h
   include/rogue/Random.h
   include/rogue/RenderEventCollector.h
   include/rogue/Renderer.h
+  include/rogue/SaveGame.h
+  include/rogue/Serialization.h
+  include/rogue/StrongType.h
+  include/rogue/Systems/AgilitySystem.h
   include/rogue/Systems/AttackAISystem.h
   include/rogue/Systems/CombatSystem.h
   include/rogue/Systems/DeathSystem.h
@@ -57,6 +64,7 @@ set(HEADER_FILES
   include/rogue/Systems/StatsSystem.h
   include/rogue/Systems/System.h
   include/rogue/Systems/WanderAISystem.h
+  include/rogue/Tile.h
   include/rogue/Types.h
   include/rogue/UI/Buffs.h
   include/rogue/UI/CommandLine.h
