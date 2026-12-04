@@ -1,0 +1,5 @@
+# Commits that only reformat the code, skipped by git blame:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# clang-format: add configuration and format all sources
+439fff8704a7c8cf81bfd6413745a5d8a66c4f88

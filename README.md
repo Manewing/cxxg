@@ -64,6 +64,13 @@ The editors and viewers need Tk and the Python modules in `games/rogue/python`:
 PYTHONPATH=games/rogue/python .venv/bin/python games/rogue/scripts/loot_viewer.py build/games/rogue/data/item_db.json build/games/rogue
 ```
 
+# Formatting
+The C++ sources are formatted with `clang-format` (version 20.1.7, configuration
+in `.clang-format`), CI checks it:
+```
+git ls-files '*.cpp' '*.h' | xargs clang-format -i
+```
+
 # Screenshots
 ## 2048
 ![Screenshot 2048](doc/screenshots/2048.png)

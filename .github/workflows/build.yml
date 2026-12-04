@@ -8,6 +8,21 @@ on:
     branches: ["master"]
 
 jobs:
+  format:
+    name: format
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install clang-format
+        # Same version as used to format the sources, other versions format
+        # some constructs differently
+        run: pipx install clang-format==20.1.7
+
+      - name: Check formatting
+        run: git ls-files '*.cpp' '*.h' | xargs clang-format --dry-run --Werror
+
   build:
     name: build
     runs-on: ${{ matrix.os }}
