@@ -149,7 +149,7 @@ struct DefaultColor {
     return Copy;
   }
 
-  constexpr auto striketrhough(bool Enabled = true) const {
+  constexpr auto strikethrough(bool Enabled = true) const {
     auto Copy = *this;
     Copy.FS.Strikethrough = Enabled ? 1 : 0;
     return Copy;
@@ -195,7 +195,7 @@ struct RgbColor {
     return Copy;
   }
 
-  constexpr auto striketrhough(bool Enabled = true) const {
+  constexpr auto strikethrough(bool Enabled = true) const {
     auto Copy = *this;
     Copy.FS.Strikethrough = Enabled ? 1 : 0;
     return Copy;
