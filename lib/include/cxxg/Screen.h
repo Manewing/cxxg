@@ -34,6 +34,13 @@ public:
   Screen(types::Size Size, ::std::ostream &Out = ::std::cout,
          bool SetupTerminal = true);
 
+  /// Removes the handler for terminal resizes if this screen registered it
+  ~Screen();
+
+  // The terminal resize handler refers to this object
+  Screen(const Screen &) = delete;
+  Screen &operator=(const Screen &) = delete;
+
   /// Resets the screen to the new size
   /// @param[in] Size - New size of the screen
   void resize(types::Size Size);
@@ -93,6 +100,9 @@ private:
 
   /// Handler for screen resize events
   ::std::function<void(const Screen &)> ResizeHandler;
+
+  /// True if this screen is resized together with the terminal
+  bool HandlesTerminalResize = false;
 };
 
 } // namespace cxxg

@@ -13,9 +13,16 @@ Screen::Screen(types::Size S, ::std::ostream &Out, bool SetupTerminal)
     utils::setupTerminal();
     utils::registerWindowResizeHandler(
         [this](types::Size NewSize) { resize(NewSize); });
+    HandlesTerminalResize = true;
   }
 
   resize(S);
+}
+
+Screen::~Screen() {
+  if (HandlesTerminalResize) {
+    utils::registerWindowResizeHandler({});
+  }
 }
 
 void Screen::resize(types::Size S) {
