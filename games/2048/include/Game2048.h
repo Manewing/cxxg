@@ -3,6 +3,9 @@
 
 #include <cxxg/Game.h>
 
+#include <string>
+#include <vector>
+
 class Game2048 : public ::cxxg::Game {
 public:
   typedef enum { Running, GameOver, NewGame } GameState;
