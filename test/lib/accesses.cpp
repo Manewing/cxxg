@@ -79,7 +79,7 @@ TEST(cxxg, Accesses) {
   Screen[10][0] << "test";
   Screen.update();
   EmptyStr.resize(10, ' ');
-  Ref << ::cxxg::Screen::ClearScreenStr << ::cxxg::Screen::HideCursorStr
+  Ref << ::cxxg::Screen::CursorHomeStr << ::cxxg::Screen::HideCursorStr
       << EmptyStr << "\033[0m" << ::cxxg::Screen::ShowCursorStr;
   EXPECT_EQ(SS.str(), Ref.str()) << "RowOutOfRange";
 }

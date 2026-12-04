@@ -64,7 +64,7 @@ void Screen::setColor(types::Position Top, types::Position Bottom,
 
 void Screen::update() const {
   std::stringstream SS;
-  SS << ClearScreenStr << HideCursorStr;
+  SS << CursorHomeStr << HideCursorStr;
   for (auto &Row : Rows) {
     SS << Row;
   }

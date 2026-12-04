@@ -12,8 +12,9 @@ namespace cxxg {
 
 class Screen {
 public:
-  /// String for clearing the terminal
-  static auto constexpr ClearScreenStr = "\033[1;1H";
+  /// String for moving the cursor to the top left corner of the terminal. The
+  /// screen is not cleared, update() overwrites every row.
+  static auto constexpr CursorHomeStr = "\033[1;1H";
 
   /// String for turning off cursor in terminal
   static auto constexpr HideCursorStr = "\033[?25l";
