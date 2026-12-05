@@ -60,6 +60,9 @@ public:
   void storeSaveGame(const SaveGameInfo &SGI);
 
 private:
+  /// Opens the menu with the actions to load and store a save game
+  void showMenu();
+
   entt::registry &getLvlReg();
 
   entt::entity getPlayerOrNull() const;

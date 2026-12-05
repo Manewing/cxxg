@@ -24,7 +24,8 @@ public:
 
 public:
   MenuController() = delete;
-  MenuController(Controller &Ctrl, Level &Lvl, LoadGameCbTy LoadGameCb, SaveGameCbTy SaveGameCb); 
+  MenuController(Controller &Ctrl, Level &Lvl, LoadGameCbTy LoadGameCb,
+                 SaveGameCbTy SaveGameCb);
   bool handleInput(int Char) final;
   std::string getInteractMsg() const final;
   void draw(cxxg::Screen &Scr) const final;

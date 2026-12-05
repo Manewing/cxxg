@@ -149,7 +149,7 @@ struct DefaultColor {
     return Copy;
   }
 
-  constexpr auto striketrhough(bool Enabled = true) const {
+  constexpr auto strikethrough(bool Enabled = true) const {
     auto Copy = *this;
     Copy.FS.Strikethrough = Enabled ? 1 : 0;
     return Copy;
@@ -195,7 +195,7 @@ struct RgbColor {
     return Copy;
   }
 
-  constexpr auto striketrhough(bool Enabled = true) const {
+  constexpr auto strikethrough(bool Enabled = true) const {
     auto Copy = *this;
     Copy.FS.Strikethrough = Enabled ? 1 : 0;
     return Copy;
@@ -241,7 +241,7 @@ static constexpr auto GREEN = RgbColor{25, 255, 25};
 static constexpr auto YELLOW = RgbColor{255, 255, 25};
 static constexpr auto BLUE = RgbColor{80, 80, 255};
 static constexpr auto GREY = RgbColor{100, 100, 100};
-}; // namespace Color
+} // namespace Color
 
 struct ColoredChar {
   char Char = 0;

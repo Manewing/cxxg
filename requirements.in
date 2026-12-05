@@ -1,0 +1,10 @@
+# Python packages needed to build cxxg: the rogue data generation and the
+# schema validation tests. requirements.txt is generated from this file, do
+# not edit it by hand:
+#
+#   uv pip compile --universal --python-version 3.11 requirements.in -o requirements.txt
+#
+# Add --upgrade to move the pinned versions forward, then regenerate
+# requirements-tools.txt as well.
+jsonschema>=4.19,<5
+PyYAML>=6.0.1,<7

@@ -1,17 +1,8 @@
 #include <cxxg/Utils.h>
 
 #include <chrono>
-#include <signal.h>
 
 namespace cxxg::utils {
-
-namespace {
-
-::std::function<void()> SigintHandler;
-
-void handleSigint(int) { SigintHandler(); }
-
-} // namespace
 
 std::string getCharTxt(int Char) {
   if (32 <= Char && Char < 127) {
@@ -45,15 +36,18 @@ std::string getCharTxt(int Char) {
     return "KEY_RIGHT";
   case KEY_DEL:
     return "KEY_DEL";
+  case KEY_DEL_C:
+    return "KEY_DEL_C";
   default:
     break;
   }
   return "???";
 }
 
-void registerSigintHandler(::std::function<void()> const &Handler) {
-  SigintHandler = Handler;
-  signal(SIGINT, handleSigint);
+void restoreBufferedInput() {
+  if (!hasBufferedInput()) {
+    switchBufferedInput();
+  }
 }
 
 std::time_t getTimeStamp() {

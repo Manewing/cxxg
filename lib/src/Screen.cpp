@@ -13,9 +13,16 @@ Screen::Screen(types::Size S, ::std::ostream &Out, bool SetupTerminal)
     utils::setupTerminal();
     utils::registerWindowResizeHandler(
         [this](types::Size NewSize) { resize(NewSize); });
+    HandlesTerminalResize = true;
   }
 
   resize(S);
+}
+
+Screen::~Screen() {
+  if (HandlesTerminalResize) {
+    utils::registerWindowResizeHandler({});
+  }
 }
 
 void Screen::resize(types::Size S) {
@@ -57,7 +64,7 @@ void Screen::setColor(types::Position Top, types::Position Bottom,
 
 void Screen::update() const {
   std::stringstream SS;
-  SS << ClearScreenStr << HideCursorStr;
+  SS << CursorHomeStr << HideCursorStr;
   for (auto &Row : Rows) {
     SS << Row;
   }

@@ -85,9 +85,7 @@ void Renderer::renderLineOfSight(ymir::Point2d<int> AtPos, unsigned int Range) {
       [this](auto Pos) { return L.isLOSBlocked(Pos); }, AtPos, Range);
 }
 
-void Renderer::renderAllVisible() {
-  IsVisibleMap.fill(true);
-}
+void Renderer::renderAllVisible() { IsVisibleMap.fill(true); }
 
 void Renderer::renderVisible(ymir::Point2d<int> AtPos) {
   if (!VisibleMap.contains(AtPos + Offset) ||
@@ -130,8 +128,9 @@ bool Renderer::renderEffect(cxxg::types::ColoredChar EffC,
 }
 
 void Renderer::renderEntities() {
-  L.Reg.sort<TileComp>(
-      [](const auto &Lhs, const auto &Rhs) { return Lhs.T.ZIndex < Rhs.T.ZIndex; });
+  L.Reg.sort<TileComp>([](const auto &Lhs, const auto &Rhs) {
+    return Lhs.T.ZIndex < Rhs.T.ZIndex;
+  });
   L.Reg.sort<PositionComp, TileComp>();
   auto View =
       L.Reg.view<const PositionComp, const TileComp, const VisibleComp>();

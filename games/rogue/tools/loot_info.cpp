@@ -4,6 +4,7 @@
 #include <map>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffect.h>
+#include <rogue/Random.h>
 #include <rogue/UI/Item.h>
 #include <string>
 
@@ -86,8 +87,8 @@ int handleLootTable(const rogue::ItemDatabase &ItemDb, int Argc, char *Argv[]) {
   return 0;
 }
 
-void dumpItemCreations(const rogue::ItemDatabase &ItemDb, rogue::ItemProtoId ItemId,
-                       unsigned Rolls) {
+void dumpItemCreations(const rogue::ItemDatabase &ItemDb,
+                       rogue::ItemProtoId ItemId, unsigned Rolls) {
   static const std::string LineSep(80, '-');
   for (std::size_t I = 0; I < Rolls; I++) {
     auto Item = ItemDb.createItem(ItemId);
@@ -217,7 +218,7 @@ int wrapped_main(int Argc, char *Argv[]) {
     dumpUsage(Argv[0]);
     return 1;
   }
-  std::srand(std::time(nullptr));
+  rogue::random::seed(std::time(nullptr));
 
   std::filesystem::path ItemDbConfig = Argv[1];
   if (!std::filesystem::exists(ItemDbConfig)) {

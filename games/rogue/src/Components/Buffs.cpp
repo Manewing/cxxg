@@ -5,16 +5,14 @@
 #include <rogue/Context.h>
 #include <rogue/Event.h>
 #include <rogue/EventHub.h>
+#include <rogue/Random.h>
 #include <sstream>
 
 namespace rogue {
 
-// FIXME move this, also should this be based on the level seed?
-static std::random_device RandomEngine;
-
 bool BuffBase::rollForPercentage(StatValue Percentage) {
   std::uniform_real_distribution<StatValue> Chance(0, 100);
-  return Chance(RandomEngine) <= Percentage;
+  return Chance(random::getEngine()) <= Percentage;
 }
 
 void AdditiveBuff::add(const AdditiveBuff &Other) {

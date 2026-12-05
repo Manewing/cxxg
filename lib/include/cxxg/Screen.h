@@ -12,8 +12,9 @@ namespace cxxg {
 
 class Screen {
 public:
-  /// String for clearing the terminal
-  static auto constexpr ClearScreenStr = "\033[1;1H";
+  /// String for moving the cursor to the top left corner of the terminal. The
+  /// screen is not cleared, update() overwrites every row.
+  static auto constexpr CursorHomeStr = "\033[1;1H";
 
   /// String for turning off cursor in terminal
   static auto constexpr HideCursorStr = "\033[?25l";
@@ -33,6 +34,13 @@ public:
   /// @param[in] SetupTerminal - If true, sets up the terminal (default = true)
   Screen(types::Size Size, ::std::ostream &Out = ::std::cout,
          bool SetupTerminal = true);
+
+  /// Removes the handler for terminal resizes if this screen registered it
+  ~Screen();
+
+  // The terminal resize handler refers to this object
+  Screen(const Screen &) = delete;
+  Screen &operator=(const Screen &) = delete;
 
   /// Resets the screen to the new size
   /// @param[in] Size - New size of the screen
@@ -55,10 +63,13 @@ public:
     return operator[](Pos.Y)[Pos.X];
   }
 
-  /// Sets the color for the rectangle defined by [Top, Bottom]
-  /// to the given color.
-  /// @param[in] Top    - Top corner of the rectangle
-  /// @param[in] Bottom - Bottom corner of the rectangle
+  /// Sets the color for the rectangle defined by Top and Bottom to the given
+  /// color. Note that the rows [Top.Y, Bottom.Y] include the bottom row, while
+  /// the columns [Top.X, Bottom.X) exclude the bottom column, see
+  /// Row::setColor.
+  /// @param[in] Top    - Top left corner of the rectangle (included)
+  /// @param[in] Bottom - Bottom right corner of the rectangle (row included,
+  ///                     column excluded)
   /// @param[in] Cl     - Color to set
   void setColor(types::Position Top, types::Position Bottom,
                 types::TermColor Cl);
@@ -90,6 +101,9 @@ private:
 
   /// Handler for screen resize events
   ::std::function<void(const Screen &)> ResizeHandler;
+
+  /// True if this screen is resized together with the terminal
+  bool HandlesTerminalResize = false;
 };
 
 } // namespace cxxg

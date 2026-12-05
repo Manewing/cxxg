@@ -17,8 +17,10 @@ set(SOURCES
   LevelDatabaseTest.cpp
   LevelGeneratorTest.cpp
   LootTableTest.cpp
+  RandomTest.cpp
   Systems/DeathSystemTest.cpp
   Systems/LOSSystemTest.cpp
+  Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
   UI/WordWrapTest.cpp
 )
@@ -26,7 +28,7 @@ set(SOURCES
 add_cxxg_unittest(
   NAME rogue
   SOURCES ${SOURCES}
-  LIBRARIES librogue
+  LIBRARIES rogue_lib
 )
 
 set(DATA_DIR ${CMAKE_SOURCE_DIR}/games/rogue/data)

@@ -13,6 +13,7 @@
 #include <rogue/Game.h>
 #include <rogue/GameConfig.h>
 #include <rogue/InventoryHandler.h>
+#include <rogue/Random.h>
 #include <rogue/Renderer.h>
 #include <rogue/UI/CommandLine.h>
 #include <rogue/UI/Controls.h>
@@ -64,7 +65,7 @@ void fillPlayerInventory(entt::registry &Reg, entt::entity Player,
 
 void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
   // Set seed for random number generator
-  std::srand(Cfg.Seed);
+  random::seed(Cfg.Seed);
 
   EHW.setEventHub(&EvHub);
   EHW.subscribe(*this, &Game::onEntityDiedEvent);
@@ -87,10 +88,7 @@ void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
   // We could update the level here, but we want to draw the initial state.
   handleUpdates(/*IsTick=*/false);
 
-  UICtrl.setMenuUI(
-      World->getCurrentLevelOrFail(),
-      [this](const SaveGameInfo &SGI) { loadSaveGame(SGI); },
-      [this](const SaveGameInfo &SGI) { storeSaveGame(SGI); });
+  showMenu();
 
   handleDraw();
 }
@@ -182,10 +180,7 @@ bool Game::handleInput(int Char) {
   }
   case ui::Controls::CloseWindow.Char: {
     if (!UICtrl.isUIActive()) {
-      UICtrl.setMenuUI(
-          World->getCurrentLevelOrFail(),
-          [this](const SaveGameInfo &SGI) { loadSaveGame(SGI); },
-          [this](const SaveGameInfo &SGI) { storeSaveGame(SGI); });
+      showMenu();
       return true;
     } else if (UICtrl.hasMenuUI()) {
       UICtrl.closeMenuUI();
@@ -205,7 +200,8 @@ bool Game::handleInput(int Char) {
   }
 
   if (Char >= '0' && Char <= '9') {
-    auto Idx = Char == '0' ? 10 : Char - '1';
+    // Keys 1-9 select the first nine slots, 0 the tenth
+    auto Idx = Char == '0' ? 9 : Char - '1';
     auto Player = getPlayer();
     auto &EC = getLvlReg().get<EquipmentComp>(Player);
 
@@ -287,7 +283,7 @@ bool Game::handleUpdates(bool IsTick) {
     // Clear stdin buffer
     cxxg::utils::getChar(false);
 
-    auto PC = getLvlReg().get<PlayerComp>(getPlayer());
+    const auto &PC = getLvlReg().get<PlayerComp>(getPlayer());
     if (PC.IsReady) {
       break;
     }
@@ -332,7 +328,6 @@ bool Game::tryInteract() {
     auto &Interactable = getLvlReg().get<InteractableComp>(InteractableEntity);
 
     if (Interactable.Actions.size() == 1) {
-      auto Player = getPlayer();
       auto &PC = getLvlReg().get<PlayerComp>(Player);
       PC.CurrentInteraction = Interactable.Actions.front();
 
@@ -353,6 +348,13 @@ bool Game::tryInteract() {
                        World->getCurrentLevelOrFail());
 
   return true;
+}
+
+void Game::showMenu() {
+  UICtrl.setMenuUI(
+      World->getCurrentLevelOrFail(),
+      [this](const SaveGameInfo &SGI) { loadSaveGame(SGI); },
+      [this](const SaveGameInfo &SGI) { storeSaveGame(SGI); });
 }
 
 void Game::loadSaveGame(const SaveGameInfo &SGI) {

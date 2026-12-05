@@ -3,10 +3,10 @@
 
 #include <cxxg/Screen.h>
 #include <cxxg/Types.h>
+#include <entt/entt.hpp>
 #include <rogue/Tile.h>
 #include <ymir/Map.hpp>
 #include <ymir/Types.hpp>
-#include <entt/entt.hpp>
 
 namespace rogue {
 class Level;
@@ -35,8 +35,8 @@ public:
   const ymir::Map<cxxg::types::ColoredChar> &get() const { return VisibleMap; }
 
 protected:
-  void renderVisibleEntity(entt::entity Entity, const PositionComp &PC, const TileComp &T,
-                           const VisibleComp &VC);
+  void renderVisibleEntity(entt::entity Entity, const PositionComp &PC,
+                           const TileComp &T, const VisibleComp &VC);
 
 private:
   Level &L;

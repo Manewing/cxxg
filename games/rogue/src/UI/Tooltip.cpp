@@ -29,7 +29,8 @@ YesNoDialog::YesNoDialog(cxxg::types::Position Pos, cxxg::types::Size Size,
                          std::string Text, const std::function<void(bool)> &Cb)
     : BaseRectDecorator(Pos, Size, nullptr) {
   cxxg::types::Size TextBoxSize{Size.X - 4, Size.Y - 4};
-  TB = std::make_shared<TextBox>(Pos, TextBoxSize, Text, cxxg::types::Size{0, 0});
+  TB = std::make_shared<TextBox>(Pos, TextBoxSize, Text,
+                                 cxxg::types::Size{0, 0});
 
   cxxg::types::Position ItSelPos{Pos.X,
                                  Pos.Y + static_cast<int>(TextBoxSize.Y)};

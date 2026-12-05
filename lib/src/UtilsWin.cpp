@@ -1,4 +1,5 @@
 #include <cxxg/Utils.h>
+#include <signal.h>
 #define WIN32_LEAN_AND_MEAN
 #define VC_EXTRALEAN
 #include <windows.h>
@@ -9,7 +10,10 @@ namespace {
 
 bool BufferedInputEnabled = true;
 DWORD ConsoleModeOld = 0;
+::std::function<void()> SigintHandler;
 ::std::function<void(cxxg::types::Size)> WindowResizeHandler;
+
+void handleSigint(int) { SigintHandler(); }
 
 int getCharNonBlocking() {
   INPUT_RECORD InputRecord = {0};
@@ -96,9 +100,19 @@ void setupTerminal() {
   SetConsoleMode(Handle, Mode);
 }
 
+void registerSigintHandler(::std::function<void()> const &Handler) {
+  SigintHandler = Handler;
+  signal(SIGINT, handleSigint);
+}
+
 void registerWindowResizeHandler(
     const ::std::function<void(cxxg::types::Size)> &Handler) {
   WindowResizeHandler = Handler;
+}
+
+bool handlePendingSignals() {
+  // The handlers are executed directly when the event occurs
+  return false;
 }
 
 int getChar(bool Blocking) {
@@ -116,14 +130,18 @@ void clearStdin() {
 bool hasBufferedInput() { return BufferedInputEnabled; }
 
 void switchBufferedInput() {
+  auto Handle = GetStdHandle(STD_INPUT_HANDLE);
   if (BufferedInputEnabled) {
+    // Keep the original console mode untouched, it is restored when switching
+    // back to buffered input
     BufferedInputEnabled = false;
-    GetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), &ConsoleModeOld);
-    ConsoleModeOld &= ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
-    SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), ConsoleModeOld);
+    GetConsoleMode(Handle, &ConsoleModeOld);
+    const DWORD ConsoleModeNew =
+        ConsoleModeOld & ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT);
+    SetConsoleMode(Handle, ConsoleModeNew);
   } else {
     BufferedInputEnabled = true;
-    SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), ConsoleModeOld);
+    SetConsoleMode(Handle, ConsoleModeOld);
   }
 }
 

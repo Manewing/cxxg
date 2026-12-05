@@ -4,6 +4,7 @@
 #include <cxxg/Screen.h>
 
 #include <memory>
+#include <optional>
 #include <random>
 #include <string>
 #include <vector>
@@ -19,7 +20,8 @@ public:
   // 'GameRunning' is set to true.
   explicit Game(Screen &Scr);
 
-  virtual ~Game() = default;
+  /// Restores the terminal input to its original state.
+  virtual ~Game();
 
   /// Initializes environment and configures the input type to the requested
   /// one.
@@ -42,7 +44,9 @@ public:
   /// Callback for handling showing notifications, called from game loop.
   virtual void handleShowNotifications(bool ClearNotifications);
 
-  /// Handles game exit, restores environment to its original state.
+  /// Handles game exit, restores environment to its original state. The
+  /// terminal input is also restored when the game is destroyed or the program
+  /// exits, so this does not need to be called on every exit path.
   virtual void handleExit();
 
   /// Creates a notification and returns a writable accessor to it.
@@ -101,6 +105,6 @@ private:
   ::std::vector<Row> Notifications;
 };
 
-}; // namespace cxxg
+} // namespace cxxg
 
 #endif // #ifndef CXXG_GAME_H

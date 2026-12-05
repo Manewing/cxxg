@@ -5,8 +5,8 @@
 #include <memory>
 #include <rogue/EffectInfo.h>
 #include <rogue/ItemType.h>
-#include <vector>
 #include <rogue/Types.h>
+#include <vector>
 
 namespace rogue {
 

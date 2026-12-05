@@ -9,7 +9,7 @@ add_executable(${TARGET}
 )
 
 target_link_libraries(${TARGET}
-  librogue
+  rogue_lib
 )
 
 set(TARGET proc_gen)
@@ -23,5 +23,5 @@ add_executable(${TARGET}
 )
 
 target_link_libraries(${TARGET}
-  librogue
+  rogue_lib
 )

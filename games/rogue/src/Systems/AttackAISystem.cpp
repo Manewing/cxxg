@@ -9,14 +9,13 @@
 #include <rogue/Components/Visual.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/Level.h>
+#include <rogue/Random.h>
 #include <rogue/Systems/AttackAISystem.h>
 #include <ymir/Algorithm/LineOfSight.hpp>
 
 namespace rogue {
 
 namespace {
-
-std::random_device RD;
 
 class EngagedCombat : public std::exception {};
 
@@ -83,7 +82,7 @@ void updateEffectExecutor(entt::registry &Reg, entt::entity Entity,
     Effect.Effect->applyTo(Entity, Entity, Reg);
   }
 
-  Executer.DelayLeft = Effect.DelayDist(RD);
+  Executer.DelayLeft = Effect.DelayDist(random::getEngine());
   Executer.NextEffect++;
   if (Executer.NextEffect >= Executer.Effects.size()) {
     Executer.NextEffect = 0;
@@ -95,8 +94,8 @@ void handleRangedAndMeleeAutoAttacks(Level &L) {
                          const FactionComp>();
   auto TargetView =
       L.Reg.view<const PositionComp, HealthComp, const FactionComp>();
-  View.each([&TargetView, &L](const auto &Entity, const auto &Pos,
-                              auto &Ag, const auto &Fac) {
+  View.each([&TargetView, &L](const auto &Entity, const auto &Pos, auto &Ag,
+                              const auto &Fac) {
     if (L.Reg.any_of<CombatActionComp>(Entity)) {
       if (L.Reg.any_of<MovementComp>(Entity)) {
         L.Reg.erase<MovementComp>(Entity);

@@ -3,8 +3,8 @@
 
 #include <filesystem>
 #include <map>
-#include <vector>
 #include <rogue/Types.h>
+#include <vector>
 
 namespace rogue {
 class ItemDatabase;
@@ -20,7 +20,9 @@ public:
         ResultItems(std::move(ResultItems)) {}
 
   const std::string &getName() const { return Name; }
-  const std::vector<ItemProtoId> &getRequiredItems() const { return RequiredItems; }
+  const std::vector<ItemProtoId> &getRequiredItems() const {
+    return RequiredItems;
+  }
   const std::vector<ItemProtoId> &getResultItems() const { return ResultItems; }
 
 private:

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include <rogue/LootTable.h>
+#include <rogue/Random.h>
 
 namespace {
 
@@ -36,7 +37,7 @@ TEST(LootTableTest, SimpleLoot) {
   EXPECT_EQ(LTB.getSlotForRoll(15, LTB.getSlots()), 2);
   EXPECT_EQ(LTB.getSlotForRoll(30, LTB.getSlots()), 2);
 
-  std::srand(0);
+  rogue::random::seed(0);
   auto Loot = LTB.generateLoot();
   EXPECT_EQ(Loot.size(), 3);
 }
@@ -85,14 +86,15 @@ TEST(LootTableTest, NestedLootTables) {
              {std::make_shared<rogue::LootItem>(PId(4), 40, 40), 50},
              {std::make_shared<rogue::LootItem>(PId(4), 20, 20), 100},
          });
-  rogue::LootTable LTB(1, {
-                              {std::make_shared<rogue::LootItem>(PId(1), 1, 1), 5},
-                              {std::make_shared<rogue::LootItem>(PId(2), 1, 1), 10},
-                              {std::make_shared<rogue::LootItem>(PId(3), 1, 1), 20},
-                              {CoinsLTB, -1},
-                          });
+  rogue::LootTable LTB(
+      1, {
+             {std::make_shared<rogue::LootItem>(PId(1), 1, 1), 5},
+             {std::make_shared<rogue::LootItem>(PId(2), 1, 1), 10},
+             {std::make_shared<rogue::LootItem>(PId(3), 1, 1), 20},
+             {CoinsLTB, -1},
+         });
 
-  std::srand(0);
+  rogue::random::seed(0);
   auto Loot = LTB.generateLoot();
   EXPECT_EQ(Loot.size(), 3);
   EXPECT_EQ(Loot.at(0).ItId, 4);

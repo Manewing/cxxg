@@ -1,0 +1,13 @@
+# Python packages needed by the rogue editors and viewers in
+# games/rogue/scripts, on top of the build requirements.
+# requirements-tools.txt is generated from this file, do not edit it by hand:
+#
+#   uv pip compile --universal --python-version 3.11 requirements-tools.in -o requirements-tools.txt
+#
+-r requirements.in
+# Keep the packages shared with the build on the same versions
+-c requirements.txt
+# 6.4 hangs when a scrollable column contains a separator, list box or combo box
+PySimpleGUI>=6,!=6.4,<7
+matplotlib>=3.8,<4
+Pillow>=10,<14

@@ -18,7 +18,7 @@ TEST(cxxg, HelloWorld) {
   ::std::cout << SS.str() << ::std::endl;
 
   // create reference
-  Ref << ::cxxg::Screen::ClearScreenStr << ::cxxg::Screen::HideCursorStr;
+  Ref << ::cxxg::Screen::CursorHomeStr << ::cxxg::Screen::HideCursorStr;
   EmptyStr.resize(80, ' ');
   for (int l = 0; l < 11; l++) {
     Ref << EmptyStr << "\033[0m";
@@ -39,7 +39,7 @@ TEST(cxxg, HelloWorld) {
   // check that clear screen works correctly
   Screen.clear();
   Screen.update();
-  Ref << ::cxxg::Screen::ClearScreenStr << ::cxxg::Screen::HideCursorStr;
+  Ref << ::cxxg::Screen::CursorHomeStr << ::cxxg::Screen::HideCursorStr;
   for (int l = 0; l < 24; l++) {
     Ref << EmptyStr << "\033[0m";
   }

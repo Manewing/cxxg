@@ -4,13 +4,11 @@
 #include <rogue/Components/Transform.h>
 #include <rogue/Event.h>
 #include <rogue/Level.h>
+#include <rogue/Random.h>
 #include <rogue/Systems/SearchAISystem.h>
 #include <ymir/Algorithm/Dijkstra.hpp>
 #include <ymir/Algorithm/LineOfSight.hpp>
 #include <ymir/Noise.hpp>
-
-// FIXME move this, also should this be based on the level seed?
-static std::random_device RandomEngine;
 
 namespace rogue {
 
@@ -187,7 +185,7 @@ std::optional<ymir::Point2d<int>> SearchAISystem::findPathToPoint(
   // taken if the entity was not body blocked
   auto PathToTarget = ymir::Algorithm::getPathFromDijkstraMap(
       DM, DMMidPos, AtPos - FutureToPos + DMMidPos,
-      ymir::FourTileDirections<int>(), 1, OneZero(RandomEngine));
+      ymir::FourTileDirections<int>(), 1, OneZero(random::getEngine()));
 
   // FIXME avoid recomputing this every time
   if (PathToTarget.empty()) {
@@ -205,7 +203,7 @@ std::optional<ymir::Point2d<int>> SearchAISystem::findPathToPoint(
     std::uniform_int_distribution<int> OneZero(0, 1);
     PathToTarget = ymir::Algorithm::getPathFromDijkstraMap(
         DM, DMMidPos, AtPos - FutureToPos + DMMidPos,
-        ymir::FourTileDirections<int>(), 1, OneZero(RandomEngine));
+        ymir::FourTileDirections<int>(), 1, OneZero(random::getEngine()));
   }
   if (PathToTarget.empty()) {
     // FIXME this can happen when the targeted entity moves out of range of the

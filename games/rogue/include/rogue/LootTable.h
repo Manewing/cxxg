@@ -2,8 +2,8 @@
 #define ROGUE_LOOT_TABLE_H
 
 #include <memory>
-#include <vector>
 #include <rogue/Types.h>
+#include <vector>
 
 namespace rogue {
 

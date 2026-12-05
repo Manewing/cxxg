@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <rogue/JSON.h>
 #include <rogue/LevelDatabase.h>
+#include <rogue/Random.h>
 
 namespace rogue {
 
@@ -28,7 +29,7 @@ std::size_t LevelTable::rollForSlot(const std::vector<LevelSlot> &Slots) {
   for (const auto &Slot : Slots) {
     TotalWeight += Slot.Weight;
   }
-  int Roll = std::rand() % TotalWeight;
+  int Roll = random::uniformInt(0, TotalWeight - 1);
   return getSlotForRoll(Roll, Slots);
 }
 

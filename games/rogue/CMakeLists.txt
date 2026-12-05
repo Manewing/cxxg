@@ -1,9 +1,13 @@
 set(TARGET rogue)
 
 set(HEADER_FILES
+  include/rogue/BitOps.h
   include/rogue/Components/AI.h
+  include/rogue/Components/Buffs.h
   include/rogue/Components/Combat.h
   include/rogue/Components/Entity.h
+  include/rogue/Components/Helpers.h
+  include/rogue/Components/Items.h
   include/rogue/Components/LOS.h
   include/rogue/Components/Level.h
   include/rogue/Components/Player.h
@@ -22,6 +26,7 @@ set(HEADER_FILES
   include/rogue/Event.h
   include/rogue/EventHub.h
   include/rogue/Game.h
+  include/rogue/GameConfig.h
   include/rogue/GameWorld.h
   include/rogue/History.h
   include/rogue/Inventory.h
@@ -39,11 +44,14 @@ set(HEADER_FILES
   include/rogue/LevelDatabase.h
   include/rogue/LevelGenerator.h
   include/rogue/LootTable.h
-  include/rogue/SaveGame.h
-  include/rogue/Serialization.h
   include/rogue/Parser.h
+  include/rogue/Random.h
   include/rogue/RenderEventCollector.h
   include/rogue/Renderer.h
+  include/rogue/SaveGame.h
+  include/rogue/Serialization.h
+  include/rogue/StrongType.h
+  include/rogue/Systems/AgilitySystem.h
   include/rogue/Systems/AttackAISystem.h
   include/rogue/Systems/CombatSystem.h
   include/rogue/Systems/DeathSystem.h
@@ -56,6 +64,7 @@ set(HEADER_FILES
   include/rogue/Systems/StatsSystem.h
   include/rogue/Systems/System.h
   include/rogue/Systems/WanderAISystem.h
+  include/rogue/Tile.h
   include/rogue/Types.h
   include/rogue/UI/Buffs.h
   include/rogue/UI/CommandLine.h
@@ -122,6 +131,7 @@ set(SOURCE_FILES
   src/SaveGame.cpp
   src/Serialization.cpp
   src/Parser.cpp
+  src/Random.cpp
   src/RenderEventCollector.cpp
   src/Renderer.cpp
   src/Systems/AgilitySystem.cpp
@@ -163,23 +173,19 @@ set(SOURCE_FILES
 )
 
 add_library(
-  lib${TARGET} STATIC
+  ${TARGET}_lib STATIC
   ${HEADER_FILES}
   ${SOURCE_FILES}
 )
 
 
-target_include_directories(lib${TARGET} PUBLIC include)
+target_include_directories(${TARGET}_lib PUBLIC include)
 
-target_link_libraries(lib${TARGET}
+target_link_libraries(${TARGET}_lib
   cxxg ymir EnTT::EnTT cereal::cereal
 )
 
-target_include_directories(lib${TARGET}
-  PUBLIC
-    ${YMIR_INSTALL}/include
-)
-target_include_directories(lib${TARGET} SYSTEM
+target_include_directories(${TARGET}_lib SYSTEM
   PUBLIC
     ../../third-party/rapidjson/include
 )
@@ -189,7 +195,7 @@ add_executable(${TARGET}
 )
 
 target_link_libraries(${TARGET}
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_executable(map_viewer
@@ -197,7 +203,7 @@ add_executable(map_viewer
 )
 
 target_link_libraries(map_viewer
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_executable(loot_info
@@ -205,15 +211,18 @@ add_executable(loot_info
 )
 
 target_link_libraries(loot_info
-  lib${TARGET}
+  ${TARGET}_lib
 )
 
 add_subdirectory(test)
 
+# The data directory is created as a whole, a stamp file records when that
+# was done the last time
+set(DATA_STAMP ${CMAKE_CURRENT_BINARY_DIR}/data.stamp)
 add_custom_target(
   rogue_create_data_dir
   ALL
-  DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/data/
+  DEPENDS ${DATA_STAMP}
 )
 
 list(APPEND PYTHONPATH ${CMAKE_CURRENT_SOURCE_DIR}/python)
@@ -223,12 +232,20 @@ set(RUN_PYTHON
   ${PYTHON_EXECUTABLE}
 )
 
-file(GLOB DATA_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/*.json ${CMAKE_CURRENT_SOURCE_DIR}/data/*.yaml)
-file(GLOB SCHEMA_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/schemas/*.json)
-file(GLOB_RECURSE LEVEL_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/levels/*.json)
-file(GLOB_RECURSE TILED_FILES ${CMAKE_CURRENT_SOURCE_DIR}/data/levels/*.tmj)
+# Everything below data is copied, so every file there is an input
+file(GLOB_RECURSE DATA_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/data/*
+)
+file(GLOB SCHEMA_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/data/schemas/*.json
+)
+# Python modules used by the scripts below
+file(GLOB PYTHON_MODULE_FILES CONFIGURE_DEPENDS
+  ${CMAKE_CURRENT_SOURCE_DIR}/python/pyrogue/*.py
+  ${CMAKE_CURRENT_SOURCE_DIR}/python/xzen/*.py
+)
 add_custom_command(
-  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/data/
+  OUTPUT ${DATA_STAMP}
 
   COMMAND ${CMAKE_COMMAND} -E copy_directory
     ${CMAKE_CURRENT_SOURCE_DIR}/data
@@ -262,23 +279,22 @@ add_custom_command(
     ${CMAKE_CURRENT_BINARY_DIR}/data/schemas
     ${CMAKE_BINARY_DIR}/test/rogue/schemas/
 
+  COMMAND ${CMAKE_COMMAND} -E touch ${DATA_STAMP}
+
   DEPENDS
-      ${SCHEMA_FILES}
       ${DATA_FILES}
-      ${LEVEL_FILES}
-      ${TILED_FILES}
-      ${CMAKE_CURRENT_SOURCE_DIR}/data/tiled_maps/tiled_id_map.json
+      ${PYTHON_MODULE_FILES}
       ${CMAKE_CURRENT_SOURCE_DIR}/scripts/schema_processor.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/scripts/yaml_json.py
+      ${CMAKE_CURRENT_SOURCE_DIR}/scripts/entity_db_post_process.py
+
+  COMMENT "Creating rogue data directory"
+  VERBATIM
 )
 
 install(
   TARGETS ${TARGET}
   RUNTIME DESTINATION bin
-)
-
-install(
-  TARGETS lib${TARGET}
-  ARCHIVE DESTINATION lib
 )
 
 install(

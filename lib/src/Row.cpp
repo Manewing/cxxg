@@ -1,5 +1,5 @@
-#include <cxxg/Types.h>
 #include <cxxg/Row.h>
+#include <cxxg/Types.h>
 
 namespace cxxg {
 
@@ -8,7 +8,8 @@ RowAccessor::RowAccessor(Row &Rw, int Offset)
 
 RowAccessor::RowAccessor(RowAccessor &&RA)
     : Rw(RA.Rw), Offset(RA.Offset), CurrentColor(RA.CurrentColor),
-      SS(std::move(RA.SS)) {
+      SS(std::move(RA.SS)), MaxWidth(RA.MaxWidth),
+      NumCharactersWritten(RA.NumCharactersWritten) {
   RA.Valid = false;
 }
 
@@ -66,9 +67,10 @@ void RowAccessor::flushBuffer() {
   }
   auto Str = SS.str();
   if (MaxWidth && NumCharactersWritten + Str.size() > *MaxWidth) {
-    auto Length = *MaxWidth - NumCharactersWritten;
-    if (Length > 0) {
-      Str = Str.substr(0, Length);
+    // Cut off everything exceeding the maximum width, there is nothing left to
+    // write if the width was already reached
+    if (NumCharactersWritten < *MaxWidth) {
+      Str = Str.substr(0, *MaxWidth - NumCharactersWritten);
     } else {
       Str = "";
     }
@@ -92,6 +94,7 @@ void RowAccessor::output(::std::string const &Str) {
   if (Rw.Buffer.size() == 0 || Offset >= static_cast<int>(Rw.Buffer.size()) ||
       Offset + static_cast<int>(Str.size()) <= 0) {
     Offset += Str.size();
+    NumCharactersWritten += Str.size();
     return;
   }
 

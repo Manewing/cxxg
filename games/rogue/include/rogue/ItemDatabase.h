@@ -38,7 +38,8 @@ public:
   const std::map<std::string, std::shared_ptr<LootTable>> &
   getLootTables() const;
 
-  const std::shared_ptr<ItemEffect> &getItemEffect(const std::string &Name) const;
+  const std::shared_ptr<ItemEffect> &
+  getItemEffect(const std::string &Name) const;
 
 private:
   int MaxItemId = 0;

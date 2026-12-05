@@ -9,7 +9,7 @@ add_cxxg_unittest(
 # unit test for general tests
 add_cxxg_unittest(
   NAME cxxg_general
-  SOURCES accesses.cpp colors.cpp
+  SOURCES accesses.cpp colors.cpp utils.cpp
   INCLUDES
   LIBRARIES cxxg
 )

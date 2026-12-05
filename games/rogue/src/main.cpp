@@ -1,8 +1,14 @@
+#include <ctime>
 #include <cxxg/Screen.h>
 #include <cxxg/Utils.h>
+#include <filesystem>
+#include <iostream>
+#include <limits>
+#include <optional>
 #include <rogue/Game.h>
 #include <rogue/GameConfig.h>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 #ifndef WIN32
@@ -40,27 +46,87 @@ int run_game(cxxg::Screen &Scr, const rogue::GameConfig &Cfg) {
   return 0;
 }
 
+struct Options {
+  /// Show the usage and exit
+  bool ShowHelp = false;
+
+  /// Path to the game configuration, empty for the installed default
+  std::filesystem::path CfgFile;
+
+  /// Seed for the game, if not set a new seed is used for every game
+  std::optional<unsigned> Seed;
+};
+
+void dump_usage(std::ostream &Out, const char *Argv0) {
+  Out << "Usage: " << Argv0 << " [<game_config.json>] [--seed <value>]"
+      << std::endl;
+}
+
+unsigned parse_seed(const std::string &Value) {
+  std::size_t Pos = 0;
+  unsigned long long Seed = 0;
+  try {
+    Seed = std::stoull(Value, &Pos);
+  } catch (const std::exception &) {
+    Pos = 0;
+  }
+  const bool IsNumber = Pos != 0 && Pos == Value.size() && Value[0] != '-';
+  if (!IsNumber || Seed > std::numeric_limits<unsigned>::max()) {
+    throw std::invalid_argument("Invalid value for --seed: '" + Value + "'");
+  }
+  return static_cast<unsigned>(Seed);
+}
+
+Options parse_options(int Argc, char *Argv[]) {
+  Options Opts;
+  for (int Idx = 1; Idx < Argc; ++Idx) {
+    const std::string Arg = Argv[Idx];
+    if (Arg == "--help" || Arg == "-h") {
+      Opts.ShowHelp = true;
+    } else if (Arg == "--seed") {
+      if (++Idx >= Argc) {
+        throw std::invalid_argument("Missing value for --seed");
+      }
+      Opts.Seed = parse_seed(Argv[Idx]);
+    } else if (!Arg.empty() && Arg[0] == '-') {
+      throw std::invalid_argument("Unknown option: '" + Arg + "'");
+    } else if (Opts.CfgFile.empty()) {
+      Opts.CfgFile = Arg;
+    } else {
+      throw std::invalid_argument("Unexpected argument: '" + Arg + "'");
+    }
+  }
+  return Opts;
+}
+
+unsigned get_seed(const Options &Opts) {
+  if (Opts.Seed) {
+    return *Opts.Seed;
+  }
+  return static_cast<unsigned>(std::time(nullptr));
+}
+
 int wrapped_main(int Argc, char *Argv[]) {
-  if (Argc == 2 && (std::string_view(Argv[1]) == "--help" ||
-                    std::string_view(Argv[1]) == "-h")) {
-    std::cout << "Usage: " << Argv[0] << " <game_config.json> (--seed <value>)"
-              << std::endl;
+  Options Opts;
+  try {
+    Opts = parse_options(Argc, Argv);
+  } catch (const std::invalid_argument &E) {
+    std::cerr << "ERROR: " << E.what() << std::endl;
+    dump_usage(std::cerr, Argv[0]);
+    return 1;
+  }
+  if (Opts.ShowHelp) {
+    dump_usage(std::cout, Argv[0]);
     return 0;
   }
-  std::filesystem::path CfgFile;
-  if (Argc >= 2) {
-    CfgFile = Argv[1];
-  } else {
+
+  auto CfgFile = Opts.CfgFile;
+  if (CfgFile.empty()) {
     CfgFile = std::filesystem::path(Argv[0]).parent_path() / ".." / "shared" /
               "data" / "game_config.json";
   }
   auto Cfg = rogue::GameConfig::load(CfgFile);
-  if (Argc == 4) {
-    assert(std::string(Argv[2]) == "--seed");
-    Cfg.Seed = std::stoi(Argv[3]);
-  } else {
-    Cfg.Seed = std::time(nullptr);
-  }
+  Cfg.Seed = get_seed(Opts);
 
   // Dump the game configuration and clear the screen
   std::cout << Cfg << "\033[2J";
@@ -74,7 +140,8 @@ int wrapped_main(int Argc, char *Argv[]) {
       Ret = run_game(Scr, Cfg);
     } catch (const rogue::GameOverException &) {
     }
-    Cfg.Seed = std::time(nullptr);
+    // A seed given on the command line is kept when the game restarts
+    Cfg.Seed = get_seed(Opts);
   }
 
   return 0;

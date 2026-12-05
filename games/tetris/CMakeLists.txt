@@ -1,6 +1,7 @@
 set(TARGET tetris)
 
 set(HEADER_FILES
+  include/Field.h
   include/Tetris.h
   include/Tetromino.h
 )
