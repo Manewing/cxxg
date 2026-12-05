@@ -838,30 +838,18 @@
     },
     {
       "assemblers": {
-        "inventory": {
-          "loot_table": "null",
-          "max_stack_size": 1
-        },
-        "loot_interact": {
-          "default_tile": {
-            "char": "W",
-            "color": "#735740"
-          },
-          "interact_text": "Use Work Bench",
-          "loot_name": "Work Bench",
-          "looted_tile": {
-            "char": "W",
-            "color": "#735740"
-          }
-        },
         "serialization_id": {
           "id": 20002
+        },
+        "tile": {
+          "char": "W",
+          "color": "#735740"
         },
         "work_bench": true
       },
       "description": "A work bench TODO",
       "display_name": "Work Bench",
-      "from_template": "base_chest",
+      "from_template": "base_interact",
       "name": "work_bench"
     },
     {

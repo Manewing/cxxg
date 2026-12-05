@@ -72,6 +72,22 @@ struct Controls {
                                              "Select the current target"};
   static constexpr KeyOption Craft = {'x', "Craft",
                                       "Use the item for crafting"};
+  static constexpr KeyOption CraftAll = {
+      'A', "Craft all", "Craft the recipe as often as possible"};
+
+  // Work bench controls
+  static constexpr KeyOption SwitchColumn = {
+      cxxg::utils::KEY_RIGHT, "Column", "Switch between items and materials"};
+  static constexpr KeyOption AddMaterial = {'e', "Add",
+                                            "Add the selected material"};
+  static constexpr KeyOption RemoveMaterial = {
+      'd', "Undo", "Remove the last added material"};
+  static constexpr KeyOption Imbue = {
+      'x', "Imbue", "Imbue the item with the added materials"};
+  static constexpr KeyOption Salvage = {
+      'x', "Salvage", "Dismantle one item into crafting materials"};
+  static constexpr KeyOption SalvageAll = {'A', "Salvage all",
+                                           "Dismantle the whole item stack"};
 
   static int getRemappedChar(int Char);
 };

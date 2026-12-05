@@ -159,6 +159,8 @@ public:
   DismantleEffect() = default;
   explicit DismantleEffect(std::vector<DismantleResult> Results);
 
+  const std::vector<DismantleResult> &getResults() const { return Results; }
+
   std::shared_ptr<ItemEffect> clone() const final;
   std::string getName() const final;
   std::string getDescription() const final;

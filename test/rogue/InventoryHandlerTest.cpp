@@ -218,8 +218,7 @@ TEST_F(InventoryHandlerTest, TryDismantleItem) {
   ASSERT_EQ(Inv.size(), 1);
 
   std::vector<std::string> RefMessages = {
-      "Dismantled helmet_a for Entity",
-      "Cannot dismantle cursed_ring for Entity"};
+      "Dismantled helmet_a", "Cannot dismantle cursed_ring for Entity"};
   EXPECT_EQ(Listener.Messages, RefMessages);
 }
 
@@ -394,63 +393,109 @@ TEST_F(InventoryHandlerTest, AutoEquipItems) {
   EXPECT_EQ(Listener.Messages, RefMessages);
 }
 
-TEST_F(InventoryHandlerTest, TryCraftItems) {
+TEST_F(InventoryHandlerTest, GetDismantleResults) {
   auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
-  Crafter.addRecipe(
-      CId(0),
-      rogue::CraftingRecipe(
-          "dummy", {DummyItems.CraftingA.ItemId, DummyItems.CraftingB.ItemId},
-          {DummyItems.CraftingC.ItemId, DummyItems.CraftingD.ItemId}));
+
+  rogue::ItemPrototype Dismantleable(
+      rogue::ItemProtoId(100), "dismantleable", "desc", rogue::ItemType::Helmet,
+      1,
+      {{{rogue::CapabilityFlags::Dismantle},
+        std::make_shared<rogue::DismantleEffect>(
+            std::vector<rogue::DismantleEffect::DismantleResult>{
+                {DummyItems.CraftingA.ItemId, 2, "crafting_a"},
+                {DummyItems.CraftingB.ItemId, 1, "crafting_b"}})}});
+
+  const auto Results =
+      rogue::InventoryHandler::getDismantleResults(rogue::Item(Dismantleable));
+  ASSERT_EQ(Results.size(), 2);
+  EXPECT_EQ(Results.at(0).ItemId, DummyItems.CraftingA.ItemId);
+  EXPECT_EQ(Results.at(0).Amount, 2);
+  EXPECT_EQ(Results.at(1).ItemId, DummyItems.CraftingB.ItemId);
+  EXPECT_EQ(Results.at(1).Amount, 1);
 
   Inv.addItem(rogue::Item(DummyItems.CraftingA));
-  Inv.addItem(rogue::Item(DummyItems.CraftingC));
-
-  InvHandler.tryCraftItems();
-  ASSERT_EQ(Inv.size(), 2);
-  EXPECT_EQ(Inv.getItem(0).getName(), "crafting_a");
-  EXPECT_EQ(Inv.getItem(1).getName(), "crafting_c");
-
-  Inv.takeItem(1);
-  Inv.addItem(rogue::Item(DummyItems.CraftingB));
-
-  InvHandler.tryCraftItems();
-  ASSERT_EQ(Inv.size(), 2);
-  EXPECT_EQ(Inv.getItem(0).getName(), "crafting_c");
-  EXPECT_EQ(Inv.getItem(1).getName(), "crafting_d");
-
-  InvHandler.tryCraftItems();
-  ASSERT_EQ(Inv.size(), 2);
-  EXPECT_EQ(Inv.getItem(0).getName(), "crafting_c");
-  EXPECT_EQ(Inv.getItem(1).getName(), "crafting_d");
+  Inv.addItem(rogue::Item(Dismantleable));
+  Inv.addItem(rogue::Item(DummyItems.Ring));
+  EXPECT_EQ(InvHandler.getDismantleableItems(), (std::vector<std::size_t>{1}));
 }
 
-TEST_F(InventoryHandlerTest, TryCraftItemsForPlayer) {
-  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
-
-  auto PlayerEt = Reg.create();
-  Reg.emplace<rogue::NameComp>(PlayerEt, "Player", "Desc");
-  auto &PC = Reg.emplace<rogue::PlayerComp>(PlayerEt);
-  auto &PlayerInv = Reg.emplace<rogue::InventoryComp>(PlayerEt).Inv;
-
+TEST_F(InventoryHandlerTest, GetEnhanceableItems) {
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
-  Crafter.addRecipe(
-      CId(0),
-      rogue::CraftingRecipe(
-          "dummy", {DummyItems.CraftingA.ItemId, DummyItems.CraftingB.ItemId},
-          {DummyItems.CraftingC.ItemId, DummyItems.CraftingD.ItemId}));
+  EXPECT_TRUE(InvHandler.getEnhanceableItems().empty());
 
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  InvHandler.refresh();
+  Inv.addItem(rogue::Item(DummyItems.HelmetA));
+  Inv.addItem(rogue::Item(DummyItems.PlateCrafting));
   Inv.addItem(rogue::Item(DummyItems.CraftingA));
-  Inv.addItem(rogue::Item(DummyItems.CraftingB));
+  Inv.addItem(rogue::Item(DummyItems.Potion));
+  Inv.addItem(rogue::Item(DummyItems.Ring));
+  Inv.addItem(rogue::Item(DummyItems.CharcoalCrafting));
 
-  InvHandler.tryCraftItems(PlayerEt);
-  ASSERT_EQ(Inv.size(), 0);
-  ASSERT_EQ(PlayerInv.size(), 2);
+  EXPECT_EQ(InvHandler.getEnhanceableItems(),
+            (std::vector<std::size_t>{0, 3, 4}))
+      << "Expect equipment and crafting bases to be enhanceable";
 
-  EXPECT_EQ(PlayerInv.getItem(0).getName(), "crafting_c");
-  EXPECT_EQ(PlayerInv.getItem(1).getName(), "crafting_d");
+  EXPECT_EQ(InvHandler.getEnhancementsFor(0), (std::vector<std::size_t>{1}))
+      << "Expect only the plate to add effects to the helmet";
+  EXPECT_TRUE(InvHandler.getEnhancementsFor(4).empty())
+      << "Expect the plate's enhance filter to exclude rings";
+  EXPECT_EQ(InvHandler.getEnhancementsFor(3), (std::vector<std::size_t>{5}))
+      << "Expect only use effects to be added to the potion";
+  EXPECT_TRUE(InvHandler.getEnhancementsFor(100).empty());
 
-  EXPECT_EQ(PC.KnownRecipes, std::set<rogue::CraftingRecipeId>{CId(0)});
+  // The sub-flag self is shared by the skill and the use effect, but the heal
+  // effect never triggers on the sword
+  Inv.addItem(rogue::Item(DummyItems.Sword));
+  Inv.addItem(rogue::Item(DummyItems.HealConsumable));
+  EXPECT_TRUE(InvHandler.getEnhancementsFor(6).empty())
+      << "Expect use effects not to be added to equipment";
+}
+
+TEST_F(InventoryHandlerTest, TryEnhanceItem) {
+  Reg.emplace<rogue::PlayerComp>(Entity);
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
+  rogue::EventHub Hub;
+  EventListener Listener;
+  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  InvHandler.setEventHub(&Hub);
+
+  Inv.addItem(rogue::Item(DummyItems.HelmetA));
+  Inv.addItem(rogue::Item(DummyItems.PlateCrafting, 2));
+  const auto PlateId = DummyItems.PlateCrafting.ItemId;
+
+  EXPECT_FALSE(InvHandler.previewEnhanceItem(0, {}))
+      << "Expect no preview without materials";
+  EXPECT_FALSE(InvHandler.previewEnhanceItem(0, {PlateId, PlateId, PlateId}))
+      << "Expect no preview if there are not enough materials";
+  EXPECT_FALSE(InvHandler.previewEnhanceItem(1, {PlateId}))
+      << "Expect no preview for an item that can not be enhanced";
+
+  auto Preview = InvHandler.previewEnhanceItem(0, {PlateId, PlateId});
+  ASSERT_TRUE(Preview);
+  EXPECT_EQ(Preview->getName(), "helmet_a");
+  auto *Armor = dynamic_cast<const rogue::test::DummyItems::ArmorEffectType *>(
+      Preview->getAllEffects().at(0).Effect.get());
+  ASSERT_NE(Armor, nullptr);
+  EXPECT_EQ(Armor->Value, 3);
+  ASSERT_EQ(Inv.size(), 2) << "Expect the preview not to change the inventory";
+
+  EXPECT_FALSE(InvHandler.tryEnhanceItem(0, {PlateId, PlateId, PlateId}));
+  ASSERT_EQ(Inv.size(), 2);
+
+  EXPECT_TRUE(InvHandler.tryEnhanceItem(0, {PlateId}));
+  ASSERT_EQ(Inv.size(), 2);
+  EXPECT_EQ(Inv.getItem(0).getId(), PlateId);
+  EXPECT_EQ(Inv.getItem(0).StackSize, 1);
+  Armor = dynamic_cast<const rogue::test::DummyItems::ArmorEffectType *>(
+      Inv.getItem(1).getAllEffects().at(0).Effect.get());
+  ASSERT_NE(Armor, nullptr);
+  EXPECT_EQ(Armor->Value, 2);
+
+  std::vector<std::string> RefMessages = {"Imbued helmet_a with plate"};
+  EXPECT_EQ(Listener.Messages, RefMessages);
 }
 
 TEST_F(InventoryHandlerTest, CanCraft) {
@@ -477,6 +522,89 @@ TEST_F(InventoryHandlerTest, CanCraft) {
 
   EXPECT_TRUE(InvHandler.canCraft(Recipe))
       << "Expect to be able to craft if the inventory has all required items";
+}
+
+TEST_F(InventoryHandlerTest, GetIngredients) {
+  rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
+
+  const auto IdA = DummyItems.CraftingA.ItemId;
+  const auto IdB = DummyItems.CraftingB.ItemId;
+  auto Recipe = rogue::CraftingRecipe("dummy", {IdA, IdB, IdA, IdA},
+                                      {DummyItems.CraftingC.ItemId});
+
+  // Without an inventory nothing is available
+  auto Ingredients = InvHandler.getIngredients(Recipe);
+  ASSERT_EQ(Ingredients.size(), 2);
+  EXPECT_EQ(Ingredients.at(0).Id, IdA);
+  EXPECT_EQ(Ingredients.at(0).Required, 3);
+  EXPECT_EQ(Ingredients.at(0).Available, 0);
+  EXPECT_FALSE(Ingredients.at(0).isAvailable());
+  EXPECT_EQ(Ingredients.at(1).Id, IdB);
+  EXPECT_EQ(Ingredients.at(1).Required, 1);
+  EXPECT_EQ(Ingredients.at(1).Available, 0);
+
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  InvHandler.refresh();
+  Inv.addItem(rogue::Item(DummyItems.CraftingA, 4));
+  Inv.addItem(rogue::Item(DummyItems.CraftingC, 2));
+
+  Ingredients = InvHandler.getIngredients(Recipe);
+  ASSERT_EQ(Ingredients.size(), 2);
+  EXPECT_EQ(Ingredients.at(0).Available, 4);
+  EXPECT_TRUE(Ingredients.at(0).isAvailable());
+  EXPECT_EQ(Ingredients.at(1).Available, 0);
+  EXPECT_FALSE(Ingredients.at(1).isAvailable());
+}
+
+TEST_F(InventoryHandlerTest, GetMaxCraftCount) {
+  rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
+
+  const auto IdA = DummyItems.CraftingA.ItemId;
+  const auto IdB = DummyItems.CraftingB.ItemId;
+  auto Recipe = rogue::CraftingRecipe("dummy", {IdA, IdB, IdA},
+                                      {DummyItems.CraftingC.ItemId});
+  EXPECT_EQ(InvHandler.getMaxCraftCount(Recipe), 0)
+      << "Expect zero if there is no inventory";
+
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  InvHandler.refresh();
+  EXPECT_EQ(InvHandler.getMaxCraftCount(Recipe), 0);
+
+  Inv.addItem(rogue::Item(DummyItems.CraftingA, 5));
+  EXPECT_EQ(InvHandler.getMaxCraftCount(Recipe), 0)
+      << "Expect zero if one ingredient is missing";
+
+  Inv.addItem(rogue::Item(DummyItems.CraftingB, 5));
+  EXPECT_EQ(InvHandler.getMaxCraftCount(Recipe), 2)
+      << "Expect the scarcest ingredient to limit the count: 5 A for 2 each";
+
+  Inv.addItem(rogue::Item(DummyItems.CraftingA, 5));
+  EXPECT_EQ(InvHandler.getMaxCraftCount(Recipe), 5)
+      << "Expect 10 A over two stacks to allow 5 crafts, limited by B";
+
+  EXPECT_EQ(InvHandler.getMaxCraftCount(rogue::CraftingRecipe("empty", {}, {})),
+            0)
+      << "Expect zero for a recipe without ingredients";
+}
+
+TEST_F(InventoryHandlerTest, TryCraftRepeatedly) {
+  rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
+  const auto IdA = DummyItems.CraftingA.ItemId;
+  auto Recipe =
+      rogue::CraftingRecipe("dummy", {IdA, IdA}, {DummyItems.CraftingC.ItemId});
+  Crafter.addRecipe(CId(0), Recipe);
+
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  InvHandler.refresh();
+  Inv.addItem(rogue::Item(DummyItems.CraftingA, 5));
+
+  unsigned Count = 0;
+  while (InvHandler.canCraft(Recipe) && InvHandler.tryCraft(Recipe)) {
+    Count++;
+  }
+  EXPECT_EQ(Count, 2);
+  EXPECT_EQ(Inv.getItemCount(IdA), 1);
+  EXPECT_EQ(Inv.getItemCount(DummyItems.CraftingC.ItemId), 2);
 }
 
 TEST_F(InventoryHandlerTest, TryCraft) {

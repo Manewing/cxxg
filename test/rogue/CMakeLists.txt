@@ -22,6 +22,7 @@ set(SOURCES
   Systems/LOSSystemTest.cpp
   Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
+  UI/CraftingTest.cpp
   UI/WordWrapTest.cpp
 )
 
@@ -30,6 +31,12 @@ add_cxxg_unittest(
   SOURCES ${SOURCES}
   LIBRARIES rogue_lib
 )
+
+# The UI integration tests use the game data from the build directory
+target_compile_definitions(unittest_rogue PRIVATE
+  ROGUE_DATA_DIR="${CMAKE_BINARY_DIR}/games/rogue/data"
+)
+add_dependencies(unittest_rogue rogue_create_data_dir)
 
 set(DATA_DIR ${CMAKE_SOURCE_DIR}/games/rogue/data)
 set(BUILD_DATA_DIR ${CMAKE_BINARY_DIR}/games/rogue/data)

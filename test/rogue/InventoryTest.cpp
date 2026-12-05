@@ -122,6 +122,24 @@ TEST(InventoryTest, HasItem) {
   EXPECT_TRUE(Inv.hasItem(1, 10));
 }
 
+TEST(InventoryTest, GetItemCount) {
+  rogue::Inventory Inv;
+  EXPECT_EQ(Inv.getItemCount(1), 0);
+
+  rogue::Item It(DummyConsumable, 5);
+  Inv.addItem(It);
+  EXPECT_EQ(Inv.getItemCount(1), 5);
+  EXPECT_EQ(Inv.getItemCount(2), 0);
+
+  // Second stack, counts of all stacks add up
+  Inv.addItem(It);
+  ASSERT_EQ(Inv.size(), 2);
+  EXPECT_EQ(Inv.getItemCount(1), 10);
+
+  Inv.takeItem(0, 2);
+  EXPECT_EQ(Inv.getItemCount(1), 8);
+}
+
 TEST(InventoryTest, ApplyItemToUseConsumable) {
   rogue::Item It(DummyConsumable);
   entt::registry Reg;

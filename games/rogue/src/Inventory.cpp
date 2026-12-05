@@ -81,6 +81,16 @@ bool Inventory::hasItem(int Id, unsigned Count) const {
   return false;
 }
 
+unsigned Inventory::getItemCount(int Id) const {
+  unsigned Count = 0;
+  for (const auto &It : Items) {
+    if (It.getId() == Id) {
+      Count += It.StackSize;
+    }
+  }
+  return Count;
+}
+
 std::optional<std::size_t> Inventory::getItemIndexForId(int Id) const {
   for (std::size_t Idx = 0; Idx < Items.size(); ++Idx) {
     if (Items.at(Idx).getId() == Id) {

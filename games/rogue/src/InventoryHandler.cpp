@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <limits>
+#include <map>
 #include <rogue/Components/Combat.h>
 #include <rogue/Components/Entity.h>
 #include <rogue/Components/Items.h>
@@ -11,6 +14,7 @@
 #include <rogue/Inventory.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemEffect.h>
+#include <sstream>
 
 namespace rogue {
 
@@ -133,14 +137,25 @@ bool InventoryHandler::tryDismantleItem(std::size_t InvItemIdx) {
   if (!Inv) {
     return false;
   }
+
+  // Collect what the item dismantles into before it is taken
+  std::stringstream Results;
+  const char *Sep = "";
+  for (const auto &Result : getDismantleResults(Inv->getItem(InvItemIdx))) {
+    Results << Sep << Result.Amount << "x " << Result.Name;
+    Sep = ", ";
+  }
+
   auto ItOrNone = Inv->applyItemTo(InvItemIdx, CapabilityFlags::Dismantle,
                                    Entity, Entity, Reg);
   if (ItOrNone) {
-    // FIXME add information on result of dismantle
     if (IsPlayer) {
-      publish(PlayerInfoMessageEvent() << "Dismantled " + ItOrNone->getName() +
-                                              " for " +
-                                              getNameOrNone(Reg, Entity));
+      PlayerInfoMessageEvent Msg;
+      Msg << "Dismantled " << ItOrNone->getName();
+      if (!Results.str().empty()) {
+        Msg << " into " << Results.str();
+      }
+      publish(Msg);
     }
     return true;
   }
@@ -304,79 +319,195 @@ void InventoryHandler::autoEquipItems() {
   }
 }
 
-bool InventoryHandler::tryCraftItems(entt::entity SrcEt) {
-  // Nothing can be crafted if there is no inventory
+std::vector<DismantleEffect::DismantleResult>
+InventoryHandler::getDismantleResults(const Item &It) {
+  std::vector<DismantleEffect::DismantleResult> Results;
+  for (const auto &Info : It.getAllEffects()) {
+    const auto *DE = dynamic_cast<const DismantleEffect *>(Info.Effect.get());
+    if (!DE || !(Info.Attributes.Flags & CapabilityFlags::Dismantle)) {
+      continue;
+    }
+    for (const auto &Result : DE->getResults()) {
+      Results.push_back(Result);
+    }
+  }
+  return Results;
+}
+
+std::vector<std::size_t> InventoryHandler::getDismantleableItems() const {
+  std::vector<std::size_t> Indices;
   if (!Inv) {
+    return Indices;
+  }
+  for (std::size_t Idx = 0; Idx < Inv->size(); ++Idx) {
+    if (!getDismantleResults(Inv->getItem(Idx)).empty()) {
+      Indices.push_back(Idx);
+    }
+  }
+  return Indices;
+}
+
+std::vector<std::size_t> InventoryHandler::getEnhanceableItems() const {
+  std::vector<std::size_t> Indices;
+  if (!Inv) {
+    return Indices;
+  }
+  for (std::size_t Idx = 0; Idx < Inv->size(); ++Idx) {
+    const auto Type = Inv->getItem(Idx).getType();
+    if (Type & (ItemType::EquipmentMask | ItemType::CraftingBase)) {
+      Indices.push_back(Idx);
+    }
+  }
+  return Indices;
+}
+
+namespace {
+
+/// Checks if \p Enhancement adds any effect to \p Base, only effects with
+/// capabilities of the base item are merged, see CraftingHandler
+bool addsEffectsTo(const Item &Base, const Item &Enhancement) {
+  if (!(Enhancement.getType() & ItemType::Crafting)) {
     return false;
   }
-  const auto &Items = Inv->getItems();
-
-  if (SrcEt == entt::null) {
-    SrcEt = Entity;
+  if (!(Base.getType() &
+        Enhancement.getEnhanceFilterType().value_or(ItemType::AnyMask))) {
+    return false;
   }
-  bool IsRecipe = false;
-  if (auto *PC = Reg.try_get<PlayerComp>(SrcEt)) {
-    if (auto Result = Crafter.getCraftingRecipeResultOrNone(Items)) {
-      PC->KnownRecipes.insert(Result->RecipeId);
-      IsRecipe = true;
+  // Only compare the main capabilities, the sub-flags (self, adjacent, ranged)
+  // are shared between them. E.g. a healing effect (use on self) would match
+  // the null skill effect (skill on self) of an armor but never trigger on it.
+  // Dismantle effects are merged as well but do not improve the item.
+  const auto MainFlags = CapabilityFlags::UseOn | CapabilityFlags::Equipment |
+                         CapabilityFlags::Skill;
+  const auto Flags = Base.getCapabilityFlags() & MainFlags;
+  for (const auto &Info : Enhancement.getAllEffects()) {
+    if (dynamic_cast<const NullEffect *>(Info.Effect.get())) {
+      continue;
+    }
+    if (Info.Attributes.Flags & Flags) {
+      return true;
     }
   }
-
-  // Try crafting all items in the inventory
-  auto NewItemsOrNone = Crafter.tryCraft(Items);
-
-  // Add all new items to the inventory
-  if (NewItemsOrNone) {
-    if (SrcEt != Entity && Reg.valid(SrcEt) &&
-        Reg.all_of<InventoryComp>(SrcEt)) {
-      auto &SrcInv = Reg.get<InventoryComp>(SrcEt).Inv;
-      for (auto &It : *NewItemsOrNone) {
-        SrcInv.addItem(std::move(It));
-      }
-      Inv->clear();
-    } else {
-      Inv->setItems(*NewItemsOrNone);
-    }
-
-    if (Reg.any_of<PlayerComp>(SrcEt) || IsPlayer) {
-      std::stringstream SS;
-      SS << (IsRecipe ? "Crafted " : "Enhanced ");
-      const char *Pred = "";
-      for (const auto &It : *NewItemsOrNone) {
-        SS << Pred << It.getName();
-        Pred = ", ";
-      }
-      publish(PlayerInfoMessageEvent() << SS.str());
-    }
-
-    return true;
-  }
-
-  if (Reg.any_of<PlayerComp>(SrcEt) || IsPlayer) {
-    publish(PlayerInfoMessageEvent() << "Crafting failed");
-  }
-
   return false;
 }
 
-bool InventoryHandler::canCraft(const CraftingRecipe &Recipe) const {
-  // Nothing can be crafted if there is no inventory
-  if (!Inv) {
-    return false;
+} // namespace
+
+std::vector<std::size_t>
+InventoryHandler::getEnhancementsFor(std::size_t BaseIdx) const {
+  std::vector<std::size_t> Indices;
+  if (!Inv || BaseIdx >= Inv->size()) {
+    return Indices;
+  }
+  const auto &Base = Inv->getItem(BaseIdx);
+  for (std::size_t Idx = 0; Idx < Inv->size(); ++Idx) {
+    if (Idx != BaseIdx && addsEffectsTo(Base, Inv->getItem(Idx))) {
+      Indices.push_back(Idx);
+    }
+  }
+  return Indices;
+}
+
+std::optional<Item> InventoryHandler::previewEnhanceItem(
+    std::size_t BaseIdx, const std::vector<ItemProtoId> &Enhancements) const {
+  if (!Inv || BaseIdx >= Inv->size() || Enhancements.empty()) {
+    return std::nullopt;
   }
 
-  std::map<int, unsigned> ItemCounts;
-  for (const auto &ItId : Recipe.getRequiredItems()) {
-    ItemCounts[ItId] += 1;
+  // Check that there are enough items, the base item may be of the same kind
+  // as an enhancement
+  const auto &Base = Inv->getItem(BaseIdx);
+  std::map<int, unsigned> Required;
+  Required[Base.getId()] += 1;
+  for (const auto &Id : Enhancements) {
+    Required[Id] += 1;
   }
-
-  for (const auto [ItId, Count] : ItemCounts) {
-    if (!Inv->hasItem(ItId, Count)) {
-      return false;
+  for (const auto &[Id, Count] : Required) {
+    if (!Inv->hasItem(Id, Count)) {
+      return std::nullopt;
     }
   }
 
+  std::vector<Item> Items;
+  Items.reserve(Enhancements.size() + 1);
+  Items.push_back(Base);
+  for (const auto &Id : Enhancements) {
+    Items.push_back(Inv->getItem(*Inv->getItemIndexForId(Id)));
+  }
+  for (auto &It : Items) {
+    It.StackSize = 1;
+  }
+
+  // Enhance directly instead of using CraftingHandler::tryCraft, which would
+  // craft a recipe if the items happen to match one
+  if (!(Base.getType() & (ItemType::EquipmentMask | ItemType::CraftingBase))) {
+    return std::nullopt;
+  }
+  for (std::size_t Idx = 1; Idx < Items.size(); ++Idx) {
+    if (!addsEffectsTo(Base, Items.at(Idx))) {
+      return std::nullopt;
+    }
+  }
+  return Crafter.craftEnhancedItem(Items);
+}
+
+bool InventoryHandler::tryEnhanceItem(
+    std::size_t BaseIdx, const std::vector<ItemProtoId> &Enhancements) {
+  auto ResultOrNone = previewEnhanceItem(BaseIdx, Enhancements);
+  if (!ResultOrNone) {
+    return false;
+  }
+
+  // Take the base item first, the indices change when taking items
+  const auto BaseName = Inv->takeItem(BaseIdx, /*Count=*/1).getName();
+  std::stringstream Names;
+  const char *Sep = "";
+  for (const auto &Id : Enhancements) {
+    Names << Sep
+          << Inv->takeItem(*Inv->getItemIndexForId(Id), /*Count=*/1).getName();
+    Sep = ", ";
+  }
+  Inv->addItem(*ResultOrNone);
+
+  if (IsPlayer) {
+    publish(PlayerInfoMessageEvent()
+            << "Imbued " << BaseName << " with " << Names.str());
+  }
   return true;
+}
+
+std::vector<InventoryHandler::IngredientInfo>
+InventoryHandler::getIngredients(const CraftingRecipe &Recipe) const {
+  std::vector<IngredientInfo> Ingredients;
+  for (const auto &ItId : Recipe.getRequiredItems()) {
+    auto It =
+        std::find_if(Ingredients.begin(), Ingredients.end(),
+                     [&ItId](const auto &Info) { return Info.Id == ItId; });
+    if (It != Ingredients.end()) {
+      It->Required++;
+      continue;
+    }
+    const unsigned Available = Inv ? Inv->getItemCount(ItId) : 0;
+    Ingredients.push_back({ItId, 1, Available});
+  }
+  return Ingredients;
+}
+
+unsigned
+InventoryHandler::getMaxCraftCount(const CraftingRecipe &Recipe) const {
+  const auto Ingredients = getIngredients(Recipe);
+  if (Ingredients.empty()) {
+    return 0;
+  }
+  unsigned MaxCount = std::numeric_limits<unsigned>::max();
+  for (const auto &Info : Ingredients) {
+    MaxCount = std::min(MaxCount, Info.Available / Info.Required);
+  }
+  return MaxCount;
+}
+
+bool InventoryHandler::canCraft(const CraftingRecipe &Recipe) const {
+  return getMaxCraftCount(Recipe) > 0;
 }
 
 bool InventoryHandler::tryCraft(const CraftingRecipe &Recipe) {

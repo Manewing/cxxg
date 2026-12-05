@@ -38,6 +38,9 @@ public:
   /// Returns true if the inventory contains an item with the given id and count
   bool hasItem(int Id, unsigned Count = 1) const;
 
+  /// Returns the total stack size of all items with the given id
+  unsigned getItemCount(int Id) const;
+
   std::optional<std::size_t> getItemIndexForId(int Id) const;
 
   std::optional<Item> applyItemTo(std::size_t ItemIdx, CapabilityFlags Flags,

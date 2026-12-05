@@ -112,26 +112,26 @@ std::shared_ptr<Widget> makeHelpCombatWindow() {
 
 std::shared_ptr<Widget> makeHelpCraftingWindow() {
   std::stringstream SS;
-  SS << "Crafting can be done at the workbench and allows you to create new "
-        "items. There are two types of crafting:\n"
+  SS << "All crafting is done at the work bench, choose Craft there. The "
+        "window has four tabs, switch between them with [1] to [4]:\n"
      << "\n"
-     << "Recipes:\n"
-     << "These are predefined recipes that you can use to craft "
-        "items. You can see the known recipes at the workbench, you can also "
-        "craft any known recipe there directly if you have the required "
-        "items.\n"
-     << "Recipes can be learned by trying to craft item using the "
-        "workbench or by special items that teach crafting recipes. You can "
-        "always craft a recipe from the workbench even if you have not learned "
-        "it, by adding the correct ingredients.\n"
+     << "Forge and Refine:\n"
+     << "Craft items from recipes you know, Forge makes equipment and "
+        "potions, Refine makes crafting materials. For the selected recipe "
+        "the window shows the ingredients you have and need, and the "
+        "resulting items. Craft once with [x], or as often as your items "
+        "allow with [A]. Recipes you do not know yet are shown as ???, books "
+        "of crafting teach new recipes.\n"
      << "\n"
-     << "Enhancements:\n"
-     << "Certain items (Crafting Base, Equipment) can be enhanced by adding "
-        "other items to them. This will add the properties of the enhancement "
-        "item to the base item. The final properties of the enhanced item "
-        "depend on the order of the added items and their respective effects "
-        "and capabilities. (For example consumable properties can not be added "
-        "to equipment).";
+     << "Imbue:\n"
+     << "Equipment and crafting bases can be enhanced with crafting "
+        "materials, which add their properties to the item. Select the item, "
+        "switch to the materials with [>] and add them with [e]. The order "
+        "matters, the preview shows the resulting item. Imbue it with [x].\n"
+     << "\n"
+     << "Salvage:\n"
+     << "Dismantle items into crafting materials, one with [x] or the whole "
+        "stack with [A].";
 
   return makeHelpWindow("Help Crafting", SS.str(), DefaultPos, DefaultSize);
 }

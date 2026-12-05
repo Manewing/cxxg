@@ -2,7 +2,9 @@
 #define ROGUE_UI_ITEM_H
 
 #include <cxxg/Types.h>
+#include <rogue/EffectInfo.h>
 #include <rogue/ItemType.h>
+#include <string>
 #include <vector>
 
 namespace rogue {
