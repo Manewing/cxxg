@@ -4,6 +4,7 @@
 #include <rogue/Components/Combat.h>
 #include <rogue/Components/Stats.h>
 #include <rogue/UI/Controller.h>
+#include <rogue/UI/Controls.h>
 #include <rogue/UI/Stats.h>
 #include <rogue/UI/Theme.h>
 #include <sstream>
@@ -85,6 +86,47 @@ TEST_F(StatsWindowTest, InteractMessageOffersNoSpendingOfPoints) {
   rogue::ui::StatsController Wdw(Ctrl, Reg.get<rogue::StatsComp>(Entity),
                                  Entity, Reg);
   EXPECT_EQ(Wdw.getInteractMsg(), "[^/q] Nav./Info");
+}
+
+TEST(StatDescriptionTest, SaysWhatEachStatDoes) {
+  // The values follow Components/Combat.cpp, ArmorBuffComp and the
+  // StatsSystem constants of 9.1 health per Vit and 9.1 mana per Int
+  const std::pair<std::string, std::string> Cases[] = {
+      {"Str", "Each point adds 1 {damage}physical melee damage{/} and raises "
+              "it by 1%."},
+      {"Dex", "Each point adds 1 {damage}physical ranged damage{/} and raises "
+              "it by 1%. It also raises {ap}agility{/}, the action points "
+              "gained per tick, each point a bit less."},
+      {"Int", "Each point adds {mana}9.1 max. mana{/} and faster mana "
+              "regeneration. It adds 1 {damage}magic damage{/} to attacks "
+              "that deal it and raises it by 1%, and raises {defense}magic "
+              "armor{/} by 0.5%."},
+      {"Vit", "Each point adds {health}9.1 max. health{/} and faster health "
+              "regeneration, and raises {defense}armor{/} by 0.5%."},
+      {"Luck", ""},
+  };
+  for (const auto &[Stat, Expected] : Cases) {
+    EXPECT_EQ(rogue::ui::getStatDescription(Stat), Expected) << Stat;
+  }
+}
+
+TEST_F(StatsWindowTest, InfoShowsWhatTheSelectedStatDoesInColor) {
+  Ctrl.setStatsUI(Entity, Reg);
+  Ctrl.handleInput(rogue::ui::Controls::Info.Char);
+  Ctrl.update();
+  Ctrl.draw(0, {}, {});
+
+  // Vit is selected when the window opens
+  bool Found = false;
+  for (int Y = 0; Y < static_cast<int>(Scr.getSize().Y); Y++) {
+    const auto &Row = std::as_const(Scr)[Y];
+    const auto X = Row.getBuffer().find("9.1 max. health");
+    if (X != std::string::npos) {
+      Found = true;
+      EXPECT_EQ(Row.getColorInfo().at(X), Th.Health);
+    }
+  }
+  EXPECT_TRUE(Found);
 }
 
 TEST_F(StatsWindowTest, StatsAreInTheStatsColor) {

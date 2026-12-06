@@ -4,6 +4,8 @@
 #include <entt/entt.hpp>
 #include <rogue/Components/Stats.h>
 #include <rogue/UI/Decorator.h>
+#include <string>
+#include <string_view>
 
 namespace rogue::ui {
 class Controller;
@@ -11,6 +13,10 @@ class ItemSelect;
 } // namespace rogue::ui
 
 namespace rogue::ui {
+
+/// Returns what the stat ("Str", "Dex", "Int" or "Vit") does, tagged as in
+/// TextMarkup.h, empty for any other name
+std::string getStatDescription(std::string_view Stat);
 
 class StatsController : public BaseRectDecorator {
 public:

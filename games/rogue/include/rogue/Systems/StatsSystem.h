@@ -5,6 +5,12 @@
 
 namespace rogue {
 
+/// Maximum health per point of vitality
+inline constexpr float HealthPerVit = 9.1f;
+
+/// Maximum mana per point of intelligence
+inline constexpr float ManaPerInt = 9.1f;
+
 class StatsSystem : public System {
 public:
   using System::System;

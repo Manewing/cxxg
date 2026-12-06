@@ -1,6 +1,8 @@
 #include <cxxg/Screen.h>
 #include <memory>
 #include <rogue/Components/Stats.h>
+#include <rogue/Systems/StatsSystem.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/CompHelpers.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
@@ -20,24 +22,49 @@ struct StatsInfo {
   const char *Short = "<unimp. Stat>";
   const char *Name = "<unimp. Stat>";
   const char *DefaultValue = "<unimp. Stat>";
-  const char *Desc = "<unimp. Stat>";
 };
 static constexpr std::array<StatsInfo, 4> StatsInfos = {{
-    {{0, 0}, "Str", "Strength", "<str>", "Strength of the char"},
-    {{0, 1}, "Dex", "Dexterity", "<dex>", "Dexterity of the char"},
-    {{(DefaultSize.X - 2) / 2, 0},
-     "Int",
-     "Intelligence",
-     "<int>",
-     "Intelligence of the char"},
-    {{(DefaultSize.X - 2) / 2, 1},
-     "Vit",
-     "Vitality",
-     "<vit>",
-     "Vitality of the char"},
+    {{0, 0}, "Str", "Strength", "<str>"},
+    {{0, 1}, "Dex", "Dexterity", "<dex>"},
+    {{(DefaultSize.X - 2) / 2, 0}, "Int", "Intelligence", "<int>"},
+    {{(DefaultSize.X - 2) / 2, 1}, "Vit", "Vitality", "<vit>"},
 }};
 
 namespace rogue::ui {
+
+std::string getStatDescription(std::string_view Stat) {
+  using markup::Tag;
+  using markup::tagged;
+  using markup::taggedValue;
+  // Attacks add the stat to their damage, then raise it by the stat in percent
+  // (Components/Combat.cpp), armor rises by 0.5% per point (ArmorBuffComp)
+  if (Stat == "Str") {
+    return "Each point adds 1 " + tagged(Tag::Damage, "physical melee damage") +
+           " and raises it by 1%.";
+  }
+  if (Stat == "Dex") {
+    return "Each point adds 1 " +
+           tagged(Tag::Damage, "physical ranged damage") +
+           " and raises it by 1%. It also raises " +
+           tagged(Tag::ActionPoints, "agility") +
+           ", the action points gained per tick, each point a bit less.";
+  }
+  if (Stat == "Int") {
+    return "Each point adds " +
+           taggedValue(Tag::Mana, ManaPerInt, " max. mana") +
+           " and faster mana regeneration. It adds 1 " +
+           tagged(Tag::Damage, "magic damage") +
+           " to attacks that deal it and raises it by 1%, and raises " +
+           tagged(Tag::Defense, "magic armor") + " by 0.5%.";
+  }
+  if (Stat == "Vit") {
+    return "Each point adds " +
+           taggedValue(Tag::Health, HealthPerVit, " max. health") +
+           " and faster health regeneration, and raises " +
+           tagged(Tag::Defense, "armor") + " by 0.5%.";
+  }
+  return "";
+}
 
 StatsController::StatsController(Controller &Ctrl, StatsComp &Stats,
                                  entt::entity Entity, entt::registry &Reg)
@@ -61,8 +88,9 @@ bool StatsController::handleInput(int Char) {
   case Controls::Info.Char: {
     auto SelIdx = ItSel->getSelectedIdx();
     const auto &SI = StatsInfos.at(SelIdx);
-    Ctrl.addWindow(std::make_shared<Tooltip>(Pos + SI.Offset + TooltipOffset,
-                                             TooltipSize, SI.Desc, SI.Name));
+    Ctrl.addWindow(
+        std::make_shared<Tooltip>(Pos + SI.Offset + TooltipOffset, TooltipSize,
+                                  getStatDescription(SI.Short), SI.Name));
   } break;
   default:
     return ItSel->handleInput(Char);
