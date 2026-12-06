@@ -82,9 +82,12 @@ public:
   bool hasMenuUI() const;
   void closeMenuUI();
 
+  /// Shows \p Text, tagged as in TextMarkup.h: escape text from files, the
+  /// data or errors with markup::escape()
   void tooltip(std::string Text, std::string Header = "",
                bool CloseOtherWindows = false);
 
+  /// Asks \p Text, tagged as in TextMarkup.h, see tooltip()
   void createYesNoDialog(std::string Text, const std::function<void(bool)> &Cb,
                          bool CloseOtherWindows = false);
 

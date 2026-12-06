@@ -9,6 +9,7 @@
 #include <rogue/Event.h>
 #include <rogue/Inventory.h>
 #include <rogue/Level.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Frame.h>
@@ -145,13 +146,13 @@ bool InventoryController::handleInput(int Char) {
     InvHandler.tryDropItem(ItemIdx);
   } break;
   case Controls::Dismantle.Char: {
-    Ctrl.createYesNoDialog("Dismantle " +
-                               Inv.getItem(ItemIdx).getQualifierName(),
-                           [this, ItemIdx](bool Yes) {
-                             if (Yes) {
-                               InvHandler.tryDismantleItem(ItemIdx);
-                             }
-                           });
+    Ctrl.createYesNoDialog(
+        "Dismantle " + markup::escape(Inv.getItem(ItemIdx).getQualifierName()),
+        [this, ItemIdx](bool Yes) {
+          if (Yes) {
+            InvHandler.tryDismantleItem(ItemIdx);
+          }
+        });
   } break;
   case Controls::StoreOne.Char:
     if (auto *LUI = Ctrl.getWindowOfType<LootController>()) {

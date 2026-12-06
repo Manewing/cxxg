@@ -260,8 +260,9 @@ void handleLoadGame(Controller &Ctrl, const SaveGameInfo &SGI,
   } catch (const std::exception &E) {
     // This kills all other UI including this one, so we can't do anything
     // after
-    Ctrl.tooltip("Failed to load game from " + SGI.Path.string() + ":\n" +
-                     E.what(),
+    Ctrl.tooltip("Failed to load game from " +
+                     markup::escape(SGI.Path.string()) + ":\n" +
+                     markup::escape(E.what()),
                  "Error", /*CloseOtherWindows=*/true);
   }
 }
@@ -279,7 +280,7 @@ makeLoadSlotWindow(Controller &Ctrl, MenuController::LoadGameCbTy LoadGameCb,
            << "? This will overwrite the current game.\n\n"
            << "Save Game Info:\n"
            << SGI.getDateStr() << "\n"
-           << SGI.Path.string();
+           << markup::escape(SGI.Path.string());
         Ctrl.createYesNoDialog(SS.str(), [LoadGameCb, &Ctrl, SGI](bool Yes) {
           if (Yes) {
             handleLoadGame(Ctrl, SGI, LoadGameCb);
@@ -298,8 +299,8 @@ void handleSaveGame(Controller &Ctrl, const SaveGameInfo &SGI,
   } catch (const std::exception &E) {
     // This kills all other UI including this one, so we can't do anything
     // after
-    Ctrl.tooltip("Failed to save game to" + SGI.Path.string() + ":\n" +
-                     E.what(),
+    Ctrl.tooltip("Failed to save game to " + markup::escape(SGI.Path.string()) +
+                     ":\n" + markup::escape(E.what()),
                  "Error", /*CloseOtherWindows=*/true);
   }
 }
@@ -318,7 +319,7 @@ makeSaveSlotWindow(Controller &Ctrl, MenuController::SaveGameCbTy SaveGameCb,
         if (SGI.exists()) {
           SS << SGI.getDateStr() << "\n";
         }
-        SS << SGI.Path.string();
+        SS << markup::escape(SGI.Path.string());
         Ctrl.createYesNoDialog(SS.str(), [SaveGameCb, &Ctrl, SGI](bool Yes) {
           if (Yes) {
             handleSaveGame(Ctrl, SGI, SaveGameCb);

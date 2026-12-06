@@ -7,8 +7,11 @@
 #include <rogue/ItemDatabase.h>
 #include <rogue/Level.h>
 #include <rogue/UI/Controller.h>
+#include <rogue/UI/Controls.h>
 #include <rogue/UI/Inventory.h>
+#include <rogue/UI/Tooltip.h>
 #include <sstream>
+#include <utility>
 
 #ifndef ROGUE_DATA_DIR
 #error "ROGUE_DATA_DIR must point to the build data directory of rogue"
@@ -73,6 +76,28 @@ TEST_F(InventoryUITest, InteractMessageListsTheActionsOfTheSelectedItem) {
 
 TEST_F(InventoryUITest, EmptyInventoryHasNoInteractMessage) {
   EXPECT_EQ(openInventory().getInteractMsg(), "");
+}
+
+TEST_F(InventoryUITest, DismantleDialogShowsTheNameAsWritten) {
+  // Names come from the data, the dialog must not read them as tags
+  const rogue::ItemPrototype Proto(rogue::ItemProtoId(9999), "Odd {heal} Ring",
+                                   "", rogue::ItemType::Ring, 1, {});
+  Lvl.Reg.get<rogue::InventoryComp>(Player).Inv.addItem(rogue::Item(Proto));
+  openInventory();
+  Ctrl.handleInput(rogue::ui::Controls::Dismantle.Char);
+  Ctrl.update();
+  const auto *Dialog = Ctrl.getWindowOfType<rogue::ui::YesNoDialog>();
+  ASSERT_NE(Dialog, nullptr);
+  Dialog->draw(Scr);
+
+  bool Found = false;
+  for (int Y = 0; Y < 24; Y++) {
+    if (std::as_const(Scr)[Y].getBuffer().find("Dismantle Odd {heal} Ring") !=
+        std::string::npos) {
+      Found = true;
+    }
+  }
+  EXPECT_TRUE(Found);
 }
 
 } // namespace
