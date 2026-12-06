@@ -71,7 +71,7 @@ struct Controls {
   static constexpr KeyOption SelectTarget = {' ', "Sel.",
                                              "Select the current target"};
   static constexpr KeyOption Craft = {'x', "Craft",
-                                      "Use the item for crafting"};
+                                      "Craft the selected recipe once"};
   static constexpr KeyOption CraftAll = {
       'A', "Craft all", "Craft the recipe as often as possible"};
 

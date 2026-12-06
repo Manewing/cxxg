@@ -26,6 +26,7 @@ set(SOURCES
   Systems/StatsSystemTest.cpp
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
+  UI/InventoryTest.cpp
   UI/WordWrapTest.cpp
 )
 

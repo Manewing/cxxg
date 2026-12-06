@@ -184,9 +184,6 @@ std::string InventoryController::getInteractMsg() const {
   if (SelectedItem.getType() & ItemType::EquipmentMask) {
     Options.push_back(Controls::Equip);
   }
-  if (SelectedItem.getType() & ItemType::Crafting) {
-    Options.push_back(Controls::Craft);
-  }
   if (SelectedItem.getType() & ItemType::Consumable) {
     Options.push_back(Controls::Use);
   }
