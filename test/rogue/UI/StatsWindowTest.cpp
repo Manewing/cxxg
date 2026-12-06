@@ -110,20 +110,20 @@ TEST(StatDescriptionTest, SaysWhatEachStatDoes) {
   }
 }
 
-TEST_F(StatsWindowTest, InfoShowsWhatTheSelectedStatDoesInColor) {
+TEST_F(StatsWindowTest, InfoShowsWhatStrengthDoesFirst) {
   Ctrl.setStatsUI(Entity, Reg);
   Ctrl.handleInput(rogue::ui::Controls::Info.Char);
   Ctrl.update();
   Ctrl.draw(0, {}, {});
 
-  // Vit is selected when the window opens
+  // Str, the first stat, is selected when the window opens
   bool Found = false;
   for (int Y = 0; Y < static_cast<int>(Scr.getSize().Y); Y++) {
     const auto &Row = std::as_const(Scr)[Y];
-    const auto X = Row.getBuffer().find("9.1 max. health");
+    const auto X = Row.getBuffer().find("physical melee");
     if (X != std::string::npos) {
       Found = true;
-      EXPECT_EQ(Row.getColorInfo().at(X), Th.Health);
+      EXPECT_EQ(Row.getColorInfo().at(X), Th.Damage);
     }
   }
   EXPECT_TRUE(Found);

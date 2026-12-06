@@ -79,6 +79,8 @@ StatsController::StatsController(Controller &Ctrl, StatsComp &Stats,
         static_cast<unsigned>((DefaultSize.X - 6) / 2),
         Theme::getDefault().Stats);
   }
+  // Each added select becomes the selected one, start on the first
+  ItSel->select(0);
 
   Comp = std::make_shared<Frame>(ItSel, Pos, DefaultSize, "Stats");
 }
