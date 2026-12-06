@@ -65,12 +65,10 @@ std::optional<unsigned> applyDamage(entt::registry &Reg,
                                     HealthComp &THealth, const DamageComp &DC,
                                     EventHubConnector &EHC, entt::entity DCEt) {
   if (auto *BC = Reg.try_get<BlockBuffComp>(Target)) {
-    // Increase the block chance if the attacker is blinded
-    StatValue MaxChance =
-        Reg.any_of<BlindedDebuffComp>(DC.Source) ? 100.0 : 50.0;
-
-    std::uniform_real_distribution<StatValue> Chance(0, MaxChance);
-    if (Chance(random::getEngine()) <= BC->BlockChance) {
+    const bool AttackerBlinded = Reg.any_of<BlindedDebuffComp>(DC.Source);
+    std::uniform_real_distribution<StatValue> Roll(0, 100);
+    if (Roll(random::getEngine()) <
+        BC->getEffectiveBlockChance(AttackerBlinded)) {
       return std::nullopt;
     }
   }

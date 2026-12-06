@@ -289,6 +289,25 @@ TEST(BuffsTest, BlockBuffCompText) {
   EXPECT_EQ(A.getDescription(), "Chance to block 5%");
 }
 
+TEST(BuffsTest, BlockBuffCompEffectiveChanceDoublesAgainstBlindedAttackers) {
+  struct Case {
+    rogue::StatValue BlockChance;
+    bool AttackerBlinded;
+    rogue::StatValue Expected;
+  };
+  const Case Cases[] = {
+      {5, false, 5},   {5, true, 10},   {0, true, 0},
+      {50, true, 100}, {60, true, 100}, {120, false, 100},
+  };
+  for (const auto &C : Cases) {
+    rogue::BlockBuffComp BC;
+    BC.BlockChance = C.BlockChance;
+    EXPECT_EQ(BC.getEffectiveBlockChance(C.AttackerBlinded), C.Expected)
+        << "BlockChance " << C.BlockChance << ", attacker blinded "
+        << C.AttackerBlinded;
+  }
+}
+
 TEST(BuffsTest, BlockBuffCompAddRemove) {
   // Test that block chance can be added by adding the block chance values and
   // increasing the source count, removing reduces the block chance and the

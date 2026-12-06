@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iomanip>
 #include <random>
 #include <rogue/Components/Buffs.h>
@@ -314,6 +315,11 @@ StatValue ArmorBuffComp::getMagicEffectiveDamage(StatValue Damage,
     Armor = getMagicEffectiveArmor(DstSC->effective());
   }
   return Damage * 100.0 / (100.0 + Armor * 0.5);
+}
+
+StatValue BlockBuffComp::getEffectiveBlockChance(bool AttackerBlinded) const {
+  const StatValue Chance = AttackerBlinded ? BlockChance * 2 : BlockChance;
+  return std::clamp<StatValue>(Chance, 0, 100);
 }
 
 std::string BlockBuffComp::getName() const { return "Chance to block"; }

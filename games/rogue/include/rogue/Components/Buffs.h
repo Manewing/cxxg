@@ -224,6 +224,10 @@ struct BlockBuffComp : public AdditiveBuff, public BuffBase {
   /// Block chance in percent
   StatValue BlockChance = 5.0;
 
+  /// Returns the chance in percent to block an attack: the block chance,
+  /// doubled if the attacker is blinded, and at most 100
+  StatValue getEffectiveBlockChance(bool AttackerBlinded) const;
+
   std::string getName() const override;
   std::string getDescription() const override;
 
