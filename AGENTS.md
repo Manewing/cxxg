@@ -15,6 +15,7 @@ instructions.
 | `games/rogue/data/schemas/` | JSON schemas the data is validated against |
 | `games/rogue/scripts/`, `games/rogue/python/` | Python tools: data generation, validation, editors |
 | `test/<game>/`, `test/lib/` | Unit and integration tests (GoogleTest) |
+| `tools/` | Developer tools for the whole repository, e.g. the coverage report |
 | `third-party/` | Git submodules: entt, ymir, rapidjson, cereal, googletest |
 
 Rogue uses an entity component system (entt). Components live in
@@ -98,13 +99,85 @@ cd build && ctest --output-on-failure
 
 ## Tests
 
-- Add or update tests with every change in behavior. Unit tests sit next to the
-  code they test in `test/<game>/`.
-- Rogue's UI windows can be tested without a terminal: create a
-  `cxxg::Screen` on a `std::stringstream`, drive the window through
-  `ui::Controller::handleInput` and check the drawn text and colors. See
-  `test/rogue/UI/CraftingTest.cpp`, which also uses the real game data from
-  `ROGUE_DATA_DIR`.
+Start with the behavior the documented interface or its callers require. A
+reader should be able to tell why the expected result is correct without
+reading the implementation.
+
+- Add or update tests with every behavior change. Prefer small unit tests in
+  `test/<game>/` or `test/lib/`. Name each test for its scenario and expected
+  behavior. Cover relevant boundaries, empty inputs and errors. Keep each test
+  focused on one behavior and use as many related assertions as it needs.
+- Keep setup small and inputs visible. Use a table of inputs and expected
+  results when each case runs the same steps. If an `if/else` chooses the
+  action or assertion, split the cases. A few repeated setup lines are fine
+  when a helper would hide what matters.
+- Use explicit expected values or reviewed reference data. Check test helpers
+  too. A helper that calls or copies the production algorithm can reproduce
+  the same bug in the expected result. Setup helpers can construct fixtures
+  and collect observations. For property tests, state a simple property of
+  the contract. For comparisons with an independent reference implementation,
+  explain why the reference is trustworthy.
+- Prefer `EXPECT_EQ` and standard matchers so failures identify the case,
+  expected value and actual value. Compare complete collections when their
+  contents are specified. For unordered results, preserve duplicate counts.
+  Check order only when the interface promises it.
+- Keep windows thin. Pass functions and classes the services, components or
+  values they need so they can be tested independently. Prefer real
+  dependencies when practical. Use doubles for expensive, nondeterministic
+  or unavailable dependencies, and assert interactions only when required.
+- Make tests pass in any order. Give each test its own mutable state and
+  control time, randomness and external resources when they affect results.
+  Investigate failures and flakes before editing a test. Keep assertions that
+  protect required behavior, review changes to reference data and explain why
+  any deleted test became obsolete or redundant.
+- For a bug fix, verify the regression test fails for the original bug and
+  passes with the fix. Report either check you could not perform.
+
+### Selecting verification coverage
+
+- Before changing a shared API, loader, schema or file format, trace its
+  callers through `lib/` and `games/` and find their tests. For Rogue data,
+  search JSON and YAML fixtures, templates, Python tools and CMake generation
+  steps for the affected keys and names. For example, an entity can select a
+  loot table by a string inherited from its base template.
+- Rebuild affected targets and generated data, then run the CTest tests for
+  the affected consumers from the build directory. Use `ctest -N` to see the
+  registered names. For a crafting format change, for example, run
+  `ctest --output-on-failure -R 'unittest_rogue|rogue_json_schema_.*crafting_db'`
+  to exercise Rogue's crafting and UI tests and validate the generated JSON.
+  Include the relevant `rogue_loot_info` CLI tests or `pyrogue_tests` when a
+  change affects those consumers.
+- Exercise new data values and forms through the loader and the code that uses
+  them. Include nested references or explicit nulls when the format supports
+  them and the change affects them. For a save-format change, save and reload
+  through the game APIs and use the restored state. For example, verify that a
+  player's saved recipe ID still selects the expected recipe.
+- Use `tools/coverage.py` (Clang only) to find missed paths, especially in
+  Rogue's UI windows and systems. For per-file coverage run
+  `.venv/bin/python tools/coverage.py -R unittest_rogue --files games/rogue/src/UI`.
+  The HTML report in `build-coverage/coverage/html/` shows which lines ran.
+  Inspect the assertions to see which wrong results could still pass.
+- Report the test targets and end-to-end checks actually run, their results,
+  and any relevant checks skipped with the reason.
+
+### Examples
+
+- **Weighted level selection.** For slot weights `5, 10, 20`, rolls `4`, `5`,
+  `14` and `15` should select slots `0`, `1`, `1` and `2`. Put those pairs
+  straight into a test of `LevelTable::getSlotForRoll`. Recomputing cumulative
+  weights in the test could hide an off-by-one error at a slot boundary.
+- **Level lookup.** Test a registered level by checking its returned world
+  type and config. Test a missing name separately with `EXPECT_THROW` and
+  `std::out_of_range`. Both cases can call `getLevelInfo` directly.
+- **Wrapped lines.** At width 10, `"Hello to this World"` produces the ordered
+  lines `{"Hello to ", "this World"}`. Compare the whole vector. A loop that
+  only checks line widths would also pass if the last word disappeared.
+  See `test/rogue/UI/WordWrapTest.cpp`.
+- **Crafting UI.** Use an 80x24 `cxxg::Screen` backed by a
+  `std::stringstream`, drive input through `ui::Controller::handleInput` and
+  call `update()` before drawing. Check the visible text and colors. For a
+  recipe that returns a Fire Stone, write the expected remaining ingredients
+  explicitly. See `test/rogue/UI/CraftingTest.cpp` for the real-data fixture.
 
 ## Terminal size
 
