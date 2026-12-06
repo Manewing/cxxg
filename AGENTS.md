@@ -50,6 +50,22 @@ windows in `.../UI/`.
   weight, a weight of `-1` always drops, and slots can refer to other tables.
   Entities name their table in `entity_db.json` (`loot_table`), inherited from
   their base template.
+- A roll does not put its slot back. With two rolls, a single `null` slot is
+  used up by the first roll and the second roll always drops something; tables
+  use two `null` slots for that reason (`common_rat`). Measure with `loot_info`.
+- Entities that carry built-in items (claws, plating) get them from their loot
+  table with weight `-1` and `auto_equip`; `drop_equipment: false` keeps them
+  from dropping. See `fungus_cap_turret` or the Rune Forge constructs.
+- Generated levels place entities per room (`room_entity_placer`), so there
+  is no way to ask for exactly one of something per level. Put an entity that
+  must exist into a hand-made level.
+- Hand-made levels are drawn in Tiled: the sources are
+  `data/tiled_maps/*.tmx`, exported to a `.tmj` next to the level config. A tile
+  id is the position in `tiled_maps/tiled_id_map.json` plus one. For a new tile
+  add it to `tiles_db.json`; for a new tile or entity run
+  `PYTHONPATH=games/rogue/python games/rogue/scripts/setup_tiled_maps.sh build/games/rogue/data games/rogue/data`
+  with `.venv/bin` first in `PATH`. It appends to the id map and never
+  renumbers, so existing maps keep their tiles.
 
 ## Analysing the data
 
