@@ -22,6 +22,7 @@ set(SOURCES
   LootTableTest.cpp
   NewPlayerTest.cpp
   RandomTest.cpp
+  RendererTest.cpp
   Systems/CombatSystemTest.cpp
   Systems/DeathSystemTest.cpp
   Systems/LOSSystemTest.cpp

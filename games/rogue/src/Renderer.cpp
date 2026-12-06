@@ -8,7 +8,7 @@
 namespace rogue {
 
 Renderer::Renderer(ymir::Size2d<int> Size, Level &L, ymir::Point2d<int> Center)
-    : L(L), VisibleMap(Size), IsVisibleMap(Size) {
+    : L(L), VisibleMap(Size), IsVisibleMap(Size), RememberedMap(Size) {
   Offset.X = -(Center.X - Size.W / 2);
   Offset.Y = -(Center.Y - Size.H / 2);
 
@@ -35,6 +35,7 @@ Renderer::Renderer(ymir::Size2d<int> Size, Level &L, ymir::Point2d<int> Center)
 
   VisibleMap.fill(Level::WallTile.T);
   IsVisibleMap.fill(false);
+  RememberedMap.fill(false);
 
   VisibleMap.forEach([this](auto Pos, auto &Tile) {
     Pos -= Offset;
@@ -51,7 +52,8 @@ void Renderer::renderShadow(unsigned char Darkness) {
   VisibleMap.forEach([ShadowColor, this](auto Pos, auto &Tile) {
     if (IsVisibleMap.contains(Pos) && !IsVisibleMap.getTile(Pos)) {
       Tile.Color = ShadowColor;
-      if (!L.isLOSBlocked(Pos - Offset)) {
+      // Keep what blocks the line of sight and remembered entities, e.g. exits
+      if (!L.isLOSBlocked(Pos - Offset) && !RememberedMap.getTile(Pos)) {
         Tile.Char = '.';
       }
     }
@@ -144,10 +146,20 @@ void Renderer::renderVisibleEntity(entt::entity Entity, const PositionComp &PC,
   if (!VC.IsVisible && !VC.Partially) {
     return;
   }
-  const bool Blocks = L.Reg.any_of<BlocksLOS>(Entity);
-  if (!IsVisibleMap.contains(PC.Pos + Offset) ||
-      (!IsVisibleMap.getTile(PC.Pos + Offset) && !Blocks)) {
+  if (!IsVisibleMap.contains(PC.Pos + Offset)) {
     return;
+  }
+  // Out of sight only what blocks the line of sight and remembered entities
+  // are drawn, the shadow greys them and the fog of war hides them until seen
+  if (!IsVisibleMap.getTile(PC.Pos + Offset)) {
+    const bool Blocks = L.Reg.any_of<BlocksLOS>(Entity);
+    const bool Remembered = L.Reg.any_of<RememberedComp>(Entity);
+    if (!Blocks && !Remembered) {
+      return;
+    }
+    if (Remembered) {
+      RememberedMap.getTile(PC.Pos + Offset) = true;
+    }
   }
   if (!VC.IsVisible && VC.Partially) {
     auto ColorChar = T.T.T;

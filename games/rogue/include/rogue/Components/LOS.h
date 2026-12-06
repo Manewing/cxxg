@@ -12,6 +12,11 @@ struct LineOfSightComp {
 
 struct BlocksLOS {};
 
+/// Stays on the map once the player has seen its tile, drawn in the shadow
+/// when out of sight, e.g. level exits and chests. Entities that block the
+/// line of sight stay too.
+struct RememberedComp {};
+
 struct VisibleLOSComp {
   bool Temporary = false;
 };

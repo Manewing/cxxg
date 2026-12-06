@@ -202,6 +202,7 @@ private:
 // Keep sorted
 using AttackAICompAssembler = DefaultConstructEntityAssembler<AttackAIComp>;
 using BlockLOSCompAssembler = DefaultConstructEntityAssembler<BlocksLOS>;
+using RememberedCompAssembler = DefaultConstructEntityAssembler<RememberedComp>;
 using CollisionCompAssembler = DefaultConstructEntityAssembler<CollisionComp>;
 using DropEquipAssembler = DefaultConstructEntityAssembler<DropEquipmentComp>;
 using EquipmentCompAssembler = DefaultConstructEntityAssembler<EquipmentComp>;

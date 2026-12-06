@@ -49,6 +49,9 @@
             "block_los": {
               "$ref": "#/defs/assembler_types/on_off"
             },
+            "remembered": {
+              "$ref": "#/defs/assembler_types/on_off"
+            },
             "visible": {
               "$ref": "#/defs/assembler_types/on_off"
             },

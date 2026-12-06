@@ -17,6 +17,7 @@
           }
         },
         "position": true,
+        "remembered": true,
         "visible": true
       },
       "description": "A door",
@@ -165,7 +166,8 @@
             "char": "c",
             "color": "#00ff00"
           }
-        }
+        },
+        "remembered": true
       },
       "from_template": "base_interact",
       "name": "base_chest"
@@ -697,6 +699,7 @@
     },
     {
       "assemblers": {
+        "remembered": true,
         "shop": true,
         "tile": {
           "char": "S",
@@ -714,6 +717,7 @@
           "is_exit": false,
           "level_id": 0
         },
+        "remembered": true,
         "tile": {
           "char": "<",
           "color": "#489dcf"
@@ -825,6 +829,7 @@
     },
     {
       "assemblers": {
+        "remembered": true,
         "tile": {
           "char": "<",
           "color": "#ff0000"
@@ -838,6 +843,7 @@
     },
     {
       "assemblers": {
+        "remembered": true,
         "serialization_id": {
           "id": 20002
         },

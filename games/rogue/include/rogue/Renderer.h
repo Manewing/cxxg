@@ -44,6 +44,9 @@ private:
   ymir::Map<Tile> RenderedLevelMap;
   ymir::Map<cxxg::types::ColoredChar> VisibleMap;
   ymir::Map<bool> IsVisibleMap;
+
+  /// Tiles out of sight with a remembered entity drawn on them
+  ymir::Map<bool> RememberedMap;
 };
 
 template <typename T, typename U>
