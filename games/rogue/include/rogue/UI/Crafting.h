@@ -6,6 +6,7 @@
 #include <optional>
 #include <rogue/Item.h>
 #include <rogue/Types.h>
+#include <rogue/UI/ColorMarkup.h>
 #include <rogue/UI/Decorator.h>
 #include <string>
 #include <vector>
@@ -113,6 +114,8 @@ private:
     std::string Text;
     cxxg::types::TermColor Color = cxxg::types::Color::NONE;
     unsigned Indent = 1;
+    /// Parts of the text in other colors than Color
+    std::vector<ColorSpan> Spans = {};
   };
   std::vector<ResultLine> getResultLines(InventoryHandler &InvHandler) const;
 

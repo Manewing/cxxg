@@ -167,6 +167,20 @@ public:
     }
   }
 
+  /// Returns the color of the first character of \p Text on the screen, needs
+  /// render()
+  cxxg::types::TermColor getTextColor(const std::string &Text) {
+    for (int Y = 0; Y < static_cast<int>(Scr.getSize().Y); Y++) {
+      const auto &Row = std::as_const(Scr)[Y];
+      const auto X = Row.getBuffer().find(Text);
+      if (X != std::string::npos) {
+        return Row.getColorInfo().at(X);
+      }
+    }
+    ADD_FAILURE() << "Not on screen: " << Text;
+    return cxxg::types::Color::NONE;
+  }
+
   /// Returns the color of the header "[<Name>]" of a column, needs render()
   cxxg::types::TermColor getHeaderColor(const std::string &Name) {
     const int Y = getWindow().getPos().Y + 2;
@@ -703,6 +717,21 @@ TEST_F(CraftingUITest, ResultScrollStopsAtTheEnd) {
   press({Controls::MoveUp.Char});
   render();
   EXPECT_EQ(getScrollMarkers(), std::make_pair(true, true));
+}
+
+TEST_F(CraftingUITest, ResultShowsTheItemTextInItsColors) {
+  learnRecipe("Minor Health Potion");
+  openWorkBench();
+  const auto Text = render();
+  EXPECT_FALSE(contains(Text, "{")) << Text;
+  // Item lines are indented by two, a divider would read "  ------"
+  EXPECT_FALSE(contains(Text, "  ------")) << Text;
+  EXPECT_EQ(getTextColor("Use:"),
+            cxxg::types::TermColor(cxxg::types::RgbColor{230, 200, 90}));
+  EXPECT_EQ(getTextColor("- Heals for 18HP"),
+            cxxg::types::TermColor(cxxg::types::Color::NONE));
+  EXPECT_EQ(getTextColor("This entry-level"),
+            cxxg::types::TermColor(cxxg::types::RgbColor{150, 150, 150}));
 }
 
 TEST_F(CraftingUITest, CloseWindow) {

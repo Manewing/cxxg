@@ -662,9 +662,13 @@ void CraftingController::addItemLines(std::vector<ResultLine> &Lines,
     Lines.push_back({It.getName(), getColorForItem(It), 1});
   }
   // Keep the last column free for the scroll markers
-  WordWrap Wrap(getItemText(It), ResWidth - 3);
+  const auto Text = parseColorMarkup(getItemText(It));
+  WordWrap Wrap(Text.Text, ResWidth - 3);
   for (std::size_t Line = 0; Line < Wrap.getNumLines(); Line++) {
-    Lines.push_back({std::string(Wrap.getLine(Line)), NoColor, 2});
+    const auto LineText = Wrap.getLine(Line);
+    const auto Start = Wrap.getLineStart(Line);
+    Lines.push_back({std::string(LineText), NoColor, 2,
+                     getSpansInRange(Text, Start, Start + LineText.size())});
   }
 }
 
@@ -906,9 +910,17 @@ void CraftingController::drawResult(cxxg::Screen &Scr,
       break;
     }
     const auto &Line = Lines.at(LineIdx);
-    Scr[Pos.Y + FirstRow + static_cast<int>(Row)][X + Line.Indent]
-        << Line.Color << cxxg::RWidth(ResWidth - 1 - Line.Indent) << Line.Text
-        << NoColor;
+    auto Out = Scr[Pos.Y + FirstRow + static_cast<int>(Row)][X + Line.Indent];
+    Out << cxxg::RWidth(ResWidth - 1 - Line.Indent);
+    auto Span = Line.Spans.begin();
+    for (std::size_t Col = 0; Col < Line.Text.size(); Col++) {
+      while (Span != Line.Spans.end() && Span->End <= Col) {
+        ++Span;
+      }
+      const bool InSpan = Span != Line.Spans.end() && Span->Start <= Col;
+      Out << (InSpan ? Span->Color : Line.Color) << Line.Text[Col];
+    }
+    Out << NoColor;
   }
 
   // Markers if there is more to scroll

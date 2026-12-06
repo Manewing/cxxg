@@ -29,6 +29,7 @@ set(SOURCES
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
   UI/InventoryTest.cpp
+  UI/ItemTextTest.cpp
   UI/TextBoxTest.cpp
   UI/WordWrapTest.cpp
 )

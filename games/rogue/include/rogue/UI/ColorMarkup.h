@@ -42,6 +42,19 @@ struct ColoredText {
 /// in the text as it is.
 ColoredText parseColorMarkup(std::string_view Markup);
 
+/// Returns \p Text with its braces escaped, so it shows as written
+std::string escapeColorMarkup(std::string_view Text);
+
+/// Returns the markup that shows \p Text in \p Color, or just \p Text if the
+/// color is not an RGB color
+std::string colorMarkup(std::string_view Text,
+                        const cxxg::types::TermColor &Color);
+
+/// Returns the spans of \p Text that color the part from \p Start up to but
+/// excluding \p End, relative to \p Start
+std::vector<ColorSpan> getSpansInRange(const ColoredText &Text,
+                                       std::size_t Start, std::size_t End);
+
 } // namespace rogue::ui
 
 #endif // #ifndef ROGUE_UI_COLOR_MARKUP_H

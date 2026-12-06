@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstdio>
 #include <optional>
 #include <rogue/UI/ColorMarkup.h>
 
@@ -108,6 +110,42 @@ ColoredText parseColorMarkup(std::string_view Markup) {
   }
   closeSpan();
   return Result;
+}
+
+std::string escapeColorMarkup(std::string_view Text) {
+  std::string Escaped;
+  Escaped.reserve(Text.size());
+  for (const char C : Text) {
+    if (C == '{') {
+      Escaped.push_back('{');
+    }
+    Escaped.push_back(C);
+  }
+  return Escaped;
+}
+
+std::string colorMarkup(std::string_view Text,
+                        const cxxg::types::TermColor &Color) {
+  const auto *Rgb = std::get_if<cxxg::types::RgbColor>(&Color);
+  if (!Rgb || Text.empty()) {
+    return escapeColorMarkup(Text);
+  }
+  char Tag[10];
+  std::snprintf(Tag, sizeof(Tag), "{#%02x%02x%02x}", Rgb->R, Rgb->G, Rgb->B);
+  return Tag + escapeColorMarkup(Text) + "{/}";
+}
+
+std::vector<ColorSpan> getSpansInRange(const ColoredText &Text,
+                                       std::size_t Start, std::size_t End) {
+  std::vector<ColorSpan> Spans;
+  for (const auto &Span : Text.Spans) {
+    const auto SpanStart = std::max(Span.Start, Start);
+    const auto SpanEnd = std::min(Span.End, End);
+    if (SpanStart < SpanEnd) {
+      Spans.push_back({SpanStart - Start, SpanEnd - Start, Span.Color});
+    }
+  }
+  return Spans;
 }
 
 } // namespace rogue::ui

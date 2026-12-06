@@ -5,7 +5,10 @@ namespace {
 
 using cxxg::types::RgbColor;
 using cxxg::types::TermColor;
+using rogue::ui::colorMarkup;
 using rogue::ui::ColorSpan;
+using rogue::ui::escapeColorMarkup;
+using rogue::ui::getSpansInRange;
 using rogue::ui::parseColorMarkup;
 namespace Color = cxxg::types::Color;
 
@@ -67,6 +70,27 @@ TEST(ColoredTextTest, GetColorReturnsTheSpanColorOrNoColor) {
   EXPECT_EQ(Result.getColor(2), TermColor(Color::RED));
   EXPECT_EQ(Result.getColor(3), TermColor(cxxg::types::NoColor{}));
   EXPECT_EQ(Result.getColor(100), TermColor(cxxg::types::NoColor{}));
+}
+
+TEST(ColorMarkupHelpersTest, EscapeDoublesOpeningBraces) {
+  EXPECT_EQ(escapeColorMarkup("a {red} b}"), "a {{red} b}");
+  EXPECT_EQ(parseColorMarkup(escapeColorMarkup("{red}x{/}")).Text, "{red}x{/}");
+}
+
+TEST(ColorMarkupHelpersTest, ColorMarkupTagsRgbColorsOnly) {
+  EXPECT_EQ(colorMarkup("hi", RgbColor{255, 128, 0}), "{#ff8000}hi{/}");
+  EXPECT_EQ(colorMarkup("{x", RgbColor{1, 2, 3}), "{#010203}{{x{/}");
+  EXPECT_EQ(colorMarkup("hi", Color::NONE), "hi");
+  EXPECT_EQ(colorMarkup("", RgbColor{1, 2, 3}), "");
+}
+
+TEST(ColorMarkupHelpersTest, SpansInRangeAreClippedAndRelative) {
+  // Text "abcdef", "bcd" red and "f" blue
+  const auto Text = parseColorMarkup("a{red}bcd{/}e{blue}f{/}");
+  EXPECT_EQ(getSpansInRange(Text, 2, 6),
+            (std::vector<ColorSpan>{{0, 2, Color::RED}, {3, 4, Color::BLUE}}));
+  EXPECT_EQ(getSpansInRange(Text, 0, 1), std::vector<ColorSpan>{});
+  EXPECT_EQ(getSpansInRange(Text, 4, 5), std::vector<ColorSpan>{});
 }
 
 } // namespace
