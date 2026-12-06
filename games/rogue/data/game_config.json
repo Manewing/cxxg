@@ -21,6 +21,11 @@
     }
   ],
   "initial_level_config": "levels/default.json",
+  "initial_recipes": [
+    "Leather",
+    "Iron Ingot",
+    "Minor Health Potion"
+  ],
   "item_db_config": "item_db.json",
   "level_db_config": "level_db.json"
 }

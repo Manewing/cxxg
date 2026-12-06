@@ -52,6 +52,13 @@
           }
         }
       }
+    },
+    "initial_recipes": {
+      "type": "array",
+      "description": "Names of the recipes the player starts with",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "additionalProperties": false

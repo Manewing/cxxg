@@ -112,6 +112,7 @@ set(SOURCE_FILES
   src/Event.cpp
   src/Game.cpp
   src/GameConfig.cpp
+  src/NewPlayer.cpp
   src/GameWorld.cpp
   src/History.cpp
   src/Inventory.cpp

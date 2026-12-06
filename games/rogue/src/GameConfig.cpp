@@ -38,6 +38,12 @@ GameConfig GameConfig::load(const std::filesystem::path &ConfigFile) {
     Config.InitialItems.push_back(ItemCfg);
   }
 
+  if (Doc.HasMember("initial_recipes")) {
+    for (const auto &Recipe : Doc["initial_recipes"].GetArray()) {
+      Config.InitialRecipes.push_back(Recipe.GetString());
+    }
+  }
+
   return Config;
 }
 
@@ -52,6 +58,10 @@ std::ostream &operator<<(std::ostream &Out, const GameConfig &Cfg) {
       << "  InitialItems:\n";
   for (const auto &Item : Cfg.InitialItems) {
     Out << "    -> " << Item.Name << " x" << Item.Count << "\n";
+  }
+  Out << "  InitialRecipes:\n";
+  for (const auto &Recipe : Cfg.InitialRecipes) {
+    Out << "    -> " << Recipe << "\n";
   }
   return Out;
 }

@@ -18,6 +18,7 @@ set(SOURCES
   LevelDatabaseTest.cpp
   LevelGeneratorTest.cpp
   LootTableTest.cpp
+  NewPlayerTest.cpp
   RandomTest.cpp
   Systems/CombatSystemTest.cpp
   Systems/DeathSystemTest.cpp

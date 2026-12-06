@@ -12,7 +12,7 @@
 #include <rogue/Event.h>
 #include <rogue/Game.h>
 #include <rogue/GameConfig.h>
-#include <rogue/InventoryHandler.h>
+#include <rogue/NewPlayer.h>
 #include <rogue/Random.h>
 #include <rogue/Renderer.h>
 #include <rogue/UI/CommandLine.h>
@@ -43,26 +43,6 @@ Game::Game(cxxg::Screen &Scr, const GameConfig &Cfg)
   }
 }
 
-namespace {
-
-void fillPlayerInventory(entt::registry &Reg, entt::entity Player,
-                         const GameConfig &Cfg, const ItemDatabase &ItemDb,
-                         const CraftingHandler &Crafter) {
-  // FIXME this should be part of an enemy/NPC AI system
-  auto &Inv = Reg.get<InventoryComp>(Player).Inv;
-  for (const auto &ItCfg : Cfg.InitialItems) {
-    auto ItId = ItemDb.getItemId(ItCfg.Name);
-    auto It = ItemDb.createItem(ItId, ItCfg.Count);
-    Inv.addItem(It);
-  }
-
-  // Try equipping items
-  InventoryHandler InvHandler(Player, Reg, Crafter);
-  InvHandler.autoEquipItems();
-}
-
-} // namespace
-
 void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
   // Set seed for random number generator
   random::seed(Cfg.Seed);
@@ -79,9 +59,8 @@ void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
 
   switchLevel(0, /*ToEntry=*/true);
 
-  // Fill player inventory
   World->getCurrentLevelOrFail().createPlayer();
-  fillPlayerInventory(getLvlReg(), getPlayer(), Cfg, ItemDb, Crafter);
+  setupNewPlayer(getLvlReg(), getPlayer(), Cfg, ItemDb, CraftingDb, Crafter);
 
   cxxg::Game::initialize(BufferedInput, TickDelayUs);
 

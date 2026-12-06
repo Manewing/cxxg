@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <iosfwd>
+#include <string>
 #include <vector>
 
 namespace rogue {
@@ -21,6 +22,8 @@ struct GameConfig {
   std::string InitialGameWorld;
   std::filesystem::path InitialLevelConfig;
   std::vector<PlayerInitialItemConfig> InitialItems;
+  /// Names of the recipes a new player knows
+  std::vector<std::string> InitialRecipes;
 
   static GameConfig load(const std::filesystem::path &ConfigFile);
 };
