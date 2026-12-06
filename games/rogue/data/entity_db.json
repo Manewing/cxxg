@@ -1257,6 +1257,156 @@
       "display_name": "Fungal Priest",
       "from_template": "fungus_creature_base",
       "name": "fungus_priest"
+    },
+    {
+      "assemblers": {
+        "auto_equip": true,
+        "drop_equipment": false,
+        "equipment": true,
+        "faction": "enemy",
+        "inventory": {
+          "loot_table": "ltb_construct"
+        },
+        "race": "construct"
+      },
+      "from_template": "hostile_creature",
+      "name": "construct_base"
+    },
+    {
+      "assemblers": {
+        "inventory": {
+          "loot_table": "ltb_spark_wisp"
+        },
+        "stats": {
+          "dex": 10,
+          "int": 2,
+          "str": 1,
+          "vit": 1
+        },
+        "tile": {
+          "char": "w",
+          "color": "#7fd8ff"
+        }
+      },
+      "description": "A crackling spark that drifts through the forge halls. Its touch can blind.",
+      "display_name": "Spark Wisp",
+      "from_template": "construct_base",
+      "name": "spark_wisp"
+    },
+    {
+      "assemblers": {
+        "inventory": {
+          "loot_table": "ltb_sentry_turret"
+        },
+        "search_ai": false,
+        "stats": {
+          "dex": 2,
+          "int": 0,
+          "str": 0,
+          "vit": 3
+        },
+        "tile": {
+          "char": "Y",
+          "color": "#b08d57"
+        },
+        "wander_ai": false
+      },
+      "description": "A bolt launcher bolted to the floor. It never moves, but it never misses a chance to shoot.",
+      "display_name": "Sentry Turret",
+      "from_template": "construct_base",
+      "name": "sentry_turret"
+    },
+    {
+      "assemblers": {
+        "inventory": {
+          "loot_table": "ltb_dormant_sentinel"
+        },
+        "stats": {
+          "dex": 3,
+          "int": 0,
+          "str": 4,
+          "vit": 6
+        },
+        "tile": {
+          "char": "S",
+          "color": "#8a9aa8"
+        },
+        "wander_ai": false
+      },
+      "description": "An iron guard that stands still until it sees an intruder, then hunts it down.",
+      "display_name": "Dormant Sentinel",
+      "from_template": "construct_base",
+      "name": "dormant_sentinel"
+    },
+    {
+      "assemblers": {
+        "effect_executor": {
+          "effects": [
+            {
+              "effect_name": "construct_repair_i",
+              "max_delay": 25,
+              "min_delay": 15
+            }
+          ]
+        },
+        "inventory": {
+          "loot_table": "ltb_repair_drone"
+        },
+        "stats": {
+          "dex": 6,
+          "int": 0,
+          "str": 0,
+          "vit": 2
+        },
+        "tile": {
+          "char": "d",
+          "color": "#9be37a"
+        }
+      },
+      "description": "A small drone that mends the constructs around it. Destroy it first.",
+      "display_name": "Repair Drone",
+      "from_template": "construct_base",
+      "name": "repair_drone"
+    },
+    {
+      "assemblers": {
+        "effect_executor": {
+          "effects": [
+            {
+              "effect_name": "forge_slam_i",
+              "max_delay": 12,
+              "min_delay": 8
+            },
+            {
+              "effect_name": "forge_slam_i",
+              "max_delay": 12,
+              "min_delay": 8
+            },
+            {
+              "effect_name": "spawn_spark_wisp",
+              "max_delay": 12,
+              "min_delay": 8
+            }
+          ]
+        },
+        "inventory": {
+          "loot_table": "ltb_forge_golem"
+        },
+        "stats": {
+          "dex": 2,
+          "int": 0,
+          "str": 4,
+          "vit": 18
+        },
+        "tile": {
+          "char": "G",
+          "color": "#e0702a"
+        }
+      },
+      "description": "The heart of the forge, a giant of iron and embers. It slams the ground and calls sparks to its side.",
+      "display_name": "Forge Golem",
+      "from_template": "construct_base",
+      "name": "forge_golem"
     }
   ]
 }

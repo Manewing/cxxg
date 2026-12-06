@@ -6,6 +6,7 @@ set(SOURCES
   EffectDescriptionTest.cpp
   EntityDatabaseHelpersTest.cpp
   EntityDatabaseTest.cpp
+  ForgeEntitiesTest.cpp
   EntityFactoryTest.cpp
   EquipmentTest.cpp
   EventHubTest.cpp

@@ -23,7 +23,8 @@ enum class RaceKind {
   Goblin = 0x20,
   Undead = 0x40,
   Creature = 0x80,
-  Dummy = 0x100
+  Dummy = 0x100,
+  Construct = 0x200
 };
 
 RaceKind getRace(std::string_view Name);

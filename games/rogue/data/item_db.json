@@ -86,6 +86,29 @@
       "block_chance": 10,
       "type": "block_comp"
     },
+    "construct_plating_armor": {
+      "magic_armor": 0,
+      "phys_armor": 50,
+      "type": "armor_buff_comp"
+    },
+    "construct_repair_i": {
+      "can_hurt_faction": true,
+      "can_hurt_source": true,
+      "decrease_percent": 0.0,
+      "effect_name": "health_effect",
+      "effect_tile": {
+        "bg_color": "#3a4a10",
+        "char": "+",
+        "color": "#d8f0a0"
+      },
+      "magic_damage": 0.0,
+      "max_ticks": 1,
+      "min_ticks": 1,
+      "name": "Construct Repair I",
+      "phys_damage": 0.0,
+      "radius": 3,
+      "type": "disc_area_hit_effect"
+    },
     "damage_effect_10": {
       "damage_value": 10,
       "type": "damage_item_effect"
@@ -148,6 +171,23 @@
       ],
       "type": "dismantle"
     },
+    "forge_slam_i": {
+      "can_hurt_faction": false,
+      "can_hurt_source": false,
+      "decrease_percent": 0.0,
+      "effect_tile": {
+        "char": "~",
+        "color": "#e0702a",
+        "z_index": -2
+      },
+      "magic_damage": 0.0,
+      "max_ticks": 1,
+      "min_ticks": 1,
+      "name": "Forge Slam I",
+      "phys_damage": 6.0,
+      "radius": 2,
+      "type": "disc_area_hit_effect"
+    },
     "health_effect": {
       "health_value": 10,
       "type": "health_item_effect"
@@ -189,6 +229,13 @@
       },
       "chance": 10.0,
       "type": "chance_on_hit_to_apply_bleeding"
+    },
+    "low_chance_to_apply_blind": {
+      "buff": {
+        "ticks": 30
+      },
+      "chance": 10.0,
+      "type": "chance_on_hit_to_apply_blinded"
     },
     "low_chance_to_apply_poison": {
       "buff": {
@@ -433,6 +480,11 @@
     "spawn_sewer_rat": {
       "chance": 100.0,
       "entity_name": "sewer_rat",
+      "type": "spawn_entity_effect"
+    },
+    "spawn_spark_wisp": {
+      "chance": 100.0,
+      "entity_name": "spark_wisp",
       "type": "spawn_entity_effect"
     },
     "spawn_sporeling": {
@@ -2434,6 +2486,80 @@
       "types": [
         "ranged"
       ]
+    },
+    {
+      "capabilities": [
+        {
+          "effect": "magic_melee_2",
+          "type": "equipment"
+        },
+        {
+          "effect": "low_chance_to_apply_blind",
+          "type": "equipment"
+        }
+      ],
+      "description": "The crackling core of a spark wisp",
+      "max_stack_size": 1,
+      "name": "Wisp Spark",
+      "types": [
+        "weapon"
+      ]
+    },
+    {
+      "capabilities": [
+        {
+          "effect": "slow_ranged_2",
+          "type": "equipment"
+        }
+      ],
+      "description": "A rune-driven bolt launcher",
+      "max_stack_size": 1,
+      "name": "Turret Bolter",
+      "types": [
+        "ranged"
+      ]
+    },
+    {
+      "capabilities": [
+        {
+          "effect": "melee_2",
+          "type": "equipment"
+        }
+      ],
+      "description": "Heavy iron fists of a sentinel",
+      "max_stack_size": 1,
+      "name": "Sentinel Fists",
+      "types": [
+        "weapon"
+      ]
+    },
+    {
+      "capabilities": [
+        {
+          "effect": "melee_5",
+          "type": "equipment"
+        }
+      ],
+      "description": "Molten fists of the forge golem",
+      "max_stack_size": 1,
+      "name": "Golem Fists",
+      "types": [
+        "weapon"
+      ]
+    },
+    {
+      "capabilities": [
+        {
+          "effect": "construct_plating_armor",
+          "type": "equipment"
+        }
+      ],
+      "description": "Riveted iron plates, hard to cut, no ward against magic",
+      "max_stack_size": 1,
+      "name": "Construct Plating",
+      "types": [
+        "chest_plate"
+      ]
     }
   ],
   "item_specializations": {
@@ -3462,6 +3588,62 @@
         }
       ]
     },
+    "ltb_construct": {
+      "rolls": 2,
+      "slots": [
+        {
+          "type": "null",
+          "weight": 100
+        },
+        {
+          "type": "null",
+          "weight": 70
+        },
+        {
+          "max_count": 2,
+          "min_count": 1,
+          "name": "Iron Scrap",
+          "type": "item",
+          "weight": 30
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Rune Dust",
+          "type": "item",
+          "weight": 10
+        },
+        {
+          "ref": "ltb_forge_runes",
+          "type": "table",
+          "weight": 3
+        }
+      ]
+    },
+    "ltb_dormant_sentinel": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Sentinel Fists",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Construct Plating",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "ref": "ltb_construct",
+          "type": "table",
+          "weight": -1
+        }
+      ]
+    },
     "ltb_fairy": {
       "rolls": 1,
       "slots": [
@@ -3499,6 +3681,77 @@
           "name": "Sharp Rat Claws",
           "type": "item",
           "weight": -1
+        }
+      ]
+    },
+    "ltb_forge_golem": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Golem Fists",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Construct Plating",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "ref": "ltb_forge_runes",
+          "type": "table",
+          "weight": -1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Rune Stone",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "max_count": 3,
+          "min_count": 2,
+          "name": "Iron Ingot",
+          "type": "item",
+          "weight": -1
+        }
+      ]
+    },
+    "ltb_forge_runes": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Striking I",
+          "type": "item",
+          "weight": 1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Restoration I",
+          "type": "item",
+          "weight": 1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Spikes I",
+          "type": "item",
+          "weight": 1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Shield Flare I",
+          "type": "item",
+          "weight": 1
         }
       ]
     },
@@ -3607,6 +3860,23 @@
         }
       ]
     },
+    "ltb_repair_drone": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Construct Plating",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "ref": "ltb_construct",
+          "type": "table",
+          "weight": -1
+        }
+      ]
+    },
     "ltb_rubble": {
       "rolls": 1,
       "slots": [
@@ -3621,6 +3891,42 @@
           "max_count": 4,
           "min_count": 3,
           "name": "Stone",
+          "type": "item",
+          "weight": -1
+        }
+      ]
+    },
+    "ltb_sentry_turret": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Turret Bolter",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Construct Plating",
+          "type": "item",
+          "weight": -1
+        },
+        {
+          "ref": "ltb_construct",
+          "type": "table",
+          "weight": -1
+        }
+      ]
+    },
+    "ltb_spark_wisp": {
+      "rolls": 1,
+      "slots": [
+        {
+          "max_count": 1,
+          "min_count": 1,
+          "name": "Wisp Spark",
           "type": "item",
           "weight": -1
         }

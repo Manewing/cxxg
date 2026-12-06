@@ -43,6 +43,9 @@ RaceKind getRace(std::string_view Name) {
   if (Name == "dummy") {
     return RaceKind::Dummy;
   }
+  if (Name == "construct") {
+    return RaceKind::Construct;
+  }
   return RaceKind::None;
 }
 
