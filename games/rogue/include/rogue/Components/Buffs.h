@@ -24,6 +24,9 @@ struct BuffBase {
 
   /// Returns a description of the buff, e.g. "Poisoned for 5 ticks"
   virtual std::string getDescription() const = 0;
+
+  /// Returns true if the buff harms the entity that has it
+  virtual bool isDebuff() const { return false; }
 };
 
 struct AdditiveBuff {
@@ -139,6 +142,7 @@ public:
   std::string getName() const override;
   std::string getApplyDesc() const override;
   std::string getDescription() const override;
+  bool isDebuff() const override { return true; }
 };
 
 struct BleedingDebuffComp : public DiminishingReturnsValueGenBuff,
@@ -147,6 +151,7 @@ public:
   std::string getName() const override;
   std::string getApplyDesc() const override;
   std::string getDescription() const override;
+  bool isDebuff() const override { return true; }
 };
 
 struct HealthRegenBuffComp : public DiminishingReturnsValueGenBuff,
@@ -173,6 +178,7 @@ public:
 public:
   std::string getName() const override;
   std::string getDescription() const override;
+  bool isDebuff() const override { return true; }
   void add(const BlindedDebuffComp &Other);
 };
 

@@ -28,6 +28,7 @@ set(SOURCES
   Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
   TextMarkupTest.cpp
+  UI/BuffsWindowTest.cpp
   UI/ColorMarkupTest.cpp
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
