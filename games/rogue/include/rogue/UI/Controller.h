@@ -27,6 +27,10 @@ struct SaveGameInfo;
 } // namespace rogue
 
 namespace rogue::ui {
+class YesNoDialog;
+} // namespace rogue::ui
+
+namespace rogue::ui {
 
 class Controller : public EventHubConnector {
 public:
@@ -87,9 +91,11 @@ public:
   void tooltip(std::string Text, std::string Header = "",
                bool CloseOtherWindows = false);
 
-  /// Asks \p Text, tagged as in TextMarkup.h, see tooltip()
-  void createYesNoDialog(std::string Text, const std::function<void(bool)> &Cb,
-                         bool CloseOtherWindows = false);
+  /// Asks \p Text, tagged as in TextMarkup.h, see tooltip(). Returns the
+  /// dialog, e.g. to set its header.
+  YesNoDialog &createYesNoDialog(std::string Text,
+                                 const std::function<void(bool)> &Cb,
+                                 bool CloseOtherWindows = false);
 
   void setCommandLineUI(Level &Lvl);
   bool hasCommandLineUI() const;

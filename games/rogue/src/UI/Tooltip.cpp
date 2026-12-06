@@ -44,9 +44,15 @@ YesNoDialog::YesNoDialog(cxxg::types::Position Pos, cxxg::types::Size Size,
     }
   });
 
-  Comp = std::make_shared<Frame>(ItSel, Pos, Size, "Confirm");
+  Frm = std::make_shared<Frame>(ItSel, Pos, Size, "Confirm");
+  Comp = Frm;
 
   setPos(Pos);
+}
+
+void YesNoDialog::setHeader(std::string Header, cxxg::types::TermColor Color) {
+  Frm->setHeader(std::move(Header));
+  Frm->setHeaderColor(Color);
 }
 
 bool YesNoDialog::handleInput(int Char) {

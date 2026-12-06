@@ -131,9 +131,9 @@ void Controller::tooltip(std::string Text, std::string Header,
   WdwContainer.centerWindow(Wdw);
 }
 
-void Controller::createYesNoDialog(std::string Text,
-                                   const std::function<void(bool)> &Cb,
-                                   bool CloseOtherWindows) {
+YesNoDialog &Controller::createYesNoDialog(std::string Text,
+                                           const std::function<void(bool)> &Cb,
+                                           bool CloseOtherWindows) {
   if (CloseOtherWindows) {
     closeAll();
   }
@@ -142,6 +142,7 @@ void Controller::createYesNoDialog(std::string Text,
   auto &Wdw = WdwContainer.addWindow<YesNoDialog>(cxxg::types::Position{0, 2},
                                                   DialogSize, Text, Cb);
   WdwContainer.centerWindow(Wdw);
+  return static_cast<YesNoDialog &>(Wdw);
 }
 
 void Controller::setCommandLineUI(Level &Lvl) {

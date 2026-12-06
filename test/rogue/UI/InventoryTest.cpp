@@ -2,6 +2,7 @@
 
 #include <cxxg/Screen.h>
 #include <gtest/gtest.h>
+#include <optional>
 #include <rogue/Components/Items.h>
 #include <rogue/Components/Player.h>
 #include <rogue/ItemDatabase.h>
@@ -9,6 +10,7 @@
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Inventory.h>
+#include <rogue/UI/Theme.h>
 #include <rogue/UI/Tooltip.h>
 #include <sstream>
 #include <utility>
@@ -78,8 +80,9 @@ TEST_F(InventoryUITest, EmptyInventoryHasNoInteractMessage) {
   EXPECT_EQ(openInventory().getInteractMsg(), "");
 }
 
-TEST_F(InventoryUITest, DismantleDialogShowsTheNameAsWritten) {
-  // Names come from the data, the dialog must not read them as tags
+TEST_F(InventoryUITest, DismantleDialogNamesTheItemInItsTitle) {
+  // Names come from the data, the dialog must show them as written. A ring
+  // without effects has the color of equipment.
   const rogue::ItemPrototype Proto(rogue::ItemProtoId(9999), "Odd {heal} Ring",
                                    "", rogue::ItemType::Ring, 1, {});
   Lvl.Reg.get<rogue::InventoryComp>(Player).Inv.addItem(rogue::Item(Proto));
@@ -90,14 +93,20 @@ TEST_F(InventoryUITest, DismantleDialogShowsTheNameAsWritten) {
   ASSERT_NE(Dialog, nullptr);
   Dialog->draw(Scr);
 
-  bool Found = false;
+  bool FoundQuestion = false;
+  std::optional<cxxg::types::TermColor> TitleColor;
   for (int Y = 0; Y < 24; Y++) {
-    if (std::as_const(Scr)[Y].getBuffer().find("Dismantle Odd {heal} Ring") !=
-        std::string::npos) {
-      Found = true;
+    const auto &Row = std::as_const(Scr)[Y];
+    if (Row.getBuffer().find("Dismantle this item?") != std::string::npos) {
+      FoundQuestion = true;
+    }
+    if (const auto X = Row.getBuffer().find("[Odd {heal} Ring]");
+        X != std::string::npos) {
+      TitleColor = Row.getColorInfo().at(X + 1);
     }
   }
-  EXPECT_TRUE(Found);
+  EXPECT_TRUE(FoundQuestion);
+  EXPECT_EQ(TitleColor, rogue::ui::Theme::getDefault().Equipment);
 }
 
 } // namespace

@@ -146,13 +146,15 @@ bool InventoryController::handleInput(int Char) {
     InvHandler.tryDropItem(ItemIdx);
   } break;
   case Controls::Dismantle.Char: {
-    Ctrl.createYesNoDialog(
-        "Dismantle " + markup::escape(Inv.getItem(ItemIdx).getQualifierName()),
-        [this, ItemIdx](bool Yes) {
+    const auto &It = Inv.getItem(ItemIdx);
+    // The title shows the name in the item's quality color, as its tooltip
+    auto &Dialog = Ctrl.createYesNoDialog(
+        "Dismantle this item?", [this, ItemIdx](bool Yes) {
           if (Yes) {
             InvHandler.tryDismantleItem(ItemIdx);
           }
         });
+    Dialog.setHeader(It.getQualifierName(), getColorForItem(It));
   } break;
   case Controls::StoreOne.Char:
     if (auto *LUI = Ctrl.getWindowOfType<LootController>()) {

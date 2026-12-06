@@ -25,6 +25,7 @@ public:
 
   void setFrameColor(cxxg::types::TermColor Color);
   cxxg::types::TermColor getFrameColor() const { return FrameColor; }
+  void setHeader(std::string NewHeader);
   void setHeaderColor(cxxg::types::TermColor Color);
   cxxg::types::TermColor getHeaderColor() const { return HeaderColor; }
 

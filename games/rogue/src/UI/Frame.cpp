@@ -35,6 +35,8 @@ Frame::Frame(std::shared_ptr<Widget> Comp, cxxg::types::Position Pos,
 
 void Frame::setFrameColor(cxxg::types::TermColor Color) { FrameColor = Color; }
 
+void Frame::setHeader(std::string NewHeader) { Header = std::move(NewHeader); }
+
 void Frame::setHeaderColor(cxxg::types::TermColor Color) {
   HeaderColor = Color;
 }
