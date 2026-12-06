@@ -149,5 +149,28 @@
   "torch": {
     "char": "'",
     "color": "#ed3424"
+  },
+  "ground_forge_0": {
+    "char": " ",
+    "color": "#222222",
+    "bg_color": "#0c0b0a"
+  },
+  "ground_forge_soot_0": {
+    "char": ",",
+    "color": "#3b3633",
+    "bg_color": "#0c0b0a"
+  },
+  "wall_forge_0": {
+    "char": "#",
+    "color": "#6b6e73"
+  },
+  "wall_forge_rune_glyph": {
+    "char": "\"",
+    "color": "#5fd0ff"
+  },
+  "wall_forge_molten_channel": {
+    "char": "~",
+    "color": "#e0702a",
+    "bg_color": "#2a1006"
   }
 }

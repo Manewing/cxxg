@@ -505,5 +505,68 @@
     {
         "key": "fungus_priest",
         "tile_type": "entity"
+    },
+    {
+        "key": "dormant_sentinel",
+        "tile_type": "entity"
+    },
+    {
+        "key": "forge_golem",
+        "tile_type": "entity"
+    },
+    {
+        "key": "repair_drone",
+        "tile_type": "entity"
+    },
+    {
+        "key": "sentry_turret",
+        "tile_type": "entity"
+    },
+    {
+        "key": "spark_wisp",
+        "tile_type": "entity"
+    },
+    {
+        "key": "ground_forge_0",
+        "tile": {
+            "bg_color": "#0c0b0a",
+            "char": " ",
+            "color": "#222222"
+        },
+        "tile_type": "tile"
+    },
+    {
+        "key": "ground_forge_soot_0",
+        "tile": {
+            "bg_color": "#0c0b0a",
+            "char": ",",
+            "color": "#3b3633"
+        },
+        "tile_type": "tile"
+    },
+    {
+        "key": "wall_forge_0",
+        "tile": {
+            "char": "#",
+            "color": "#6b6e73"
+        },
+        "tile_type": "tile"
+    },
+    {
+        "key": "wall_forge_molten_channel",
+        "tile": {
+            "bg_color": "#2a1006",
+            "char": "~",
+            "color": "#e0702a"
+        },
+        "tile_type": "tile"
+    },
+    {
+        "key": "wall_forge_rune_glyph",
+        "tile": {
+            "char": "\"",
+            "color": "#5fd0ff"
+        },
+        "tile_type": "tile"
     }
 ]

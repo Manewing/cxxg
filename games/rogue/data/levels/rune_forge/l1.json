@@ -1,0 +1,16 @@
+{
+  "entities": {},
+  "map": {
+    "levels": [
+      {
+        "config": "forge_halls.json",
+        "end": 1
+      },
+      {
+        "config": "forge_heart.json",
+        "end": 2
+      }
+    ],
+    "type": "composite"
+  }
+}

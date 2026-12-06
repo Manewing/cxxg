@@ -24,14 +24,22 @@ class RuneForgeFloorTest : public ::testing::Test {
 public:
   void SetUp() override { rogue::random::seed(42); }
 
-  /// Counts the entities of a generated floor by their name
-  std::map<std::string, int> generate(unsigned Seed) {
+  /// Generates a level of the given level config
+  std::shared_ptr<rogue::Level> generate(const std::string &Config,
+                                         unsigned Seed, int LevelId = 0) {
     rogue::LevelGeneratorLoader Loader(Ctx, DataDir);
-    const auto Gen =
-        Loader.load(Seed, DataDir / "levels/rune_forge/forge_halls.json");
-    const auto Lvl = Gen->generateLevel(0);
+    return Loader.load(Seed, DataDir / "levels/rune_forge" / Config)
+        ->generateLevel(LevelId);
+  }
+
+  /// Counts the entities of a generated halls floor by their name
+  std::map<std::string, int> generate(unsigned Seed) {
+    return countNames(*generate("forge_halls.json", Seed));
+  }
+
+  static std::map<std::string, int> countNames(const rogue::Level &Lvl) {
     std::map<std::string, int> Counts;
-    for (const auto &[Entity, NC] : Lvl->Reg.view<rogue::NameComp>().each()) {
+    for (const auto &[Entity, NC] : Lvl.Reg.view<rogue::NameComp>().each()) {
       Counts[NC.Name]++;
     }
     return Counts;
@@ -82,6 +90,35 @@ TEST_F(RuneForgeFloorTest, FloorHoldsConstructsBenchesAndChestsOnly) {
   }
   // About 9 constructs per floor
   EXPECT_GT(Constructs, 20 * 4);
+}
+
+TEST_F(RuneForgeFloorTest, HeartHoldsTheGolemItsGuardsAndABench) {
+  // The halls have a work bench only by chance, the heart always has one
+  const auto Heart = generate("forge_heart.json", 0);
+  const std::map<std::string, int> Expected = {
+      {"Forge Golem", 1},  {"Level Entry", 1},   {"Level Exit", 1},
+      {"Repair Drone", 1}, {"Sentry Turret", 2}, {"Work Bench", 1}};
+  EXPECT_EQ(countNames(*Heart), Expected);
+  EXPECT_EQ(Heart->Map.getSize(), ymir::Size2d<int>(48, 14));
+}
+
+TEST_F(RuneForgeFloorTest, ForgeIsTwoLevelsOfHallsAndThenTheHeart) {
+  for (int LevelId = 0; LevelId < 2; ++LevelId) {
+    const auto Halls = generate("l1.json", 0, LevelId);
+    EXPECT_EQ(Halls->Map.getSize(), ymir::Size2d<int>(80, 24)) << LevelId;
+    EXPECT_EQ(countNames(*Halls).count("Forge Golem"), 0u) << LevelId;
+  }
+  EXPECT_EQ(countNames(*generate("l1.json", 0, 2))["Forge Golem"], 1);
+}
+
+TEST_F(RuneForgeFloorTest, ForgeIsOneOfTheFirstFloors) {
+  const auto LevelDb = rogue::LevelDatabase::load(DataDir / "level_db.json");
+  std::map<std::string, int> Weights;
+  for (const auto &Slot : LevelDb.getLevelTable("level_1")->getSlots()) {
+    Weights[Slot.LC->getLevelInfo().LevelConfig.string()] = Slot.Weight;
+  }
+  // The database prefixes the paths with its own directory
+  EXPECT_EQ(Weights[(DataDir / "levels/rune_forge/l1.json").string()], 5);
 }
 
 } // namespace

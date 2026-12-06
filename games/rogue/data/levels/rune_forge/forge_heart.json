@@ -1,0 +1,8 @@
+{
+  "entities": {},
+  "map": {
+    "tiled_id_map_file": "../../tiled_maps/tiled_id_map.json",
+    "tiled_map_file": "forge_heart.tmj",
+    "type": "tiled"
+  }
+}
