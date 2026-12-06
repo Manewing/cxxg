@@ -71,8 +71,8 @@ bool StatsController::handleInput(int Char) {
 }
 
 std::string StatsController::getInteractMsg() const {
-  std::vector<KeyOption> Options = {Controls::Navigate, Controls::Info,
-                                    Controls::SpendPoint};
+  // No [e] Spend: there are no stat points to spend yet
+  std::vector<KeyOption> Options = {Controls::Navigate, Controls::Info};
   return KeyOption::getInteractMsg(Options);
 }
 

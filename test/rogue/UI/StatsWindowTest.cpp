@@ -80,6 +80,13 @@ protected:
   const rogue::ui::Theme &Th = rogue::ui::Theme::getDefault();
 };
 
+TEST_F(StatsWindowTest, InteractMessageOffersNoSpendingOfPoints) {
+  // There are no stat points to spend, so [e] would do nothing
+  rogue::ui::StatsController Wdw(Ctrl, Reg.get<rogue::StatsComp>(Entity),
+                                 Entity, Reg);
+  EXPECT_EQ(Wdw.getInteractMsg(), "[^/q] Nav./Info");
+}
+
 TEST_F(StatsWindowTest, StatsAreInTheStatsColor) {
   auto &Stats = Reg.get<rogue::StatsComp>(Entity);
   Stats.Base.Dex = 3;

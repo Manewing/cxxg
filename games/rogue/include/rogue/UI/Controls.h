@@ -56,7 +56,6 @@ struct Controls {
   static constexpr KeyOption Take = {'e', "Take", "Take the item stack"};
   static constexpr KeyOption TakeOne = {'E', "Take x1",
                                         "Take one item from the stack"};
-  static constexpr KeyOption SpendPoint = {'e', "Spend", "Spend a point"};
   static constexpr KeyOption Equip = {'e', "Equip", "Equip the selected item"};
   static constexpr KeyOption Unequip = {'u', "Unequip",
                                         "Unequip the selected item"};
