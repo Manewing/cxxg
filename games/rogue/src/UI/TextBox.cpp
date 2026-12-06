@@ -6,11 +6,13 @@
 namespace rogue::ui {
 
 TextBox::TextBox(cxxg::types::Position Pos, cxxg::types::Size Size,
-                 const std::string &Text, cxxg::types::Size Pd)
-    : BaseRect(Pos, Size), Wrap(Text, Size.X - Pd.X * 2), Padding(Pd) {}
+                 const std::string &Markup, cxxg::types::Size Pd)
+    : BaseRect(Pos, Size), Text(parseColorMarkup(Markup)),
+      Wrap(Text.Text, Size.X - Pd.X * 2), Padding(Pd) {}
 
-void TextBox::setText(const std::string &Text) {
-  Wrap = WordWrap(Text, Size.X - Padding.X * 2);
+void TextBox::setText(const std::string &Markup) {
+  Text = parseColorMarkup(Markup);
+  Wrap = WordWrap(Text.Text, Size.X - Padding.X * 2);
 }
 
 bool TextBox::handleInput(int Char) {
@@ -50,7 +52,12 @@ void TextBox::draw(cxxg::Screen &Scr) const {
     LinePos += Padding;
 
     if (ScrollIdx + Idx < NumTotalLines) {
-      Scr[LinePos] << Wrap.getLine(ScrollIdx + Idx);
+      const auto Line = Wrap.getLine(ScrollIdx + Idx);
+      const auto LineStart = Wrap.getLineStart(ScrollIdx + Idx);
+      auto Row = Scr[LinePos];
+      for (std::size_t Col = 0; Col < Line.size(); Col++) {
+        Row << Text.getColor(LineStart + Col) << Line[Col];
+      }
     }
   }
 

@@ -20,6 +20,11 @@ public:
   inline auto getLineWidth() const { return LineWidth; }
   inline auto getNumLines() const { return LineIntvs.size(); }
 
+  /// Returns the position of the first character of the line in the text
+  inline auto getLineStart(std::size_t Line) const {
+    return LineIntvs.at(Line).Start;
+  }
+
   inline auto getLine(std::size_t Line) const {
     auto It = LineIntvs.at(Line);
     return std::string_view(StrBuffer).substr(It.Start, It.End);

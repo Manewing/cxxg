@@ -149,6 +149,7 @@ set(SOURCE_FILES
   src/Systems/StatsSystem.cpp
   src/Systems/WanderAISystem.cpp
   src/UI/Buffs.cpp
+  src/UI/ColorMarkup.cpp
   src/UI/CommandLine.cpp
   src/UI/CompHelpers.cpp
   src/UI/Controller.cpp

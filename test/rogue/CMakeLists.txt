@@ -25,9 +25,11 @@ set(SOURCES
   Systems/LOSSystemTest.cpp
   Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
+  UI/ColorMarkupTest.cpp
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
   UI/InventoryTest.cpp
+  UI/TextBoxTest.cpp
   UI/WordWrapTest.cpp
 )
 
