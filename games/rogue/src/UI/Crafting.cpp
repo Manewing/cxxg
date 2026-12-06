@@ -8,6 +8,8 @@
 #include <rogue/Event.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemDatabase.h>
+#include <rogue/ItemPrototype.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Crafting.h>
@@ -19,6 +21,20 @@
 #include <sstream>
 
 namespace rogue::ui {
+
+std::string getRecipeNameMarkup(const CraftingRecipe &Recipe,
+                                const ItemDatabase &ItemDb) {
+  for (const auto ResultId : Recipe.getResultItems()) {
+    const auto &Proto = ItemDb.getItemProto(ResultId);
+    if (Proto.Name != Recipe.getName()) {
+      continue;
+    }
+    if (const auto Tag = getItemTag(Proto.Type)) {
+      return markup::tagged(*Tag, Recipe.getName());
+    }
+  }
+  return markup::escape(Recipe.getName());
+}
 
 namespace {
 
@@ -296,7 +312,8 @@ void CraftingController::handleCraft(bool CraftAll) {
   if (!InvHandler.canCraft(*Recipe)) {
     Ctrl.publish(PlayerInfoMessageEvent()
                  << "You do not have the required items to craft "
-                 << Recipe->getName() << ".");
+                 << getRecipeNameMarkup(*Recipe, Crafter.getItemDbOrFail())
+                 << ".");
     return;
   }
 
@@ -318,7 +335,7 @@ void CraftingController::handleCraft(bool CraftAll) {
   if (Count > 1) {
     Msg << Count << "x ";
   }
-  Msg << Recipe->getName() << ".";
+  Msg << getRecipeNameMarkup(*Recipe, Crafter.getItemDbOrFail()) << ".";
   Ctrl.publish(Msg);
 }
 
@@ -346,7 +363,8 @@ void CraftingController::handleAddMaterial() {
     AddedMaterials.pop_back();
     Ctrl.publish(PlayerInfoMessageEvent()
                  << "You have no more "
-                 << Crafter.getItemDbOrFail().getItemProto(MaterialId).Name
+                 << markup::escape(
+                        Crafter.getItemDbOrFail().getItemProto(MaterialId).Name)
                  << ".");
   }
 }
@@ -408,7 +426,7 @@ void CraftingController::handleSalvage(bool SalvageAll) {
   }
   if (Dismantled == 0) {
     Ctrl.publish(PlayerInfoMessageEvent()
-                 << "You can not salvage " << It.getName() << ".");
+                 << "You can not salvage " << getItemNameMarkup(It) << ".");
     return;
   }
   ResultScroll = 0;
@@ -418,10 +436,11 @@ void CraftingController::handleSalvage(bool SalvageAll) {
   if (Dismantled > 1) {
     Msg << Dismantled << "x ";
   }
-  Msg << It.getName() << " into ";
+  Msg << getItemNameMarkup(It) << " into ";
   const char *Sep = "";
   for (const auto &Result : Results) {
-    Msg << Sep << Result.Amount * Dismantled << "x " << Result.Name;
+    Msg << Sep << Result.Amount * Dismantled << "x "
+        << markup::escape(Result.Name);
     Sep = ", ";
   }
   Msg << ".";

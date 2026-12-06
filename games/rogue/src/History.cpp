@@ -135,8 +135,8 @@ void EventHistoryWriter::onSpawnEntityEvent(const SpawnEntityEvent &SEE) {
 
 void EventHistoryWriter::onPlayerInfoMessageEvent(
     const PlayerInfoMessageEvent &PIME) {
-  // Messages are plain text, they often name items of the data
-  Hist.add(escape(PIME.Message.str()));
+  // Messages are tagged, their senders escape or tag names from the data
+  Hist.add(PIME.Message.str());
 }
 
 void EventHistoryWriter::onWarningMessageEvent(const WarningMessageEvent &WME) {

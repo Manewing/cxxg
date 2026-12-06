@@ -4,8 +4,10 @@
 #include <array>
 #include <entt/entt.hpp>
 #include <memory>
+#include <optional>
 #include <rogue/EffectInfo.h>
 #include <rogue/ItemType.h>
+#include <rogue/TextMarkup.h>
 #include <string>
 #include <vector>
 
@@ -63,6 +65,18 @@ private:
   std::shared_ptr<const ItemPrototype> Specialization = nullptr;
   bool SpecOverrides = false;
 };
+
+/// Returns the tag of the color of items of the type: quest, equipment,
+/// consumable or crafting, in this order. None for other types.
+std::optional<markup::Tag> getItemTag(ItemType Type);
+
+/// Returns the tag of the item's color: its quality if it is equipment with
+/// more than one equipment or skill effect, or a consumable crafting base with
+/// more than one use effect, otherwise the tag of its type
+std::optional<markup::Tag> getItemTag(const Item &It);
+
+/// Returns the item's name in the tag of its color, for messages
+std::string getItemNameMarkup(const Item &It);
 
 } // namespace rogue
 

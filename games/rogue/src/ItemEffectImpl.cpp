@@ -478,7 +478,8 @@ void LearnRecipeEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
 
   PC->KnownRecipes.insert(RecipeId);
   EvHub.publish(PlayerInfoMessageEvent()
-                << "You learned: " << Recipes.at(RecipeId).getName());
+                << "You learned: "
+                << markup::escape(Recipes.at(RecipeId).getName()));
 }
 
 SpawnEntityEffect::SpawnEntityEffect(std::string EntityName, double Chance)
@@ -530,8 +531,8 @@ void SpawnEntityEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
     auto NewPosOrNone = Lvl->getNonBodyBlockedPosNextTo(Pos);
     if (!NewPosOrNone) {
       EvHub.publish(PlayerInfoMessageEvent()
-                    << "Could not spawn " << EntityName << " at " << Pos
-                    << " because there is no free space.");
+                    << "Could not spawn " << markup::escape(EntityName)
+                    << " at " << Pos << " because there is no free space.");
       return;
     }
     PC->Pos = *NewPosOrNone;

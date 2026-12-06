@@ -15,6 +15,7 @@ namespace rogue {
 class CraftingDatabase;
 class CraftingHandler;
 class CraftingRecipe;
+class ItemDatabase;
 class InventoryHandler;
 } // namespace rogue
 
@@ -24,6 +25,11 @@ class ListSelect;
 } // namespace rogue::ui
 
 namespace rogue::ui {
+
+/// Returns the recipe's name in the tag of the result of the same name, the
+/// item it crafts, escaped and without a tag if no result has its name
+std::string getRecipeNameMarkup(const CraftingRecipe &Recipe,
+                                const ItemDatabase &ItemDb);
 
 /// Work bench window, all crafting is done here. It fits into 79x22, the space
 /// for windows on an 80x24 terminal.

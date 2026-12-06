@@ -47,4 +47,17 @@ TEST(ThemeTest, StatsDefenseAndActionPointsHaveTheirOwnColors) {
             cxxg::types::TermColor(cxxg::types::RgbColor{7, 8, 9}));
 }
 
+TEST(ThemeTest, QualitiesHaveTheColorsOfTheirTiers) {
+  // Green, yellow-green, orange and pink as before the quality tags
+  const Theme Th;
+  EXPECT_EQ(Th.getColor(Tag::Uncommon),
+            cxxg::types::TermColor(cxxg::types::RgbColor{50, 150, 50}));
+  EXPECT_EQ(Th.getColor(Tag::Rare),
+            cxxg::types::TermColor(cxxg::types::RgbColor{185, 215, 50}));
+  EXPECT_EQ(Th.getColor(Tag::Epic),
+            cxxg::types::TermColor(cxxg::types::RgbColor{240, 125, 50}));
+  EXPECT_EQ(Th.getColor(Tag::Legendary),
+            cxxg::types::TermColor(cxxg::types::RgbColor{240, 60, 180}));
+}
+
 } // namespace

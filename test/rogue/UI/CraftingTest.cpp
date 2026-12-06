@@ -21,6 +21,7 @@
 #include <rogue/Event.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemDatabase.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Crafting.h>
@@ -46,10 +47,14 @@ constexpr cxxg::types::Size ScreenSize = {80, 24};
 class MessageListener {
 public:
   void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Messages.push_back(E.Message.str());
+    Markups.push_back(E.Message.str());
+    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
   }
   void onCraftEvent(const rogue::CraftEvent &E) { CraftEvents.push_back(E); }
 
+  /// The messages as they are sent, tagged
+  std::vector<std::string> Markups;
+  /// The messages as the player reads them
   std::vector<std::string> Messages;
   std::vector<rogue::CraftEvent> CraftEvents;
 };
@@ -339,6 +344,21 @@ TEST_F(CraftingUITest, CraftOnceAndAll) {
       "You crafted Leather Boots.", "You crafted 2x Leather Boots.",
       "You do not have the required items to craft Leather Boots."};
   EXPECT_EQ(Listener.Messages, RefMessages);
+  // Boots are equipment, the recipe has the color of what it crafts
+  EXPECT_EQ(Listener.Markups.front(),
+            "You crafted {equipment}Leather Boots{/}.");
+}
+
+TEST_F(CraftingUITest, RecipeNamesHaveTheColorOfTheItemTheyCraft) {
+  const auto Name = [this](const std::string &Recipe) {
+    return rogue::ui::getRecipeNameMarkup(
+        CraftingDb.getRecipe(CraftingDb.getRecipeId(Recipe)), ItemDb);
+  };
+  EXPECT_EQ(Name("Minor Health Potion"), "{consumable}Minor Health Potion{/}");
+  // Returns a Fire Stone too, the tag is the orb's
+  EXPECT_EQ(Name("Orb of Strength"), "{quest}Orb of Strength{/}");
+  // Crafts Ash, Fire Stone and Charcoal, none named like the recipe
+  EXPECT_EQ(Name("Burn Wooden Logs"), "Burn Wooden Logs");
 }
 
 TEST_F(CraftingUITest, CraftFromAnyColumn) {

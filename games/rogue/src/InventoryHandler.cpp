@@ -14,14 +14,16 @@
 #include <rogue/Inventory.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemEffect.h>
+#include <rogue/TextMarkup.h>
 #include <sstream>
 
 namespace rogue {
 
 namespace {
+/// Returns the tagged name of the entity for messages
 std::string getNameOrNone(const entt::registry &Reg, entt::entity Entity) {
   if (Reg.any_of<NameComp>(Entity)) {
-    return Reg.get<NameComp>(Entity).Name;
+    return markup::tagged(markup::Tag::Name, Reg.get<NameComp>(Entity).Name);
   }
   return "<none>";
 }
@@ -58,8 +60,8 @@ bool InventoryHandler::tryUnequip(ItemType Type) {
   if (auto EquipItOrNone = Equip->tryUnequip(Type, Entity, Reg)) {
     if (IsPlayer) {
       publish(PlayerInfoMessageEvent()
-              << "Unequip " + Equip->getSlot(Type).It->getName() + " from " +
-                     getNameOrNone(Reg, Entity));
+              << "Unequip " + getItemNameMarkup(*Equip->getSlot(Type).It) +
+                     " from " + getNameOrNone(Reg, Entity));
     }
     Inv->addItem(*EquipItOrNone);
     return true;
@@ -67,8 +69,9 @@ bool InventoryHandler::tryUnequip(ItemType Type) {
 
   if (IsPlayer) {
     publish(PlayerInfoMessageEvent()
-            << "Can not unequip " + Equip->getSlot(Type).It->getName() +
-                   " from " + getNameOrNone(Reg, Entity));
+            << "Can not unequip " +
+                   getItemNameMarkup(*Equip->getSlot(Type).It) + " from " +
+                   getNameOrNone(Reg, Entity));
   }
 
   return false;
@@ -90,15 +93,16 @@ bool InventoryHandler::tryEquipItem(std::size_t InvItemIdx) {
   // can not be unequipped from that slot
   if (!Equip->canEquip(ItCopy, Entity, Reg)) {
     if (IsPlayer) {
-      publish(PlayerInfoMessageEvent() << "Can not equip " + ItCopy.getName() +
-                                              " on " +
-                                              getNameOrNone(Reg, Entity));
+      publish(PlayerInfoMessageEvent()
+              << "Can not equip " + getItemNameMarkup(ItCopy) + " on " +
+                     getNameOrNone(Reg, Entity));
     }
     return false;
   }
 
   if (IsPlayer) {
-    publish(PlayerInfoMessageEvent() << "Equip " + ItCopy.getName() + " on " +
+    publish(PlayerInfoMessageEvent() << "Equip " + getItemNameMarkup(ItCopy) +
+                                            " on " +
                                             getNameOrNone(Reg, Entity));
   }
 
@@ -122,8 +126,8 @@ bool InventoryHandler::tryDropItem(std::size_t InvItemIdx) {
   // Take item and create drop entity
   auto It = Inv->takeItem(InvItemIdx);
   if (IsPlayer) {
-    publish(PlayerInfoMessageEvent()
-            << getNameOrNone(Reg, Entity) << " dropped " + It.getName());
+    publish(PlayerInfoMessageEvent() << getNameOrNone(Reg, Entity)
+                                     << " dropped " + getItemNameMarkup(It));
   }
   Inventory DropInv;
   DropInv.addItem(std::move(It));
@@ -142,7 +146,7 @@ bool InventoryHandler::tryDismantleItem(std::size_t InvItemIdx) {
   std::stringstream Results;
   const char *Sep = "";
   for (const auto &Result : getDismantleResults(Inv->getItem(InvItemIdx))) {
-    Results << Sep << Result.Amount << "x " << Result.Name;
+    Results << Sep << Result.Amount << "x " << markup::escape(Result.Name);
     Sep = ", ";
   }
 
@@ -151,7 +155,7 @@ bool InventoryHandler::tryDismantleItem(std::size_t InvItemIdx) {
   if (ItOrNone) {
     if (IsPlayer) {
       PlayerInfoMessageEvent Msg;
-      Msg << "Dismantled " << ItOrNone->getName();
+      Msg << "Dismantled " << getItemNameMarkup(*ItOrNone);
       if (!Results.str().empty()) {
         Msg << " into " << Results.str();
       }
@@ -162,8 +166,9 @@ bool InventoryHandler::tryDismantleItem(std::size_t InvItemIdx) {
 
   if (IsPlayer) {
     publish(PlayerInfoMessageEvent()
-            << "Cannot dismantle " + Inv->getItem(InvItemIdx).getName() +
-                   " for " + getNameOrNone(Reg, Entity));
+            << "Cannot dismantle " +
+                   getItemNameMarkup(Inv->getItem(InvItemIdx)) + " for " +
+                   getNameOrNone(Reg, Entity));
   }
 
   return false;
@@ -183,7 +188,7 @@ bool InventoryHandler::tryUseItemOnTarget(std::size_t InvItemIdx,
   if (!It.hasEffect(CapabilityFlags::UseOn)) {
     if (IsPlayer) {
       publish(PlayerInfoMessageEvent()
-              << It.getName() << " does not have a use effect");
+              << getItemNameMarkup(It) << " does not have a use effect");
     }
     return false;
   }
@@ -196,7 +201,7 @@ bool InventoryHandler::tryUseItemOnTarget(std::size_t InvItemIdx,
       !It.canApplyTo(Entity, TargetEt, Reg, FlagsRanged)) {
     if (IsPlayer && Reg.any_of<NameComp>(TargetEt)) {
       std::stringstream SS;
-      SS << "Can not use " << It.getName() << " on "
+      SS << "Can not use " << getItemNameMarkup(It) << " on "
          << getNameOrNone(Reg, TargetEt);
       publish(PlayerInfoMessageEvent() << SS.str());
     }
@@ -206,7 +211,7 @@ bool InventoryHandler::tryUseItemOnTarget(std::size_t InvItemIdx,
   if (!It.canApplyTo(Entity, TargetEt, Reg, CapabilityFlags::UseOn)) {
     if (IsPlayer && Reg.any_of<NameComp>(TargetEt)) {
       std::stringstream SS;
-      SS << "Can not use " << It.getName() << " on "
+      SS << "Can not use " << getItemNameMarkup(It) << " on "
          << getNameOrNone(Reg, TargetEt);
       publish(PlayerInfoMessageEvent() << SS.str());
     }
@@ -219,7 +224,8 @@ bool InventoryHandler::tryUseItemOnTarget(std::size_t InvItemIdx,
 
   if (IsPlayer && Reg.any_of<NameComp>(TargetEt)) {
     std::stringstream SS;
-    SS << "Used " << It.getName() << " on " << getNameOrNone(Reg, TargetEt);
+    SS << "Used " << getItemNameMarkup(It) << " on "
+       << getNameOrNone(Reg, TargetEt);
     publish(PlayerInfoMessageEvent() << SS.str());
   }
 
@@ -239,10 +245,11 @@ void InventoryHandler::handleCanNotUseSkill(entt::entity TargetEt,
     SS << "Can not use skill ";
     for (const auto &Info : It.getAllEffects()) {
       if (Info.Attributes.Flags.is(CapabilityFlags::Skill)) {
-        SS << Info.Effect->getName() << " ";
+        SS << markup::escape(Info.Effect->getName()) << " ";
       }
     }
-    SS << "of " << It.getName() << " on " << getNameOrNone(Reg, TargetEt);
+    SS << "of " << getItemNameMarkup(It) << " on "
+       << getNameOrNone(Reg, TargetEt);
     publish(PlayerInfoMessageEvent() << SS.str());
   }
 }
@@ -266,7 +273,7 @@ bool InventoryHandler::tryUseSkillOnTarget(ItemType SlotType,
 
   if (!It.hasEffect(CapabilityFlags::Skill)) {
     std::stringstream SS;
-    SS << It.getName() << " does not have a skill";
+    SS << getItemNameMarkup(It) << " does not have a skill";
     publish(PlayerInfoMessageEvent() << SS.str());
     return false;
   }
@@ -293,10 +300,11 @@ bool InventoryHandler::tryUseSkillOnTarget(ItemType SlotType,
     SS << "Used skill ";
     for (const auto &Info : It.getAllEffects()) {
       if (Info.Attributes.Flags.is(CapabilityFlags::Skill)) {
-        SS << Info.Effect->getName() << " ";
+        SS << markup::escape(Info.Effect->getName()) << " ";
       }
     }
-    SS << "of " << It.getName() << " on " << getNameOrNone(Reg, TargetEt);
+    SS << "of " << getItemNameMarkup(It) << " on "
+       << getNameOrNone(Reg, TargetEt);
     publish(PlayerInfoMessageEvent() << SS.str());
   }
 
@@ -459,12 +467,13 @@ bool InventoryHandler::tryEnhanceItem(
   }
 
   // Take the base item first, the indices change when taking items
-  const auto BaseName = Inv->takeItem(BaseIdx, /*Count=*/1).getName();
+  const auto BaseName = getItemNameMarkup(Inv->takeItem(BaseIdx, /*Count=*/1));
   std::stringstream Names;
   const char *Sep = "";
   for (const auto &Id : Enhancements) {
     Names << Sep
-          << Inv->takeItem(*Inv->getItemIndexForId(Id), /*Count=*/1).getName();
+          << getItemNameMarkup(
+                 Inv->takeItem(*Inv->getItemIndexForId(Id), /*Count=*/1));
     Sep = ", ";
   }
   Inv->addItem(*ResultOrNone);

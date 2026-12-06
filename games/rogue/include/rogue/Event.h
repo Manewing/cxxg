@@ -30,6 +30,8 @@ template <typename DerivedT> struct BaseMessageEvent : public BaseEvent {
 struct DebugMessageEvent : public BaseMessageEvent<DebugMessageEvent> {};
 struct WarningMessageEvent : public BaseMessageEvent<WarningMessageEvent> {};
 struct ErrorMessageEvent : public BaseMessageEvent<ErrorMessageEvent> {};
+/// A message to the player, tagged as in TextMarkup.h: tag or escape names
+/// from the data, e.g. with getItemNameMarkup() or markup::escape()
 struct PlayerInfoMessageEvent
     : public BaseMessageEvent<PlayerInfoMessageEvent> {};
 

@@ -12,64 +12,17 @@
 namespace rogue::ui {
 
 cxxg::types::TermColor getColorForItemType(ItemType Type) {
-  const auto &Th = Theme::getDefault();
-  if (Type & ItemType::Quest) {
-    return Th.Quest;
-  }
-  if (Type & ItemType::EquipmentMask) {
-    return Th.Equipment;
-  }
-  if (Type & ItemType::Consumable) {
-    return Th.Consumable;
-  }
-  if (Type & ItemType::Crafting) {
-    return Th.Crafting;
+  if (const auto Tag = getItemTag(Type)) {
+    return Theme::getDefault().getColor(*Tag);
   }
   return cxxg::types::Color::NONE;
 }
 
-namespace {
-
-cxxg::types::TermColor
-getColorForItemEffects(const std::vector<EffectInfo> &Effects,
-                       CapabilityFlags Flags) {
-  unsigned Count = 0;
-  for (const auto &EffInfo : Effects) {
-    if (dynamic_cast<const NullEffect *>(EffInfo.Effect.get())) {
-      continue;
-    }
-    if (EffInfo.Attributes.Flags & Flags) {
-      ++Count;
-    }
-  }
-  if (Count <= 1) {
-    return Theme::getDefault().Equipment;
-  }
-  if (Count <= 2) {
-    return cxxg::types::RgbColor{50, 150, 50};
-  }
-  if (Count <= 3) {
-    return cxxg::types::RgbColor{185, 215, 50};
-  }
-  if (Count <= 4) {
-    return cxxg::types::RgbColor{240, 125, 50};
-  }
-  return cxxg::types::RgbColor{240, 60, 180};
-}
-
-} // namespace
-
 cxxg::types::TermColor getColorForItem(const Item &It) {
-  const auto AllEffects = It.getAllEffects();
-  if (It.getType() & ItemType::EquipmentMask && AllEffects.size() > 1) {
-    return getColorForItemEffects(AllEffects, CapabilityFlags::Equipment |
-                                                  CapabilityFlags::Skill);
+  if (const auto Tag = getItemTag(It)) {
+    return Theme::getDefault().getColor(*Tag);
   }
-  if (It.getType().is(ItemType::CraftingBase | ItemType::Consumable) &&
-      AllEffects.size() > 1) {
-    return getColorForItemEffects(AllEffects, CapabilityFlags::UseOn);
-  }
-  return getColorForItemType(It.getType());
+  return cxxg::types::Color::NONE;
 }
 
 namespace {

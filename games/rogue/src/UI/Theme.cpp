@@ -34,6 +34,14 @@ Theme::Color Theme::getColor(markup::Tag T) const {
     return CraftingBase;
   case markup::Tag::Equipment:
     return Equipment;
+  case markup::Tag::Uncommon:
+    return Uncommon;
+  case markup::Tag::Rare:
+    return Rare;
+  case markup::Tag::Epic:
+    return Epic;
+  case markup::Tag::Legendary:
+    return Legendary;
   case markup::Tag::Name:
     return Name;
   case markup::Tag::Buff:

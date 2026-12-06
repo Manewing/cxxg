@@ -1,6 +1,8 @@
 #include "ItemsCommon.h"
 #include <gtest/gtest.h>
 #include <rogue/Item.h>
+#include <rogue/ItemPrototype.h>
+#include <rogue/TextMarkup.h>
 
 namespace {
 
@@ -394,6 +396,85 @@ TEST_F(ItemTest, RemoveFromWithSpecMutuallyExclusive) {
       Item.canRemoveFrom(Entity, Entity, Reg, rogue::CapabilityFlags::UseOn));
   Item.removeFrom(Entity, Entity, Reg, rogue::CapabilityFlags::UseOn);
   EXPECT_FALSE(Reg.any_of<rogue::test::DummyComp<1>>(Entity));
+}
+
+/// Returns \p Count different effects with the flags, as many as an item has
+/// after crafting merged its materials
+std::vector<rogue::EffectInfo> getEffects(unsigned Count,
+                                          rogue::CapabilityFlags Flags) {
+  using rogue::test::DummyItemEffect;
+  const std::shared_ptr<rogue::ItemEffect> Effects[] = {
+      std::make_shared<DummyItemEffect<0>>(1),
+      std::make_shared<DummyItemEffect<1>>(1),
+      std::make_shared<DummyItemEffect<2>>(1),
+      std::make_shared<DummyItemEffect<3>>(1),
+      std::make_shared<DummyItemEffect<4>>(1),
+      std::make_shared<DummyItemEffect<5>>(1),
+  };
+  std::vector<rogue::EffectInfo> Infos;
+  for (unsigned I = 0; I < Count; I++) {
+    Infos.push_back({{Flags}, Effects[I]});
+  }
+  return Infos;
+}
+
+TEST(ItemTagTest, TypesHaveTheTagOfTheirColor) {
+  using IT = rogue::ItemType;
+  using rogue::markup::Tag;
+  const std::pair<rogue::ItemType, std::optional<Tag>> Cases[] = {
+      {IT::Quest | IT::Crafting, Tag::Quest},
+      {IT::Ring, Tag::Equipment},
+      {IT::Weapon | IT::Consumable, Tag::Equipment},
+      {IT::Consumable, Tag::Consumable},
+      {IT::Crafting, Tag::Crafting},
+      {IT::CraftingBase, std::nullopt},
+  };
+  for (const auto &[Type, Expected] : Cases) {
+    EXPECT_EQ(rogue::getItemTag(Type), Expected) << Type;
+  }
+}
+
+TEST(ItemTagTest, EquipmentQualityFollowsTheNumberOfEffects) {
+  using rogue::markup::Tag;
+  const std::pair<unsigned, Tag> Cases[] = {
+      {1, Tag::Equipment}, {2, Tag::Uncommon},  {3, Tag::Rare},
+      {4, Tag::Epic},      {5, Tag::Legendary}, {6, Tag::Legendary},
+  };
+  for (const auto &[Count, Expected] : Cases) {
+    const rogue::ItemPrototype Proto(
+        PId(0), "ring", "", rogue::ItemType::Ring, 1,
+        getEffects(Count, rogue::CapabilityFlags::Equipment));
+    EXPECT_EQ(rogue::getItemTag(rogue::Item(Proto)), Expected) << Count;
+  }
+}
+
+TEST(ItemTagTest, NullEffectsDoNotCount) {
+  auto Effects = getEffects(1, rogue::CapabilityFlags::Equipment);
+  Effects.push_back({{rogue::CapabilityFlags::Equipment},
+                     std::make_shared<rogue::NullEffect>()});
+  const rogue::ItemPrototype Proto(PId(0), "ring", "", rogue::ItemType::Ring, 1,
+                                   Effects);
+  EXPECT_EQ(rogue::getItemTag(rogue::Item(Proto)),
+            rogue::markup::Tag::Equipment);
+}
+
+TEST(ItemTagTest, ConsumableCraftingBasesCountTheirUseEffects) {
+  const auto Type = rogue::ItemType::CraftingBase | rogue::ItemType::Consumable;
+  const rogue::ItemPrototype Proto(
+      PId(0), "potion", "", Type, 1,
+      getEffects(3,
+                 rogue::CapabilityFlags::UseOn | rogue::CapabilityFlags::Self));
+  EXPECT_EQ(rogue::getItemTag(rogue::Item(Proto)), rogue::markup::Tag::Rare);
+}
+
+TEST(ItemTagTest, NameMarkupIsTheEscapedNameInTheTag) {
+  const rogue::ItemPrototype Ring(PId(0), "Odd {heal} Ring", "",
+                                  rogue::ItemType::Ring, 1, {});
+  EXPECT_EQ(rogue::getItemNameMarkup(rogue::Item(Ring)),
+            "{equipment}Odd {{heal} Ring{/}");
+  const rogue::ItemPrototype Base(PId(1), "Base {x}", "",
+                                  rogue::ItemType::CraftingBase, 1, {});
+  EXPECT_EQ(rogue::getItemNameMarkup(rogue::Item(Base)), "Base {{x}");
 }
 
 } // namespace

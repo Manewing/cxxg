@@ -136,9 +136,14 @@ TEST_F(EventHistoryWriterTest, ExpiredBuffsAreEffects) {
             "Buff {effect}Blinded{/} expired on {name}Hero{/}");
 }
 
-TEST_F(EventHistoryWriterTest, MessagesArePlainTextInTheirTag) {
-  Hub.publish(rogue::PlayerInfoMessageEvent() << "Crafted {x}");
-  EXPECT_EQ(getLastMessage(), "Crafted {{x}");
+TEST_F(EventHistoryWriterTest, PlayerMessagesKeepTheirTags) {
+  // Senders tag item names and escape the rest of the data
+  Hub.publish(rogue::PlayerInfoMessageEvent()
+              << "Crafted {consumable}Potion{/} and {{x}");
+  EXPECT_EQ(getLastMessage(), "Crafted {consumable}Potion{/} and {{x}");
+}
+
+TEST_F(EventHistoryWriterTest, OtherMessagesArePlainTextInTheirTag) {
   Hub.publish(rogue::WarningMessageEvent() << "Careful {x}");
   EXPECT_EQ(getLastMessage(), "{warning}Warning: Careful {{x}{/}");
   Hub.publish(rogue::ErrorMessageEvent() << "Broken");

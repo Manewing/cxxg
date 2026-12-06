@@ -43,6 +43,11 @@ enum class Tag {
   Crafting,
   CraftingBase,
   Equipment,
+  /// Item qualities by the number of effects an item has, from two effects up
+  Uncommon,
+  Rare,
+  Epic,
+  Legendary,
   /// Names of entities
   Name,
   /// Buffs that help their target

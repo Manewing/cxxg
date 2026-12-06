@@ -32,6 +32,12 @@ struct Theme {
   Color CraftingBase = Rgb{200, 160, 110};
   Color Equipment = Rgb{130, 160, 210};
 
+  /// Item qualities
+  Color Uncommon = Rgb{50, 150, 50};
+  Color Rare = Rgb{185, 215, 50};
+  Color Epic = Rgb{240, 125, 50};
+  Color Legendary = Rgb{240, 60, 180};
+
   /// History and messages
   Color Name = Rgb{140, 130, 72};
   Color Buff = Rgb{90, 210, 90};

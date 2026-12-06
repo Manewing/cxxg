@@ -216,4 +216,72 @@ const std::shared_ptr<const ItemPrototype> &Item::getSpecialization() const {
   return Specialization;
 }
 
+std::optional<markup::Tag> getItemTag(ItemType Type) {
+  if (Type & ItemType::Quest) {
+    return markup::Tag::Quest;
+  }
+  if (Type & ItemType::EquipmentMask) {
+    return markup::Tag::Equipment;
+  }
+  if (Type & ItemType::Consumable) {
+    return markup::Tag::Consumable;
+  }
+  if (Type & ItemType::Crafting) {
+    return markup::Tag::Crafting;
+  }
+  return std::nullopt;
+}
+
+namespace {
+
+/// Returns the quality of an item with the effects, by how many of them have
+/// one of the flags
+markup::Tag getQualityTag(const std::vector<EffectInfo> &Effects,
+                          CapabilityFlags Flags) {
+  unsigned Count = 0;
+  for (const auto &EffInfo : Effects) {
+    if (dynamic_cast<const NullEffect *>(EffInfo.Effect.get())) {
+      continue;
+    }
+    if (EffInfo.Attributes.Flags & Flags) {
+      ++Count;
+    }
+  }
+  if (Count <= 1) {
+    return markup::Tag::Equipment;
+  }
+  if (Count <= 2) {
+    return markup::Tag::Uncommon;
+  }
+  if (Count <= 3) {
+    return markup::Tag::Rare;
+  }
+  if (Count <= 4) {
+    return markup::Tag::Epic;
+  }
+  return markup::Tag::Legendary;
+}
+
+} // namespace
+
+std::optional<markup::Tag> getItemTag(const Item &It) {
+  const auto AllEffects = It.getAllEffects();
+  if (It.getType() & ItemType::EquipmentMask && AllEffects.size() > 1) {
+    return getQualityTag(AllEffects,
+                         CapabilityFlags::Equipment | CapabilityFlags::Skill);
+  }
+  if (It.getType().is(ItemType::CraftingBase | ItemType::Consumable) &&
+      AllEffects.size() > 1) {
+    return getQualityTag(AllEffects, CapabilityFlags::UseOn);
+  }
+  return getItemTag(It.getType());
+}
+
+std::string getItemNameMarkup(const Item &It) {
+  if (const auto Tag = getItemTag(It)) {
+    return markup::tagged(*Tag, It.getName());
+  }
+  return markup::escape(It.getName());
+}
+
 } // namespace rogue

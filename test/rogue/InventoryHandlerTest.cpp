@@ -10,6 +10,7 @@
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/ItemPrototype.h>
+#include <rogue/TextMarkup.h>
 
 namespace {
 
@@ -36,9 +37,13 @@ public:
 class EventListener {
 public:
   void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Messages.push_back(E.Message.str());
+    Markups.push_back(E.Message.str());
+    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
   }
 
+  /// The messages as they are sent, tagged
+  std::vector<std::string> Markups;
+  /// The messages as the player reads them
   std::vector<std::string> Messages;
 };
 
@@ -186,6 +191,29 @@ TEST_F(InventoryHandlerTest, TryDropItem) {
 
   std::vector<std::string> RefMessages = {"Entity dropped helmet_a"};
   EXPECT_EQ(Listener.Messages, RefMessages);
+}
+
+TEST_F(InventoryHandlerTest, MessagesTagItemNamesInTheirColorAndEntityNames) {
+  Reg.emplace<rogue::PlayerComp>(Entity);
+  Reg.emplace<rogue::PositionComp>(Entity);
+  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
+  rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
+  rogue::EventHub Hub;
+  EventListener Listener;
+  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  InvHandler.setEventHub(&Hub);
+
+  // Names from the data are escaped, a helmet has the color of equipment
+  const rogue::ItemPrototype Proto(rogue::ItemProtoId(9999), "Odd {heal} Helm",
+                                   "", rogue::ItemType::Helmet, 1, {});
+  Inv.addItem(rogue::Item(Proto));
+  ASSERT_TRUE(InvHandler.tryDropItem(0));
+
+  EXPECT_EQ(Listener.Markups,
+            std::vector<std::string>{"{name}Entity{/} dropped "
+                                     "{equipment}Odd {{heal} Helm{/}"});
+  EXPECT_EQ(Listener.Messages,
+            std::vector<std::string>{"Entity dropped Odd {heal} Helm"});
 }
 
 TEST_F(InventoryHandlerTest, TryDismantleItem) {
