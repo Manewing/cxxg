@@ -4,6 +4,7 @@
 #include <rogue/Components/Combat.h>
 #include <rogue/Components/Stats.h>
 #include <rogue/UI/CompHelpers.h>
+#include <rogue/UI/Theme.h>
 
 namespace rogue::ui {
 
@@ -69,8 +70,9 @@ void addAgilityInfo(cxxg::Screen &Scr, cxxg::types::Position Pos,
                     entt::registry &Reg, entt::entity Entity) {
 
   if (const auto *AC = Reg.try_get<AgilityComp>(Entity)) {
-    Scr[Pos.Y][Pos.X] << "Agility : AP: " << std::fixed << std::setprecision(1)
-                      << std::setw(6) << AC->AP
+    Scr[Pos.Y][Pos.X] << "Agility : AP: " << Theme::getDefault().ActionPoints
+                      << std::fixed << std::setprecision(1) << std::setw(6)
+                      << AC->AP << cxxg::types::Color::NONE
                       << " | AG: " << std::setprecision(1) << std::setw(5)
                       << AC->Agility;
   } else {
@@ -84,10 +86,12 @@ void addArmorInfo(cxxg::Screen &Scr, cxxg::types::Position Pos,
     auto *SC = Reg.try_get<StatsComp>(Entity);
     auto PhysArmor = AC->getPhysEffectiveArmor(SC->effective());
     auto MagicArmor = AC->getMagicEffectiveArmor(SC->effective());
-    Scr[Pos.Y][Pos.X] << "Armor   : Ph. " << std::fixed << std::setprecision(1)
+    const auto &Color = Theme::getDefault().Defense;
+    Scr[Pos.Y][Pos.X] << "Armor   : Ph. " << Color << std::fixed
                       << std::setprecision(1) << std::setw(6) << PhysArmor
-                      << " | Ma. " << std::setprecision(1) << std::setw(5)
-                      << MagicArmor;
+                      << cxxg::types::Color::NONE << " | Ma. " << Color
+                      << std::setprecision(1) << std::setw(5) << MagicArmor
+                      << cxxg::types::Color::NONE;
   } else {
     Scr[Pos.Y][Pos.X] << "Armor   : ---";
   }
@@ -98,10 +102,13 @@ void addMeleeInfo(cxxg::Screen &Scr, cxxg::types::Position Pos,
   if (const auto *MAC = Reg.try_get<MeleeAttackComp>(Entity)) {
     auto *SC = Reg.try_get<StatsComp>(Entity);
     auto EffMAC = MAC->getEffective(SC);
-    Scr[Pos.Y][Pos.X] << "Melee   : Ph. " << std::fixed << std::setprecision(1)
-                      << std::setw(6) << EffMAC.PhysDamage << " | Ma. "
-                      << std::setprecision(1) << std::setw(5)
-                      << EffMAC.MagicDamage;
+    const auto &Color = Theme::getDefault().Damage;
+    Scr[Pos.Y][Pos.X] << "Melee   : Ph. " << Color << std::fixed
+                      << std::setprecision(1) << std::setw(6)
+                      << EffMAC.PhysDamage << cxxg::types::Color::NONE
+                      << " | Ma. " << Color << std::setprecision(1)
+                      << std::setw(5) << EffMAC.MagicDamage
+                      << cxxg::types::Color::NONE;
   } else {
     Scr[Pos.Y][Pos.X] << "Melee   : ---";
   }
@@ -112,10 +119,13 @@ void addRangedInfo(cxxg::Screen &Scr, cxxg::types::Position Pos,
   if (const auto *RAC = Reg.try_get<RangedAttackComp>(Entity)) {
     auto *SC = Reg.try_get<StatsComp>(Entity);
     auto EffRAC = RAC->getEffective(SC);
-    Scr[Pos.Y][Pos.X] << "Ranged  : Ph. " << std::fixed << std::setprecision(1)
-                      << std::setw(6) << EffRAC.PhysDamage << " | Ma. "
-                      << std::setprecision(1) << std::setw(5)
-                      << EffRAC.MagicDamage;
+    const auto &Color = Theme::getDefault().Damage;
+    Scr[Pos.Y][Pos.X] << "Ranged  : Ph. " << Color << std::fixed
+                      << std::setprecision(1) << std::setw(6)
+                      << EffRAC.PhysDamage << cxxg::types::Color::NONE
+                      << " | Ma. " << Color << std::setprecision(1)
+                      << std::setw(5) << EffRAC.MagicDamage
+                      << cxxg::types::Color::NONE;
   } else {
     Scr[Pos.Y][Pos.X] << "Ranged  : ---";
   }

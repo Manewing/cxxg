@@ -7,6 +7,7 @@
 #include <rogue/UI/Frame.h>
 #include <rogue/UI/ItemSelect.h>
 #include <rogue/UI/Stats.h>
+#include <rogue/UI/Theme.h>
 #include <rogue/UI/Tooltip.h>
 
 static constexpr cxxg::types::Position DefaultPos = {2, 2};
@@ -48,7 +49,8 @@ StatsController::StatsController(Controller &Ctrl, StatsComp &Stats,
   for (const auto &SI : StatsInfos) {
     ItSel->addSelect<LabeledSelect>(
         SI.Short, SI.DefaultValue, Pos + SI.Offset,
-        static_cast<unsigned>((DefaultSize.X - 6) / 2));
+        static_cast<unsigned>((DefaultSize.X - 6) / 2),
+        Theme::getDefault().Stats);
   }
 
   Comp = std::make_shared<Frame>(ItSel, Pos, DefaultSize, "Stats");

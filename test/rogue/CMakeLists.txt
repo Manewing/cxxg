@@ -29,6 +29,7 @@ set(SOURCES
   Systems/StatsSystemTest.cpp
   TextMarkupTest.cpp
   UI/BuffsWindowTest.cpp
+  UI/StatsWindowTest.cpp
   UI/ColorMarkupTest.cpp
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
