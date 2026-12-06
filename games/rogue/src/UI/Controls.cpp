@@ -1,3 +1,4 @@
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Controls.h>
 #include <sstream>
 
@@ -35,6 +36,11 @@ const char *KeyOption::getCharStr(int Value) {
     return "DEL";
   }
   return ".";
+}
+
+std::string KeyOption::getKeyMarkup() const {
+  return markup::tagged(markup::Tag::Key,
+                        std::string("[") + getCharStr(Char) + "]");
 }
 
 std::string KeyOption::getInteractMsg(const std::vector<KeyOption> &Options) {

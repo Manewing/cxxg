@@ -34,6 +34,7 @@ set(SOURCES
   UI/HistoryWindowTest.cpp
   UI/InventoryTest.cpp
   UI/ItemTextTest.cpp
+  UI/MenuTest.cpp
   UI/TextBoxTest.cpp
   UI/ThemeTest.cpp
   UI/WordWrapTest.cpp

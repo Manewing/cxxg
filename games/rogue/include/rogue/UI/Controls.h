@@ -15,6 +15,9 @@ struct KeyOption {
   static const char *getCharStr(int Char);
   static std::string getInteractMsg(const std::vector<KeyOption> &Options);
   inline std::string getInteractMsg() const { return getInteractMsg({*this}); }
+
+  /// Returns the key in brackets and tagged as a key, e.g. `{key}[e]{/}`
+  std::string getKeyMarkup() const;
 };
 
 struct Controls {

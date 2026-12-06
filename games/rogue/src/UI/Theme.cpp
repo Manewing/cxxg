@@ -42,6 +42,8 @@ Theme::Color Theme::getColor(markup::Tag T) const {
     return Error;
   case markup::Tag::Debug:
     return Debug;
+  case markup::Tag::Key:
+    return Key;
   }
   return cxxg::types::Color::NONE;
 }

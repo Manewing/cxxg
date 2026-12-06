@@ -81,6 +81,7 @@ TEST(TextMarkupTagTest, NamesAreStable) {
       {Tag::Warning, "warning"},
       {Tag::Error, "error"},
       {Tag::Debug, "debug"},
+      {Tag::Key, "key"},
   };
   for (const auto &[T, Name] : Expected) {
     EXPECT_EQ(getTagName(T), Name);

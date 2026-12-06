@@ -2,6 +2,7 @@
 #include <cxxg/Screen.h>
 #include <rogue/Level.h>
 #include <rogue/Serialization.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Frame.h>
@@ -46,6 +47,141 @@ namespace rogue::ui {
 
 namespace {
 
+using markup::Tag;
+using markup::tagged;
+
+/// Returns the key and what it does in parentheses, e.g. "([e] Interact)"
+std::string getKeyRef(const KeyOption &Key) {
+  return "(" + Key.getKeyMarkup() + " " + markup::escape(Key.Help) + ")";
+}
+
+/// Appends one line per control, the key and what it does
+template <std::size_t N>
+void addControlLines(std::stringstream &SS,
+                     const std::array<const KeyOption *, N> &Keys) {
+  for (const auto *Key : Keys) {
+    SS << Key->getKeyMarkup() << " " << markup::escape(Key->Desc) << "\n";
+  }
+}
+
+} // namespace
+
+std::string getControlsText() {
+  std::stringstream SS;
+  SS << tagged(Tag::Header, "Game") << "\n";
+  addControlLines(SS, GameCtrlInfos);
+  SS << tagged(Tag::Key, "[0-9]")
+     << " Cast skill of related item in equipment slot\n";
+  SS << tagged(Tag::Header, "UI") << "\n";
+  addControlLines(SS, UICtrlInfos);
+  auto Text = SS.str();
+  Text.pop_back();
+  return Text;
+}
+
+std::string getHelpText() {
+  std::stringstream SS;
+  SS << tagged(Tag::Header, "Welcome to Rogue") << "\n"
+     << "\n"
+     << "Rogue is a turn based rogue-like dungeon crawler. Your goal is to "
+        "find the Final Key and escape the dungeon.\n"
+     << "\n"
+     << "You will find the key for the first level in your Stash. Keys for the "
+        "subsequent levels can be found in dungeons.\n"
+     << "\n"
+     << "You can move around using the arrow keys and interact with "
+        "entities using "
+     << getKeyRef(Controls::Interact) << ".\n"
+     << "\n"
+     << "At the top of the screen you can see:\n"
+     << " - The current level\n"
+     << " - Your health (" << tagged(Tag::Health, "HP") << ")\n"
+     << " - Your mana (" << tagged(Tag::Mana, "MP") << ")\n"
+     << " - Information on your current target (" << tagged(Tag::Key, "[T]")
+     << ")\n"
+     << " - Possible actions and their keybindings\n"
+     << "\n"
+     << "Progress is heavily based on your equipment. So make sure to upgrade "
+        "your equipment regularly from found items, by crafting or by "
+        "enhancing your items. You can equip items using "
+     << getKeyRef(Controls::Equip) << ".\n\n"
+     << "Equipment is also the only way to get access to new skills. You can "
+        "use skills by pressing the corresponding number key "
+     << tagged(Tag::Key, "[0-9]")
+     << ". You can see the skills of your currently equipped items in the "
+        "equipment window. Items without skill will show '[-]'.";
+  return SS.str();
+}
+
+std::string getHelpCombatText() {
+  std::stringstream SS;
+  SS << "Combat is turn based. You can move around and attack enemies. "
+        "Enemies will also move around and attack you.\n"
+     << "\n"
+     << "You can attack enemies by moving into them. You can also attack "
+        "enemies from a distance by using ranged weapons or spells. For this "
+        "use "
+     << getKeyRef(Controls::TargetUI) << ".\n"
+     << "\n"
+     << "You can use items from the inventory using "
+     << getKeyRef(Controls::Use)
+     << ". Most items will be used on yourself, though some items will allow "
+        "you to target another entity.\n"
+     << "\n"
+     << "You can rest using " << getKeyRef(Controls::Rest)
+     << ". This will restore your " << tagged(Tag::Health, "health") << " and "
+     << tagged(Tag::Mana, "mana") << ".";
+  return SS.str();
+}
+
+std::string getHelpCraftingText() {
+  std::stringstream SS;
+  SS << "All crafting is done at the work bench, choose Craft there.\n"
+     << "\n"
+     << tagged(Tag::Header, "Controls:") << "\n"
+     << Controls::NextTab.getKeyMarkup()
+     << " selects the next tab. The window has three columns, "
+     << Controls::MoveLeft.getKeyMarkup() << " and "
+     << Controls::MoveRight.getKeyMarkup()
+     << " move between them, the focused column is highlighted. "
+     << Controls::MoveUp.getKeyMarkup() << " and "
+     << Controls::MoveDown.getKeyMarkup()
+     << " select in the focused column or scroll the result. "
+     << Controls::Info.getKeyMarkup()
+     << " shows the selected item of the focused column.\n"
+     << "\n"
+     << tagged(Tag::Header, "Forge and Refine:") << "\n"
+     << "Craft items from recipes you know, Forge makes equipment and "
+        "potions, Refine makes crafting materials. For the selected recipe "
+        "the window shows the ingredients you have and need, and the "
+        "resulting items. Craft once with "
+     << Controls::Craft.getKeyMarkup()
+     << ", or as often as your items allow with "
+     << Controls::CraftAll.getKeyMarkup()
+     << ". Recipes you do not know yet are shown as ???, books of crafting "
+        "teach new recipes.\n"
+     << "\n"
+     << tagged(Tag::Header, "Imbue:") << "\n"
+     << "Equipment and crafting bases can be enhanced with crafting "
+        "materials, which add their properties to the item. Select the item, "
+        "switch to the materials with "
+     << Controls::SwitchColumn.getKeyMarkup() << " or "
+     << Controls::AddMaterial.getKeyMarkup() << " and add them with "
+     << Controls::AddMaterial.getKeyMarkup() << ", "
+     << Controls::RemoveMaterial.getKeyMarkup()
+     << " removes the last one. The order matters, the result shows a "
+        "preview of the imbued item. Imbue it with "
+     << Controls::Imbue.getKeyMarkup() << ".\n"
+     << "\n"
+     << tagged(Tag::Header, "Salvage:") << "\n"
+     << "Dismantle items into crafting materials, one with "
+     << Controls::Salvage.getKeyMarkup() << " or the whole stack with "
+     << Controls::SalvageAll.getKeyMarkup() << ".";
+  return SS.str();
+}
+
+namespace {
+
 std::shared_ptr<Widget> makeHelpWindow(const std::string &Title,
                                        const std::string &Text,
                                        const cxxg::types::Position &Pos,
@@ -56,90 +192,17 @@ std::shared_ptr<Widget> makeHelpWindow(const std::string &Title,
 }
 
 std::shared_ptr<Widget> makeHelpWindow() {
-  std::stringstream SS;
-  SS << "Welcome to Rogue\n"
-     << "\n"
-     << "Rogue is a turn based rogue-like dungeon crawler. Your goal is to "
-        "find the Final Key and escape the dungeon.\n"
-     << "\n"
-     << "You will find the key for the first level in your Stash. Keys for the "
-        "subsequent levels can be found in dungeons.\n"
-     << "\n"
-     << "You can move around using the arrow keys and interact with "
-        "entities using ("
-     << Controls::Interact.getInteractMsg() << ").\n"
-     << "\n"
-     << "At the top of the screen you can see:\n"
-     << " - The current level\n"
-     << " - Your health (HP)\n"
-     << " - Your mana (MP)\n"
-     << " - Information on your current target ([T])\n"
-     << " - Possible actions and their keybindings\n"
-     << "\n"
-     << "Progress is heavily based on your equipment. So make sure to upgrade "
-        "your equipment regularly from found items, by crafting or by "
-        "enhancing your items. You can equip items using ("
-     << Controls::Equip.getInteractMsg() << ").\n\n"
-     << "Equipment is also the only way to get access to new skills. You can "
-        "use skills by pressing the corresponding number key (0-9). You can "
-        "see the skills of your currently equipped items in the equipment "
-        "window. Items without skill will show '[-]'.\n";
-
-  return makeHelpWindow("Help", SS.str(), DefaultPos, DefaultSize);
+  return makeHelpWindow("Help", getHelpText(), DefaultPos, DefaultSize);
 }
 
 std::shared_ptr<Widget> makeHelpCombatWindow() {
-  std::stringstream SS;
-  SS << "Combat is turn based. You can move around and attack enemies. "
-        "Enemies will also move around and attack you.\n"
-     << "\n"
-     << "You can attack enemies by moving into them. You can also attack "
-        "enemies from a distance by using ranged weapons or spells. For this "
-        "use ("
-     << Controls::TargetUI.getInteractMsg() << ")\n"
-     << "\n"
-     << "You can use items from the inventory using ("
-     << Controls::Use.getInteractMsg()
-     << "). Most items will be used on yourself, though some items will allow "
-        "you to target another entity.\n"
-     << "\n"
-     << "You can rest using (" << Controls::Rest.getInteractMsg()
-     << "). This will restore your health "
-        "and mana.\n"
-     << "\n";
-  return makeHelpWindow("Help Combat", SS.str(), DefaultPos, DefaultSize);
+  return makeHelpWindow("Help Combat", getHelpCombatText(), DefaultPos,
+                        DefaultSize);
 }
 
 std::shared_ptr<Widget> makeHelpCraftingWindow() {
-  std::stringstream SS;
-  SS << "All crafting is done at the work bench, choose Craft there.\n"
-     << "\n"
-     << "Controls:\n"
-     << "[Tab] selects the next tab. The window has three columns, [<] and "
-        "[>] move between them, the focused column is highlighted. [^] and "
-        "[v] select in the focused column or scroll the result. [q] shows the "
-        "selected item of the focused column.\n"
-     << "\n"
-     << "Forge and Refine:\n"
-     << "Craft items from recipes you know, Forge makes equipment and "
-        "potions, Refine makes crafting materials. For the selected recipe "
-        "the window shows the ingredients you have and need, and the "
-        "resulting items. Craft once with [x], or as often as your items "
-        "allow with [A]. Recipes you do not know yet are shown as ???, books "
-        "of crafting teach new recipes.\n"
-     << "\n"
-     << "Imbue:\n"
-     << "Equipment and crafting bases can be enhanced with crafting "
-        "materials, which add their properties to the item. Select the item, "
-        "switch to the materials with [>] or [e] and add them with [e], [d] "
-        "removes the last one. The order matters, the result shows a preview "
-        "of the imbued item. Imbue it with [x].\n"
-     << "\n"
-     << "Salvage:\n"
-     << "Dismantle items into crafting materials, one with [x] or the whole "
-        "stack with [A].";
-
-  return makeHelpWindow("Help Crafting", SS.str(), DefaultPos, DefaultSize);
+  return makeHelpWindow("Help Crafting", getHelpCraftingText(), DefaultPos,
+                        DefaultSize);
 }
 
 std::shared_ptr<Widget> makeSlotsWindow(
@@ -280,18 +343,7 @@ MenuController::MenuController(Controller &C, Level &L, LoadGameCbTy Ld,
     MenuItSel->addSelect<Select>(SI.Text, SI.Offset, 14);
   }
 
-  CtrlTB = std::make_shared<TextBox>(Pos, DefaultSize, "Controls");
-  std::stringstream SS;
-  SS << "--- Game ---\n";
-  for (const auto *C : GameCtrlInfos) {
-    SS << C->getInteractMsg() << "\n" << C->Desc << "\n\n";
-  }
-  SS << "[0-9] Skill\nCast skill of related item in equipment slot.\n\n";
-  SS << "--- UI ---\n";
-  for (const auto *C : UICtrlInfos) {
-    SS << C->getInteractMsg() << "\n" << C->Desc << "\n\n";
-  }
-  CtrlTB->setText(SS.str());
+  CtrlTB = std::make_shared<TextBox>(Pos, DefaultSize, getControlsText());
 
   Comp = std::make_shared<Frame>(MenuItSel, Pos, DefaultSize, "Menu");
 

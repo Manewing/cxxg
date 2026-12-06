@@ -38,6 +38,9 @@ struct Theme {
   Color Error = Rgb{255, 25, 25};
   Color Debug = Rgb{25, 255, 25};
 
+  /// Keys of the controls
+  Color Key = Rgb{120, 200, 220};
+
   /// Returns the color of the tag
   Color getColor(markup::Tag T) const;
 

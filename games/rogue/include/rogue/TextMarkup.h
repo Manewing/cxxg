@@ -48,6 +48,8 @@ enum class Tag {
   Warning,
   Error,
   Debug,
+  /// Keys of the controls, e.g. "[e]"
+  Key,
 };
 
 /// Returns the name of the tag in texts, e.g. "heal"

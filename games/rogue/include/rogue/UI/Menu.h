@@ -17,6 +17,18 @@ class TextBox;
 
 namespace rogue::ui {
 
+/// Returns the list of controls, one line per key, tagged as in TextMarkup.h
+std::string getControlsText();
+
+/// Returns the general help text, tagged as in TextMarkup.h
+std::string getHelpText();
+
+/// Returns the help text on combat, tagged as in TextMarkup.h
+std::string getHelpCombatText();
+
+/// Returns the help text on crafting, tagged as in TextMarkup.h
+std::string getHelpCraftingText();
+
 class MenuController : public BaseRectDecorator {
 public:
   using LoadGameCbTy = Controller::LoadGameCbTy;
