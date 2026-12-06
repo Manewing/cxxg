@@ -19,6 +19,9 @@ public:
                   entt::registry &Reg);
   bool handleInput(int Char) final;
   std::string getInteractMsg() const final;
+
+  /// Shows the current stats, items and buffs change them
+  void update() final;
   void draw(cxxg::Screen &Scr) const final;
 
 protected:

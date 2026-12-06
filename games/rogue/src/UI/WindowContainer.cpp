@@ -78,6 +78,12 @@ std::string WindowContainer::getInteractMsg() const {
   return "";
 }
 
+void WindowContainer::update() {
+  for (const auto &Window : Windows) {
+    Window->update();
+  }
+}
+
 void WindowContainer::draw(cxxg::Screen &Scr) const {
   for (const auto &Window : Windows) {
     if (Window.get() != &getActiveWindow()) {

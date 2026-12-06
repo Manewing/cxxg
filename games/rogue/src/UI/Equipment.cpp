@@ -126,9 +126,9 @@ std::string EquipmentController::getInteractMsg() const {
   return KeyOption::getInteractMsg(Options);
 }
 
-void EquipmentController::draw(cxxg::Screen &Scr) const {
+void EquipmentController::update() {
+  BaseRectDecorator::update();
   updateSelectValues();
-  BaseRectDecorator::draw(Scr);
 }
 
 namespace {
@@ -162,7 +162,7 @@ void EquipmentController::addSelect(const EquipmentSlot &ES,
       static_cast<unsigned>(getSize().X - 4), NoColor, NoColor);
 }
 
-void EquipmentController::updateSelectValues() const {
+void EquipmentController::updateSelectValues() {
   std::size_t Count = 0;
   for (const auto *ES : Equip.all()) {
     auto &Sel = ItSel->getSelect(Count++);

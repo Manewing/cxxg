@@ -23,6 +23,7 @@ set(SOURCES
   Systems/LOSSystemTest.cpp
   Systems/RegenSystemTest.cpp
   Systems/StatsSystemTest.cpp
+  UI/ControllerTest.cpp
   UI/CraftingTest.cpp
   UI/WordWrapTest.cpp
 )

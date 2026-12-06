@@ -32,8 +32,13 @@ cxxg::types::Size getWindowContainerSize(const cxxg::types::Size &Size) {
 Controller::Controller(cxxg::Screen &Scr)
     : Scr(Scr), WdwContainer({1, 2}, getWindowContainerSize(Scr.getSize())) {}
 
+void Controller::update() { WdwContainer.update(); }
+
 void Controller::draw(int LevelIdx, const PlayerInfo &PI,
                       const std::optional<TargetInfo> &TI) {
+  // The windows' interaction messages and drawing need up to date windows
+  update();
+
   // Define colors
   const auto NoColor = cxxg::types::Color::NONE;
   const auto NoInterColor = cxxg::types::Color::GREY;

@@ -82,14 +82,15 @@ std::string getStatsStr(StatPoint Base, StatPoint Bonus) {
 
 } // namespace
 
-void StatsController::draw(cxxg::Screen &Scr) const {
-
-  // Update stat values
+void StatsController::update() {
+  BaseRectDecorator::update();
   ItSel->getSelect(0).setValue(getStatsStr(Stats.Base.Str, Stats.Bonus.Str));
   ItSel->getSelect(1).setValue(getStatsStr(Stats.Base.Dex, Stats.Bonus.Dex));
   ItSel->getSelect(2).setValue(getStatsStr(Stats.Base.Int, Stats.Bonus.Int));
   ItSel->getSelect(3).setValue(getStatsStr(Stats.Base.Vit, Stats.Bonus.Vit));
+}
 
+void StatsController::draw(cxxg::Screen &Scr) const {
   BaseRectDecorator::draw(Scr);
 
   auto DP = Pos + cxxg::types::Position{2, static_cast<int>(getSize().Y) - 7};

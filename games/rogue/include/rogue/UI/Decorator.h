@@ -19,6 +19,7 @@ public:
   bool handleInput(int Char) override;
   bool capturesKey(int Char) const override;
   std::string getInteractMsg() const override;
+  void update() override;
   void draw(cxxg::Screen &Scr) const override;
 
 protected:

@@ -29,11 +29,13 @@ public:
                       Level &Lvl, cxxg::types::Position Pos);
   bool handleInput(int Char) final;
   std::string getInteractMsg() const final;
-  void draw(cxxg::Screen &Scr) const final;
+
+  /// Shows the items equipped now, they can change in other windows
+  void update() final;
 
 protected:
   void addSelect(const EquipmentSlot &ES, cxxg::types::Position Pos);
-  void updateSelectValues() const;
+  void updateSelectValues();
 
 protected:
   Controller &Ctrl;

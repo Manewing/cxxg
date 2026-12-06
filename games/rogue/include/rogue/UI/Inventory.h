@@ -31,13 +31,15 @@ public:
   InventoryControllerBase(Controller &Ctrl, Inventory &Inv, entt::entity Entity,
                           Level &Lvl, const std::string &Header);
   bool handleInput(int Char) override;
-  void draw(cxxg::Screen &Scr) const final;
+
+  /// Rebuilds the list from the inventory, which can change in other windows
+  void update() final;
 
   Inventory &getInventory();
   const Inventory &getInventory() const;
 
 protected:
-  void updateElements() const;
+  void updateElements();
 
 protected:
   Controller &Ctrl;

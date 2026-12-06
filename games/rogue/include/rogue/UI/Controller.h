@@ -56,6 +56,11 @@ public:
 
 public:
   Controller(cxxg::Screen &Scr);
+
+  /// Updates all windows to the current state of the game, draw() does this
+  /// before drawing
+  void update();
+
   void draw(int LevelIdx, const PlayerInfo &PI,
             const std::optional<TargetInfo> &TI);
   bool isUIActive() const;

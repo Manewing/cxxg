@@ -22,6 +22,12 @@ bool Decorator::capturesKey(int Char) const { return Comp->capturesKey(Char); }
 
 std::string Decorator::getInteractMsg() const { return Comp->getInteractMsg(); }
 
+void Decorator::update() {
+  if (Comp) {
+    Comp->update();
+  }
+}
+
 void Decorator::draw(cxxg::Screen &Scr) const { Comp->draw(Scr); }
 
 BaseRectDecorator::BaseRectDecorator(cxxg::types::Position Pos,

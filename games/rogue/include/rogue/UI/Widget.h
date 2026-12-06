@@ -28,6 +28,14 @@ public:
   }
 
   virtual std::string getInteractMsg() const = 0;
+
+  /// Brings the widget in step with the game before it is drawn, e.g. rebuilds
+  /// a list from an inventory that changed in another window. The controller
+  /// updates all windows before drawing them, so draw() and the key handling
+  /// work on the state the player sees.
+  virtual void update() {}
+
+  /// Draws the widget as prepared by update(), without changing it
   virtual void draw(cxxg::Screen &Scr) const = 0;
 
 protected:

@@ -123,8 +123,13 @@ public:
     }
   }
 
-  /// Draws the widget on a cleared screen and returns the screen as text
-  std::string render(const rogue::ui::Widget &Wdw) {
+  /// Draws the widget on a cleared screen and returns the screen as text. Like
+  /// the game, the windows are updated before drawing unless \p Update is
+  /// false.
+  std::string render(const rogue::ui::Widget &Wdw, bool Update = true) {
+    if (Update) {
+      Ctrl.update();
+    }
     Scr.clear();
     Wdw.draw(Scr);
     std::string Text;
@@ -653,6 +658,51 @@ TEST_F(CraftingUITest, SalvageItems) {
   EXPECT_TRUE(
       contains(Listener.Messages.at(1), "You salvaged 3x Iron Band into"))
       << Listener.Messages.at(1);
+}
+
+TEST_F(CraftingUITest, UpdateShowsInventoryChangesFromOtherWindows) {
+  addItem("Leather Pants");
+  openWorkBench();
+  pressTab(3);
+  EXPECT_TRUE(contains(render(), "Leather Pants"));
+
+  // Other windows change the inventory while the bench is open
+  addItem("Iron Band", 3);
+  getInv().takeItem(
+      getInv().getItemIndexForId(ItemDb.getItemId("Leather Pants")).value());
+
+  auto Text = render(getWindow(), /*Update=*/false);
+  EXPECT_TRUE(contains(Text, "Leather Pants"))
+      << "Expect drawing not to change the window, only the update\n"
+      << Text;
+
+  Text = render();
+  EXPECT_FALSE(contains(Text, "Leather Pants")) << Text;
+  EXPECT_TRUE(contains(Text, "Iron Band")) << Text;
+
+  // The keys act on what the player sees
+  press({Controls::SalvageAll.Char});
+  EXPECT_EQ(count("Iron Band"), 0);
+}
+
+TEST_F(CraftingUITest, ResultScrollStopsAtTheEnd) {
+  addItem("Small Sword");
+  addItem("Vampiric Shard", 12);
+  openWorkBench();
+  pressTab(2);
+  press({Controls::MoveRight.Char});
+  for (int Idx = 0; Idx < 12; Idx++) {
+    press({Controls::AddMaterial.Char});
+  }
+  press({Controls::MoveRight.Char});
+
+  // Without drawing in between, one key press up leaves the end again
+  for (int Idx = 0; Idx < 50; Idx++) {
+    press({Controls::MoveDown.Char});
+  }
+  press({Controls::MoveUp.Char});
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(true, true));
 }
 
 TEST_F(CraftingUITest, CloseWindow) {

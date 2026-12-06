@@ -116,7 +116,7 @@ CraftingController::CraftingController(Controller &Ctrl, entt::entity Entity,
   MiddleList = std::make_shared<ListSelect>(
       Pos, cxxg::types::Size{MidWidth + 2, NumRows + 1});
   Comp = List;
-  updateElements();
+  update();
 }
 
 bool CraftingController::handleInput(int Char) {
@@ -190,16 +190,20 @@ bool CraftingController::capturesKey(int Char) const {
   return Char == Controls::NextTab.Char;
 }
 
-void CraftingController::draw(cxxg::Screen &Scr) const {
+void CraftingController::update() {
   updateElements();
+  ResultScroll = std::min(ResultScroll, getMaxResultScroll());
 
-  // Clear the window, the lists draw their own background
-  Rect.draw(Scr);
   List->setPos(Pos + cxxg::types::Position{0, HeaderRow});
   List->setSelectionColor(getFocusColor(FocusColumn == 0));
-  List->draw(Scr);
   MiddleList->setPos(Pos + cxxg::types::Position{Sep1X, HeaderRow});
   MiddleList->setSelectionColor(getFocusColor(FocusColumn == 1));
+}
+
+void CraftingController::draw(cxxg::Screen &Scr) const {
+  // Clear the window, the lists draw their own background
+  Rect.draw(Scr);
+  List->draw(Scr);
   MiddleList->draw(Scr);
 
   drawFrame(Scr);
@@ -244,11 +248,11 @@ void CraftingController::handleSelect(int Char) {
     MiddleList->handleInput(Char);
     break;
   default:
-    // The result can not be selected, scroll it instead. Scrolling past the
-    // end is limited when drawing.
+    // The result can not be selected, scroll it instead
     if (Char == Controls::MoveUp.Char && ResultScroll > 0) {
       ResultScroll--;
-    } else if (Char == Controls::MoveDown.Char) {
+    } else if (Char == Controls::MoveDown.Char &&
+               ResultScroll < getMaxResultScroll()) {
       ResultScroll++;
     }
     break;
@@ -496,7 +500,7 @@ std::optional<Item> CraftingController::getResultItem() const {
   return Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
 }
 
-void CraftingController::updateElements() const {
+void CraftingController::updateElements() {
   InventoryHandler InvHandler(Entity, Reg, Crafter);
   if (isRecipeTab()) {
     updateRecipeElements(InvHandler);
@@ -505,8 +509,7 @@ void CraftingController::updateElements() const {
   }
 }
 
-void CraftingController::updateRecipeElements(
-    InventoryHandler &InvHandler) const {
+void CraftingController::updateRecipeElements(InventoryHandler &InvHandler) {
   const auto *PC = Reg.try_get<PlayerComp>(Entity);
   if (!PC) {
     Ctrl.publish(ErrorMessageEvent()
@@ -585,8 +588,7 @@ void CraftingController::updateRecipeElements(
   MiddleList->selectElement(PrevMiddleIdx);
 }
 
-void CraftingController::updateItemElements(
-    InventoryHandler &InvHandler) const {
+void CraftingController::updateItemElements(InventoryHandler &InvHandler) {
   ItemIndices.clear();
   MiddleIds.clear();
   const auto *IC = Reg.try_get<InventoryComp>(Entity);
@@ -734,6 +736,12 @@ CraftingController::getResultLines(InventoryHandler &InvHandler) const {
   Lines.push_back({"Becomes:", HeaderColor, 1});
   addItemLines(Lines, *Preview);
   return Lines;
+}
+
+std::size_t CraftingController::getMaxResultScroll() const {
+  InventoryHandler InvHandler(Entity, Reg, Crafter);
+  const auto NumLines = getResultLines(InvHandler).size();
+  return NumLines > NumRows ? NumLines - NumRows : 0;
 }
 
 void CraftingController::drawFrame(cxxg::Screen &Scr) const {
@@ -885,14 +893,15 @@ void CraftingController::drawResult(cxxg::Screen &Scr,
                                     InventoryHandler &InvHandler) const {
   const auto Lines = getResultLines(InvHandler);
 
-  // Limit the scrolling to the last page
+  // update() limits the scrolling to the last page, limit it here as well so
+  // a window drawn without an update stays inside its result
   const auto MaxScroll =
       Lines.size() > NumRows ? Lines.size() - NumRows : std::size_t(0);
-  ResultScroll = std::min(ResultScroll, MaxScroll);
+  const auto Scroll = std::min(ResultScroll, MaxScroll);
 
   const int X = Pos.X + ResX;
   for (std::size_t Row = 0; Row < NumRows; Row++) {
-    const auto LineIdx = ResultScroll + Row;
+    const auto LineIdx = Scroll + Row;
     if (LineIdx >= Lines.size()) {
       break;
     }
@@ -905,10 +914,10 @@ void CraftingController::drawResult(cxxg::Screen &Scr,
   // Markers if there is more to scroll
   const int MarkerX = X + static_cast<int>(ResWidth) - 1;
   const auto MarkerColor = getFocusColor(FocusColumn + 1 == NumColumns);
-  if (ResultScroll > 0) {
+  if (Scroll > 0) {
     Scr[Pos.Y + FirstRow][MarkerX] << MarkerColor << "^" << NoColor;
   }
-  if (ResultScroll < MaxScroll) {
+  if (Scroll < MaxScroll) {
     Scr[Pos.Y + LastRow][MarkerX] << MarkerColor << "v" << NoColor;
   }
 }

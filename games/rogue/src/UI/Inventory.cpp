@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cxxg/Utils.h>
 #include <iomanip>
 #include <rogue/Components/Items.h>
@@ -59,16 +60,16 @@ bool InventoryControllerBase::handleInput(int Char) {
   return true;
 }
 
-void InventoryControllerBase::draw(cxxg::Screen &Scr) const {
+void InventoryControllerBase::update() {
+  BaseRectDecorator::update();
   updateElements();
-  BaseRectDecorator::draw(Scr);
 }
 
 Inventory &InventoryControllerBase::getInventory() { return Inv; }
 
 const Inventory &InventoryControllerBase::getInventory() const { return Inv; }
 
-void InventoryControllerBase::updateElements() const {
+void InventoryControllerBase::updateElements() {
   std::vector<ListSelect::Element> Elements;
   Elements.reserve(Inv.getItems().size());
   for (const auto &Item : Inv.getItems()) {
@@ -174,11 +175,9 @@ std::string InventoryController::getInteractMsg() const {
     return "";
   }
 
-  auto SelectIdx = List->getSelectedElement();
-  if (SelectIdx >= Inv.getItems().size()) {
-    SelectIdx = Inv.getItems().size() - 1;
-    List->selectElement(SelectIdx);
-  }
+  // update() keeps the selection inside the inventory
+  const auto SelectIdx =
+      std::min(List->getSelectedElement(), Inv.getItems().size() - 1);
   const auto &SelectedItem = Inv.getItem(SelectIdx);
   std::vector<KeyOption> Options = {Controls::Info, Controls::Drop};
   // FIXME this should all be based on capability flags, not item type

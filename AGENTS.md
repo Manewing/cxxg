@@ -29,10 +29,11 @@ windows in `.../UI/`.
   `CraftingHandler`; the `Level *` has its own entry. Code asks for only what
   it uses, e.g. `getService<const ItemDatabase>(Reg)`, and tests register only
   that with `setService`. The databases are const once loaded.
-- UI windows derive from `ui::Widget`. `draw()` is `const`, yet windows rebuild
-  their lists from the registry while drawing, because the inventory can
-  change in another window. Keep the state that maps list lines to recipes or
-  items in step with what is drawn.
+- UI windows derive from `ui::Widget`. A window that shows game state, e.g.
+  an inventory that can change in another window, rebuilds it in `update()`.
+  The controller updates all windows before drawing them, and `draw()` only
+  draws, so key handling acts on what the player sees. Tests that draw a
+  window call `Controller::update()` first.
 - The window container uses some keys itself (Tab: next window, `m`: move). A
   window that needs one of them claims it with `Widget::capturesKey()`.
 

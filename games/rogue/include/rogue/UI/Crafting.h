@@ -74,6 +74,9 @@ public:
                      const CraftingHandler &Crafter);
   bool handleInput(int Char) override;
   bool capturesKey(int Char) const override;
+
+  /// Rebuilds the lists from the inventory and the known recipes
+  void update() final;
   void draw(cxxg::Screen &Scr) const final;
 
   std::string getInteractMsg() const final;
@@ -101,9 +104,9 @@ private:
   std::optional<Item> getMiddleItem() const;
   std::optional<Item> getResultItem() const;
 
-  void updateElements() const;
-  void updateRecipeElements(InventoryHandler &InvHandler) const;
-  void updateItemElements(InventoryHandler &InvHandler) const;
+  void updateElements();
+  void updateRecipeElements(InventoryHandler &InvHandler);
+  void updateItemElements(InventoryHandler &InvHandler);
 
   /// A line of the result column
   struct ResultLine {
@@ -112,6 +115,9 @@ private:
     unsigned Indent = 1;
   };
   std::vector<ResultLine> getResultLines(InventoryHandler &InvHandler) const;
+
+  /// Returns the first line of the result column that shows its last page
+  std::size_t getMaxResultScroll() const;
   void addItemLines(std::vector<ResultLine> &Lines, const Item &It,
                     bool WithName = true) const;
 
@@ -138,21 +144,22 @@ private:
   /// Column with the focus, 0 is the left one
   std::size_t FocusColumn = 0;
 
-  /// First line of the result column that is shown
-  mutable std::size_t ResultScroll = 0;
+  /// First line of the result column that is shown, at most
+  /// getMaxResultScroll()
+  std::size_t ResultScroll = 0;
 
   /// Imbue: materials added to the selected item, in order
   std::vector<ItemProtoId> AddedMaterials;
 
   /// Recipe ids in the order shown in the list, known recipes first
-  mutable std::vector<CraftingRecipeId> RecipeIds;
-  mutable std::size_t NumKnownRecipes = 0;
+  std::vector<CraftingRecipeId> RecipeIds;
+  std::size_t NumKnownRecipes = 0;
 
   /// Inventory indices of the items in the list, imbue and salvage
-  mutable std::vector<std::size_t> ItemIndices;
+  std::vector<std::size_t> ItemIndices;
 
   /// Item ids of the entries in the middle list
-  mutable std::vector<ItemProtoId> MiddleIds;
+  std::vector<ItemProtoId> MiddleIds;
 };
 
 } // namespace rogue::ui

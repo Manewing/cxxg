@@ -30,6 +30,7 @@ public:
 
   bool handleInput(int Char) override;
   std::string getInteractMsg() const override;
+  void update() override;
   void draw(cxxg::Screen &Scr) const override;
 
   bool hasActiveWindow() const;
