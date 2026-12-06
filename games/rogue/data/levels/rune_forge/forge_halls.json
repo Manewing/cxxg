@@ -1,0 +1,16 @@
+{
+  "entities": {
+    "<": "level_entry",
+    "C": "common_chest",
+    "H": "level_exit",
+    "S": "dormant_sentinel",
+    "W": "work_bench",
+    "Y": "sentry_turret",
+    "d": "repair_drone",
+    "w": "spark_wisp"
+  },
+  "map": {
+    "config": "forge_halls.cfg",
+    "type": "generated"
+  }
+}

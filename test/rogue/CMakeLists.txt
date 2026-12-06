@@ -24,6 +24,7 @@ set(SOURCES
   NewPlayerTest.cpp
   RandomTest.cpp
   RendererTest.cpp
+  RuneForgeFloorTest.cpp
   Systems/CombatSystemTest.cpp
   Systems/DeathSystemTest.cpp
   Systems/LOSSystemTest.cpp
