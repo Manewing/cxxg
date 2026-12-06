@@ -23,12 +23,12 @@ windows in `.../UI/`.
 
 ## Rogue architecture notes
 
-- Each level has its own `entt::registry`. Its context (`Reg.ctx()`) holds a
-  `GameContext` with the event hub, the item, entity, level and crafting
-  databases and the `CraftingHandler`, plus the `Level *`. Item effects reach
-  services through it, e.g. salvaging creates items via
-  `Reg.ctx().get<GameContext>().ItemDb`. A test that runs such code has to
-  emplace a whole `GameContext`, even with empty databases it does not use.
+- Each level has its own `entt::registry`. Services live in its context, one
+  entry each (`Context.h`): `GameContext::install` registers the event hub and,
+  read-only, the item, entity, level and crafting databases and the
+  `CraftingHandler`; the `Level *` has its own entry. Code asks for only what
+  it uses, e.g. `getService<const ItemDatabase>(Reg)`, and tests register only
+  that with `setService`. The databases are const once loaded.
 - UI windows derive from `ui::Widget`. `draw()` is `const`, yet windows rebuild
   their lists from the registry while drawing, because the inventory can
   change in another window. Keep the state that maps list lines to recipes or

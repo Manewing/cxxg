@@ -139,7 +139,7 @@ bool CommandLineController::handleCommandLine(const std::string &Cmd) {
     publish(DebugMessageEvent() << "Giving item: " + ItemName);
     auto Player = Lvl.getPlayer();
     auto &Inv = Lvl.Reg.get<InventoryComp>(Player);
-    const auto &ItemDb = Lvl.Reg.ctx().get<GameContext>().ItemDb;
+    const auto &ItemDb = getService<const ItemDatabase>(Lvl.Reg);
     try {
       auto ItId = ItemDb.getItemId(ItemName);
       Inv.Inv.addItem(ItemDb.createItem(ItId));

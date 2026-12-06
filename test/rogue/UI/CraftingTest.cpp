@@ -21,7 +21,6 @@
 #include <rogue/Event.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemDatabase.h>
-#include <rogue/LevelDatabase.h>
 #include <rogue/UI/Controller.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Crafting.h>
@@ -64,7 +63,8 @@ public:
     for (const auto &[RecipeId, Recipe] : CraftingDb.getRecipes()) {
       Crafter.addRecipe(RecipeId, Recipe);
     }
-    Reg.ctx().emplace<rogue::GameContext>(Ctx);
+    // Salvaging creates the materials through the item database
+    rogue::setService<const rogue::ItemDatabase>(Reg, ItemDb);
 
     Hub.subscribe(Listener, &MessageListener::onPlayerInfoMessageEvent);
     Ctrl.setEventHub(&Hub);
@@ -221,11 +221,8 @@ public:
 
   rogue::EventHub Hub;
   rogue::ItemDatabase ItemDb;
-  rogue::EntityDatabase EntityDb;
-  rogue::LevelDatabase LevelDb;
   rogue::CraftingDatabase CraftingDb;
   rogue::CraftingHandler Crafter;
-  rogue::GameContext Ctx{Hub, ItemDb, EntityDb, LevelDb, CraftingDb, Crafter};
 
   entt::registry Reg;
   entt::entity Player = entt::null;
@@ -237,7 +234,8 @@ public:
 };
 
 TEST_F(CraftingUITest, WorkBenchOpensCraftingWindow) {
-  EntityDb = rogue::EntityDatabase::load(ItemDb, DataDir / "entity_db.json");
+  const auto EntityDb =
+      rogue::EntityDatabase::load(ItemDb, DataDir / "entity_db.json");
   rogue::EntityFactory Factory(Reg, EntityDb);
   const auto Bench =
       Factory.createEntity(EntityDb.getEntityTemplateId("work_bench"));

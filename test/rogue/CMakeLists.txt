@@ -1,6 +1,7 @@
 set(SOURCES
   Components/BuffsTest.cpp
   Components/HelpersTest.cpp
+  ContextTest.cpp
   CraftingSystemTest.cpp
   EntityDatabaseHelpersTest.cpp
   EntityDatabaseTest.cpp

@@ -143,7 +143,7 @@ bool DismantleEffect::canApplyTo(const entt::entity &,
 
 void DismantleEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
                               entt::registry &Reg) const {
-  auto &ItemDb = Reg.ctx().get<GameContext>().ItemDb;
+  const auto &ItemDb = getService<const ItemDatabase>(Reg);
   auto &Inv = Reg.get<InventoryComp>(DstEt);
   for (const auto &Result : Results) {
     Inv.Inv.addItem(ItemDb.createItem(Result.ItemId, Result.Amount));

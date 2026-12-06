@@ -184,7 +184,7 @@ void SweepingStrikeEffect::applyTo(const entt::entity &SrcEt,
   }
 
   // Make sure effect will be rendered
-  Reg.ctx().get<GameContext>().EvHub.publish(EffectDelayEvent{});
+  getService<EventHub>(Reg).publish(EffectDelayEvent{});
 }
 
 std::shared_ptr<ItemEffect> SmiteEffect::clone() const {
@@ -212,7 +212,7 @@ bool SmiteEffect::canApplyTo(const entt::entity &SrcEt,
 void SmiteEffect::applyTo(const entt::entity &SrcEt, const entt::entity &DstEt,
                           entt::registry &Reg) const {
   EventHubConnector EHC;
-  EHC.setEventHub(&Reg.ctx().get<GameContext>().EvHub);
+  EHC.setEventHub(&getService<EventHub>(Reg));
   CombatSystem::handleMeleeAttack(Reg, SrcEt, DstEt, EHC,
                                   DamagePercent / 100.0);
 }
@@ -356,7 +356,7 @@ void DiscAreaHitEffect::applyTo(const entt::entity &SrcEt,
   }
 
   // Make sure effect will be rendered
-  Reg.ctx().get<GameContext>().EvHub.publish(EffectDelayEvent{});
+  getService<EventHub>(Reg).publish(EffectDelayEvent{});
 }
 
 void DiscAreaHitEffect::createDamageEt(entt::registry &Reg,
@@ -442,8 +442,8 @@ void LearnRecipeEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
   if (!PC) {
     return;
   }
-  auto &CraftingDb = Reg.ctx().get<GameContext>().CraftingDb;
-  auto &EvHub = Reg.ctx().get<GameContext>().EvHub;
+  const auto &CraftingDb = getService<const CraftingDatabase>(Reg);
+  auto &EvHub = getService<EventHub>(Reg);
 
   auto &Recipes = CraftingDb.getRecipes();
   if (Recipes.empty()) {
@@ -506,9 +506,9 @@ void SpawnEntityEffect::applyTo(const entt::entity &, const entt::entity &DstEt,
   }
 
   auto &Pos = Reg.get<PositionComp>(DstEt).Pos;
-  auto &EvHub = Reg.ctx().get<GameContext>().EvHub;
+  auto &EvHub = getService<EventHub>(Reg);
 
-  const auto &EntityDb = Reg.ctx().get<GameContext>().EntityDb;
+  const auto &EntityDb = getService<const EntityDatabase>(Reg);
   EntityFactory EF(Reg, EntityDb);
 
   auto EtTmplId = EntityDb.getEntityTemplateId(EntityName);

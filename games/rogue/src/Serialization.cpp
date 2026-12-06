@@ -151,7 +151,7 @@ SaveGameSerializer SaveGameSerializer::create(Level &Lvl) {
 }
 
 void SaveGameSerializer::apply(Level &Lvl) {
-  auto &ItemDb = Lvl.Reg.ctx().get<GameContext>().ItemDb;
+  auto &ItemDb = getService<const ItemDatabase>(Lvl.Reg);
 
   Lvl.Reg.view<const IdComp, DoorComp>().each(
       [this, &Lvl](auto Entity, const auto &IdC, auto &DC) {

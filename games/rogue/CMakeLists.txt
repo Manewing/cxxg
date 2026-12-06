@@ -107,6 +107,7 @@ set(SOURCE_FILES
   src/EffectInfo.cpp
   src/EntityAssemblers.cpp
   src/EntityDatabase.cpp
+  src/Context.cpp
   src/Equipment.cpp
   src/Event.cpp
   src/Game.cpp

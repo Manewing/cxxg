@@ -85,7 +85,7 @@ EmptyLevelGenerator::EmptyLevelGenerator(const GameContext &Ctx,
 std::shared_ptr<Level> EmptyLevelGenerator::generateLevel(int LevelId) const {
   auto NewLevel = std::make_shared<Level>(LevelId, Cfg.Size);
 
-  NewLevel->Reg.ctx().emplace<GameContext>(Ctx);
+  Ctx.install(NewLevel->Reg);
   NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
 
   return NewLevel;
@@ -104,7 +104,7 @@ DesignedMapLevelGenerator::generateLevel(int LevelId) const {
   // Deal with spawning entities
   spawnEntities(Cfg.EntityConfig, *NewLevel);
 
-  NewLevel->Reg.ctx().emplace<GameContext>(Ctx);
+  Ctx.install(NewLevel->Reg);
   NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
 
   return NewLevel;
@@ -148,7 +148,7 @@ GeneratedMapLevelGenerator::generateLevel(int LevelId) const {
   // Deal with spawning entities
   spawnEntities(Cfg.EntityConfig, *NewLevel);
 
-  NewLevel->Reg.ctx().emplace<GameContext>(Ctx);
+  Ctx.install(NewLevel->Reg);
   NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
 
   return NewLevel;
@@ -285,7 +285,7 @@ TiledMapLevelGenerator::TiledMapLevelGenerator(
 std::shared_ptr<Level>
 TiledMapLevelGenerator::generateLevel(int LevelId) const {
   auto NewLevel = createNewLevel(LevelId);
-  NewLevel->Reg.ctx().emplace<GameContext>(Ctx);
+  Ctx.install(NewLevel->Reg);
   NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
   return NewLevel;
 }

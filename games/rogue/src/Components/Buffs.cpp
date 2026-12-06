@@ -350,9 +350,8 @@ void BuffApplyHelperBase::publishBuffAppliedEvent(const entt::entity &SrcEt,
                                                   bool IsCombat,
                                                   entt::registry &Reg,
                                                   const BuffBase &Buff) {
-  if (auto *Ctx = Reg.ctx().find<GameContext>()) {
-    Ctx->EvHub.publish(
-        BuffAppliedEvent{{}, SrcEt, DstEt, &Reg, IsCombat, &Buff});
+  if (auto *EvHub = findService<EventHub>(Reg)) {
+    EvHub->publish(BuffAppliedEvent{{}, SrcEt, DstEt, &Reg, IsCombat, &Buff});
   }
 }
 
