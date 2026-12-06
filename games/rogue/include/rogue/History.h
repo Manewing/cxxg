@@ -1,15 +1,12 @@
 #ifndef ROGUE_HISTORY_H
 #define ROGUE_HISTORY_H
 
-#include <cxxg/Row.h>
+#include <functional>
 #include <rogue/EventHub.h>
-#include <sstream>
 #include <string>
 #include <vector>
 
 namespace rogue {
-class Game;
-class History;
 struct DebugMessageEvent;
 struct EntityAttackEvent;
 struct EntityDiedEvent;
@@ -25,46 +22,30 @@ struct ErrorMessageEvent;
 
 namespace rogue {
 
-class HistoryMessageAssembler {
-public:
-  HistoryMessageAssembler(History &Hist, cxxg::RowAccessor Row);
-  HistoryMessageAssembler(HistoryMessageAssembler &&);
-  ~HistoryMessageAssembler();
-
-  template <typename Type> HistoryMessageAssembler &operator<<(const Type &T) {
-    Row << T;
-    return *this;
-  }
-
-private:
-  History &Hist;
-  cxxg::RowAccessor Row;
-};
-
+/// The messages of the game, tagged as in TextMarkup.h. Repeated messages are
+/// counted instead of added again.
 class History {
-  friend class HistoryMessageAssembler;
-
 public:
   struct Message {
-    // FIXME refactor to decouple from cxxg
-    cxxg::Row Row;
-
+    /// The message, tagged as in TextMarkup.h
+    std::string Text;
     /// Number of times this message has been repeated
     unsigned Count = 1;
   };
 
+  /// Called with every message that is added
+  using Listener = std::function<void(const std::string &)>;
+
 public:
-  explicit History(Game &G);
-  HistoryMessageAssembler info();
-  HistoryMessageAssembler warn();
+  explicit History(Listener OnMessage = {});
+
+  /// Adds a message, tagged as in TextMarkup.h
+  void add(std::string Markup);
 
   const std::vector<Message> &getMessages() const { return Messages; }
 
 private:
-  void addMessage(const cxxg::Row &Msg);
-
-private:
-  Game &G;
+  Listener OnMessage;
   std::vector<Message> Messages;
 };
 

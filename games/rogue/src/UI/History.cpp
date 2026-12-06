@@ -1,6 +1,7 @@
 #include <cxxg/Screen.h>
 #include <cxxg/Utils.h>
 #include <rogue/History.h>
+#include <rogue/UI/ColorMarkup.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Frame.h>
 #include <rogue/UI/History.h>
@@ -73,11 +74,12 @@ void HistoryController::draw(cxxg::Screen &Scr) const {
     }
 
     const auto &Msg = Msgs.at(MsgPos);
+    const auto Text = parseColorMarkup(Msg.Text);
+    auto Row = Scr[LinePos][Pos.X];
     if (Msg.Count > 1) {
-      Scr[LinePos][Pos.X] << Msg.Count << "x " << Msgs.at(MsgPos).Row;
-    } else {
-      Scr[LinePos][Pos.X] << Msgs.at(MsgPos).Row;
+      Row << cxxg::types::Color::NONE << Msg.Count << "x ";
     }
+    writeColored(Row, Text.Text, Text.Spans, cxxg::types::Color::NONE);
   }
 
   // Draw footer

@@ -10,6 +10,7 @@ set(SOURCES
   EquipmentTest.cpp
   EventHubTest.cpp
   GameWorldTest.cpp
+  HistoryTest.cpp
   InventoryHandlerTest.cpp
   InventoryTest.cpp
   ItemsCommon.cpp
@@ -30,6 +31,7 @@ set(SOURCES
   UI/ColorMarkupTest.cpp
   UI/ControllerTest.cpp
   UI/CraftingTest.cpp
+  UI/HistoryWindowTest.cpp
   UI/InventoryTest.cpp
   UI/ItemTextTest.cpp
   UI/TextBoxTest.cpp

@@ -74,6 +74,13 @@ TEST(TextMarkupTagTest, NamesAreStable) {
       {Tag::Crafting, "crafting"},
       {Tag::CraftingBase, "crafting_base"},
       {Tag::Equipment, "equipment"},
+      {Tag::Name, "name"},
+      {Tag::Buff, "buff"},
+      {Tag::Debuff, "debuff"},
+      {Tag::Effect, "effect"},
+      {Tag::Warning, "warning"},
+      {Tag::Error, "error"},
+      {Tag::Debug, "debug"},
   };
   for (const auto &[T, Name] : Expected) {
     EXPECT_EQ(getTagName(T), Name);

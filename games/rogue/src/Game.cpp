@@ -15,17 +15,24 @@
 #include <rogue/NewPlayer.h>
 #include <rogue/Random.h>
 #include <rogue/Renderer.h>
+#include <rogue/TextMarkup.h>
+#include <rogue/UI/ColorMarkup.h>
 #include <rogue/UI/CommandLine.h>
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Equipment.h>
 #include <rogue/UI/Item.h>
 #include <rogue/UI/TargetUI.h>
+#include <sstream>
 
 namespace rogue {
 
 Game::Game(cxxg::Screen &Scr, const GameConfig &Cfg)
-    : cxxg::Game(Scr), Cfg(Cfg), Hist(*this), EHW(Hist),
-      ItemDb(ItemDatabase::load(Cfg.ItemDbConfig)),
+    : cxxg::Game(Scr), Cfg(Cfg), Hist([this](const std::string &Msg) {
+        const auto Text = ui::parseColorMarkup(Msg);
+        auto Row = notify();
+        ui::writeColored(Row, Text.Text, Text.Spans, cxxg::types::Color::NONE);
+      }),
+      EHW(Hist), ItemDb(ItemDatabase::load(Cfg.ItemDbConfig)),
       EntityDb(EntityDatabase::load(ItemDb, Cfg.EntityDbConfig)),
       LevelDb(LevelDatabase::load(Cfg.LevelDbConfig)),
       CraftingDb(CraftingDatabase::load(ItemDb, Cfg.CraftingDbConfig)),
@@ -74,7 +81,7 @@ void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
 
 void Game::switchLevel(int Level, bool ToEntry) {
   if (Level < 0) {
-    Hist.warn() << "One can never leave...";
+    Hist.add("One can never leave...");
     return;
   }
 
@@ -196,8 +203,10 @@ bool Game::handleInput(int Char) {
         return handleUpdates(/*IsTick=*/true);
       }
     } else {
-      Hist.warn() << "No item equipped in slot "
-                  << EC.Equip.all().at(Idx)->BaseTypeFilter;
+      std::stringstream Msg;
+      Msg << "No item equipped in slot "
+          << EC.Equip.all().at(Idx)->BaseTypeFilter;
+      Hist.add(markup::escape(Msg.str()));
       handleUpdates(/*IsTick=*/false);
       return true;
     }
@@ -220,7 +229,7 @@ bool Game::handleInput(int Char) {
     break;
   case ui::Controls::Rest.Char:
     // Wait a turn
-    Hist.info() << "Resting...";
+    Hist.add("Resting...");
     break;
   case ui::Controls::Interact.Char:
     if (tryInteract()) {

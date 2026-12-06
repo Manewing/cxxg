@@ -29,6 +29,15 @@ struct Theme {
   Color CraftingBase = Rgb{200, 160, 110};
   Color Equipment = Rgb{130, 160, 210};
 
+  /// History and messages
+  Color Name = Rgb{140, 130, 72};
+  Color Buff = Rgb{90, 210, 90};
+  Color Debuff = Rgb{235, 80, 65};
+  Color Effect = Rgb{201, 198, 139};
+  Color Warning = Rgb{255, 255, 25};
+  Color Error = Rgb{255, 25, 25};
+  Color Debug = Rgb{25, 255, 25};
+
   /// Returns the color of the tag
   Color getColor(markup::Tag T) const;
 

@@ -37,6 +37,17 @@ enum class Tag {
   Crafting,
   CraftingBase,
   Equipment,
+  /// Names of entities
+  Name,
+  /// Buffs that help their target
+  Buff,
+  /// Buffs that harm their target
+  Debuff,
+  /// Buffs and effects that are neither
+  Effect,
+  Warning,
+  Error,
+  Debug,
 };
 
 /// Returns the name of the tag in texts, e.g. "heal"

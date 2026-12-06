@@ -1,42 +1,27 @@
 #include <rogue/Components/Buffs.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/Event.h>
-#include <rogue/Game.h>
 #include <rogue/History.h>
 #include <rogue/Systems/DeathSystem.h>
+#include <rogue/TextMarkup.h>
 
 namespace rogue {
 
-static constexpr auto NameColor = cxxg::types::RgbColor{140, 130, 72};
+using markup::escape;
+using markup::Tag;
+using markup::tagged;
 
-HistoryMessageAssembler::HistoryMessageAssembler(History &Hist,
-                                                 cxxg::RowAccessor Rw)
-    : Hist(Hist), Row(std::move(Rw)) {}
+History::History(Listener OnMessage) : OnMessage(std::move(OnMessage)) {}
 
-HistoryMessageAssembler::HistoryMessageAssembler(HistoryMessageAssembler &&HMA)
-    : Hist(HMA.Hist), Row(std::move(HMA.Row)) {}
-
-HistoryMessageAssembler::~HistoryMessageAssembler() {
-  Row.flushBuffer();
-  Hist.addMessage(Row.get());
-}
-
-History::History(Game &G) : G(G) {}
-
-HistoryMessageAssembler History::info() {
-  return HistoryMessageAssembler(*this, G.notify());
-}
-
-HistoryMessageAssembler History::warn() {
-  return HistoryMessageAssembler(*this, G.notify());
-}
-
-void History::addMessage(const cxxg::Row &Msg) {
-  if (Messages.size() > 0 && Messages.back().Row == Msg) {
+void History::add(std::string Markup) {
+  if (OnMessage) {
+    OnMessage(Markup);
+  }
+  if (!Messages.empty() && Messages.back().Text == Markup) {
     Messages.back().Count++;
     return;
   }
-  Messages.push_back(Message{Msg});
+  Messages.push_back(Message{std::move(Markup)});
 }
 
 EventHistoryWriter::EventHistoryWriter(History &Hist, bool Debug)
@@ -70,22 +55,20 @@ void EventHistoryWriter::onEntityAttackEvent(const EntityAttackEvent &EAE) {
     if (*EAE.Damage == 0) {
       return;
     }
-    Hist.info() << NameColor << AttackerNC->Name << cxxg::types::Color::NONE
-                << " dealt " << cxxg::types::Color::RED << *EAE.Damage
-                << " damage" << cxxg::types::Color::NONE << " to " << NameColor
-                << TargetNC->Name << cxxg::types::Color::NONE;
+    Hist.add(tagged(Tag::Name, AttackerNC->Name) + " dealt " +
+             markup::taggedValue(Tag::Damage, *EAE.Damage, " damage") + " to " +
+             tagged(Tag::Name, TargetNC->Name));
     return;
   }
-  Hist.info() << NameColor << TargetNC->Name << cxxg::types::Color::NONE
-              << " blocked attack of " << NameColor << AttackerNC->Name
-              << cxxg::types::Color::NONE;
+  Hist.add(tagged(Tag::Name, TargetNC->Name) + " blocked attack of " +
+           tagged(Tag::Name, AttackerNC->Name));
 }
 
 void EventHistoryWriter::onEntityDiedEvent(const EntityDiedEvent &EDE) {
   if ((!EDE.isPlayerAffected() && !Debug) || !EDE.Registry) {
     return;
   }
-  Hist.warn() << cxxg::types::Color::RED << "You died!";
+  Hist.add(tagged(Tag::Error, "You died!"));
 }
 
 void EventHistoryWriter::onBuffAppliedEvent(const BuffAppliedEvent &BAE) {
@@ -97,14 +80,10 @@ void EventHistoryWriter::onBuffAppliedEvent(const BuffAppliedEvent &BAE) {
   if (!SrcNC || !TargetNC) {
     return;
   }
-  cxxg::types::TermColor BuffColor = cxxg::types::Color::GREEN;
-  if (BAE.IsCombat) {
-    BuffColor = cxxg::types::Color::RED;
-  }
-  Hist.info() << NameColor << SrcNC->Name << cxxg::types::Color::NONE
-              << " applied " << BuffColor << BAE.Buff->getName()
-              << cxxg::types::Color::NONE << " to " << NameColor
-              << TargetNC->Name << cxxg::types::Color::NONE;
+  const auto BuffTag = BAE.IsCombat ? Tag::Debuff : Tag::Buff;
+  Hist.add(tagged(Tag::Name, SrcNC->Name) + " applied " +
+           tagged(BuffTag, BAE.Buff->getName()) + " to " +
+           tagged(Tag::Name, TargetNC->Name));
 }
 
 void EventHistoryWriter::onBuffApplyEffectEvent(
@@ -116,12 +95,9 @@ void EventHistoryWriter::onBuffApplyEffectEvent(
   if (!NC) {
     return;
   }
-  cxxg::types::TermColor BuffColor = cxxg::types::Color::GREEN;
-  if (BAEE.IsReduce) {
-    BuffColor = cxxg::types::Color::RED;
-  }
-  Hist.info() << BuffColor << BAEE.Buff->getApplyDesc()
-              << cxxg::types::Color::NONE << " on " << NameColor << NC->Name;
+  const auto BuffTag = BAEE.IsReduce ? Tag::Debuff : Tag::Buff;
+  Hist.add(tagged(BuffTag, BAEE.Buff->getApplyDesc()) + " on " +
+           tagged(Tag::Name, NC->Name));
 }
 
 void EventHistoryWriter::onRestoreHealthEvent(const RestoreHealthEvent &RHE) {
@@ -132,10 +108,9 @@ void EventHistoryWriter::onRestoreHealthEvent(const RestoreHealthEvent &RHE) {
   if (!NC) {
     return;
   }
-  Hist.info() << NameColor << NC->Name << cxxg::types::Color::NONE
-              << " restored " << cxxg::types::Color::GREEN << RHE.Amount
-              << " health" << cxxg::types::Color::NONE << " from " << NameColor
-              << RHE.RestoreSource << cxxg::types::Color::NONE;
+  Hist.add(tagged(Tag::Name, NC->Name) + " restored " +
+           markup::taggedValue(Tag::Heal, RHE.Amount, " health") + " from " +
+           tagged(Tag::Name, RHE.RestoreSource));
 }
 
 void EventHistoryWriter::onBuffExpiredEvent(const BuffExpiredEvent &BEE) {
@@ -146,10 +121,8 @@ void EventHistoryWriter::onBuffExpiredEvent(const BuffExpiredEvent &BEE) {
   if (!NC) {
     return;
   }
-  Hist.info() << "Buff " << cxxg::types::RgbColor{201, 198, 139}
-              << BEE.Buff->getName() << cxxg::types::Color::NONE
-              << " expired on " << NameColor << NC->Name
-              << cxxg::types::Color::NONE;
+  Hist.add("Buff " + tagged(Tag::Effect, BEE.Buff->getName()) + " expired on " +
+           tagged(Tag::Name, NC->Name));
 }
 
 void EventHistoryWriter::onSpawnEntityEvent(const SpawnEntityEvent &SEE) {
@@ -157,25 +130,25 @@ void EventHistoryWriter::onSpawnEntityEvent(const SpawnEntityEvent &SEE) {
   if (!NC) {
     return;
   }
-  Hist.info() << "A " << NameColor << NC->Name << " appeared"
-              << cxxg::types::Color::NONE;
+  Hist.add("A " + tagged(Tag::Name, NC->Name) + " appeared");
 }
 
 void EventHistoryWriter::onPlayerInfoMessageEvent(
     const PlayerInfoMessageEvent &PIME) {
-  Hist.info() << cxxg::types::Color::NONE << PIME.Message.str();
+  // Messages are plain text, they often name items of the data
+  Hist.add(escape(PIME.Message.str()));
 }
 
 void EventHistoryWriter::onWarningMessageEvent(const WarningMessageEvent &WME) {
-  Hist.warn() << cxxg::types::Color::YELLOW << "Warning: " << WME.Message.str();
+  Hist.add(tagged(Tag::Warning, "Warning: " + WME.Message.str()));
 }
 
 void EventHistoryWriter::onErrorMessageEvent(const ErrorMessageEvent &ErrEv) {
-  Hist.warn() << cxxg::types::Color::RED << "Error: " << ErrEv.Message.str();
+  Hist.add(tagged(Tag::Error, "Error: " + ErrEv.Message.str()));
 }
 
 void EventHistoryWriter::onDebugMessageEvent(const DebugMessageEvent &DbgEv) {
-  Hist.info() << cxxg::types::Color::GREEN << "Debug: " << DbgEv.Message.str();
+  Hist.add(tagged(Tag::Debug, "Debug: " + DbgEv.Message.str()));
 }
 
 } // namespace rogue

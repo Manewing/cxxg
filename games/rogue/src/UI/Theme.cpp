@@ -28,6 +28,20 @@ Theme::Color Theme::getColor(markup::Tag T) const {
     return CraftingBase;
   case markup::Tag::Equipment:
     return Equipment;
+  case markup::Tag::Name:
+    return Name;
+  case markup::Tag::Buff:
+    return Buff;
+  case markup::Tag::Debuff:
+    return Debuff;
+  case markup::Tag::Effect:
+    return Effect;
+  case markup::Tag::Warning:
+    return Warning;
+  case markup::Tag::Error:
+    return Error;
+  case markup::Tag::Debug:
+    return Debug;
   }
   return cxxg::types::Color::NONE;
 }
