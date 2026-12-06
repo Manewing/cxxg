@@ -22,32 +22,33 @@ namespace rogue::ui {
 
 namespace {
 
-// Layout, positions are relative to the window
-constexpr cxxg::types::Size WindowSize = {80, 20};
+// Layout, positions are relative to the window. The window fills the space for
+// windows on an 80x24 terminal.
+constexpr cxxg::types::Size WindowSize = {79, 22};
 constexpr int TabRow = 1;
 constexpr int HeaderRow = 2;
 constexpr int FirstRow = 3;
-constexpr int LastRow = 16;
-constexpr int FooterSepRow = 17;
-constexpr int FooterRow = 18;
+constexpr int LastRow = 18;
+constexpr int FooterSepRow = 19;
+constexpr int FooterRow = 20;
 constexpr unsigned NumRows = LastRow - FirstRow + 1;
 
-constexpr unsigned ListWidth = 22;
+constexpr unsigned ListWidth = 21;
 constexpr int Sep1X = ListWidth + 1;
-constexpr unsigned MidWidth = 28;
+constexpr unsigned MidWidth = 27;
 constexpr int MidX = Sep1X + 1;
 constexpr int Sep2X = Sep1X + MidWidth + 1;
 constexpr int ResX = Sep2X + 1;
 constexpr unsigned ResWidth = WindowSize.X - ResX - 1;
+
+static_assert(ResX + ResWidth + 1 == WindowSize.X);
+static_assert(FooterRow + 2 == static_cast<int>(WindowSize.Y));
 
 constexpr cxxg::types::Size TooltipSize = {40, 10};
 constexpr cxxg::types::Position TooltipOffset = {4, 4};
 
 constexpr auto CanCraftColor = cxxg::types::RgbColor{40, 130, 40};
 constexpr auto CanNotCraftColor = cxxg::types::RgbColor{200, 80, 55};
-constexpr auto HeaderColor = cxxg::types::RgbColor{140, 130, 72};
-constexpr auto FocusColor = cxxg::types::RgbColor{230, 200, 90};
-constexpr auto DimColor = cxxg::types::RgbColor{110, 110, 110};
 constexpr auto NoColor = cxxg::types::Color::NONE;
 
 constexpr std::array<const char *, CraftingController::NumTabs> TabNames = {
@@ -96,32 +97,51 @@ groupIds(const std::vector<ItemProtoId> &Ids) {
   return Groups;
 }
 
+cxxg::types::TermColor getFocusColor(bool Focused) {
+  return Focused ? cxxg::types::TermColor(CraftingController::FocusColor)
+                 : cxxg::types::TermColor(CraftingController::DimColor);
+}
+
 } // namespace
 
 CraftingController::CraftingController(Controller &Ctrl, entt::entity Entity,
                                        entt::registry &Reg,
                                        const CraftingDatabase &CraftingDb,
                                        const CraftingHandler &Crafter)
-    : BaseRectDecorator({2, 2}, WindowSize, nullptr), Ctrl(Ctrl),
+    : BaseRectDecorator({1, 2}, WindowSize, nullptr), Ctrl(Ctrl),
       Entity(Entity), Reg(Reg), CraftingDb(CraftingDb), Crafter(Crafter) {
   List = std::make_shared<ListSelect>(
       Pos, cxxg::types::Size{ListWidth + 2, NumRows + 2});
   // Keep the last row of the middle column free for the status
-  MaterialList = std::make_shared<ListSelect>(
+  MiddleList = std::make_shared<ListSelect>(
       Pos, cxxg::types::Size{MidWidth + 2, NumRows + 1});
   Comp = List;
   updateElements();
 }
 
 bool CraftingController::handleInput(int Char) {
-  if (Char >= '1' && Char < '1' + static_cast<int>(NumTabs)) {
-    selectTab(static_cast<Tab>(Char - '1'));
-    return true;
-  }
-
   switch (Char) {
   case Controls::CloseWindow.Char:
     return false;
+  case Controls::NextTab.Char:
+    selectTab(
+        static_cast<Tab>((static_cast<std::size_t>(CurrentTab) + 1) % NumTabs));
+    return true;
+  case Controls::MoveLeft.Char:
+    // Columns can be focused even if there is nothing to select in them
+    if (FocusColumn > 0) {
+      FocusColumn--;
+    }
+    return true;
+  case Controls::MoveRight.Char:
+    if (FocusColumn + 1 < NumColumns) {
+      FocusColumn++;
+    }
+    return true;
+  case Controls::MoveUp.Char:
+  case Controls::MoveDown.Char:
+    handleSelect(Char);
+    return true;
   case Controls::Info.Char:
     handleShowInfo();
     return true;
@@ -136,29 +156,21 @@ bool CraftingController::handleInput(int Char) {
       handleCraft(/*CraftAll=*/false);
     } else if (Char == Controls::CraftAll.Char) {
       handleCraft(/*CraftAll=*/true);
-    } else {
-      List->handleInput(Char);
     }
     break;
 
   case Tab::Imbue:
-    if (Char == Controls::MoveLeft.Char || Char == Controls::MoveRight.Char) {
-      MaterialFocus = !MaterialFocus;
-    } else if (Char == Controls::AddMaterial.Char) {
-      handleAddMaterial();
+    if (Char == Controls::AddMaterial.Char) {
+      // From the item list, enter switches to the materials
+      if (FocusColumn == 0) {
+        FocusColumn = 1;
+      } else if (FocusColumn == 1) {
+        handleAddMaterial();
+      }
     } else if (Char == Controls::RemoveMaterial.Char) {
       handleRemoveMaterial();
     } else if (Char == Controls::Imbue.Char) {
       handleImbue();
-    } else if (MaterialFocus) {
-      MaterialList->handleInput(Char);
-    } else {
-      const auto PrevIdx = List->getSelectedElement();
-      List->handleInput(Char);
-      if (PrevIdx != List->getSelectedElement()) {
-        AddedMaterials.clear();
-        MaterialList->selectElement(0);
-      }
     }
     break;
 
@@ -167,12 +179,15 @@ bool CraftingController::handleInput(int Char) {
       handleSalvage(/*SalvageAll=*/false);
     } else if (Char == Controls::SalvageAll.Char) {
       handleSalvage(/*SalvageAll=*/true);
-    } else {
-      List->handleInput(Char);
     }
     break;
   }
   return true;
+}
+
+bool CraftingController::capturesKey(int Char) const {
+  // Tab selects the next tab instead of the next window
+  return Char == Controls::NextTab.Char;
 }
 
 void CraftingController::draw(cxxg::Screen &Scr) const {
@@ -181,48 +196,22 @@ void CraftingController::draw(cxxg::Screen &Scr) const {
   // Clear the window, the lists draw their own background
   Rect.draw(Scr);
   List->setPos(Pos + cxxg::types::Position{0, HeaderRow});
+  List->setSelectionColor(getFocusColor(FocusColumn == 0));
   List->draw(Scr);
-  if (CurrentTab == Tab::Imbue) {
-    MaterialList->setPos(Pos + cxxg::types::Position{Sep1X, HeaderRow});
-    MaterialList->draw(Scr);
-  }
+  MiddleList->setPos(Pos + cxxg::types::Position{Sep1X, HeaderRow});
+  MiddleList->setSelectionColor(getFocusColor(FocusColumn == 1));
+  MiddleList->draw(Scr);
 
   drawFrame(Scr);
 
   InventoryHandler InvHandler(Entity, Reg, Crafter);
-  switch (CurrentTab) {
-  case Tab::Forge:
-  case Tab::Refine:
-    drawRecipeInfo(Scr, InvHandler);
-    break;
-  case Tab::Imbue:
-    drawImbueInfo(Scr, InvHandler);
-    break;
-  case Tab::Salvage:
-    drawSalvageInfo(Scr, InvHandler);
-    break;
-  }
+  drawMiddleStatus(Scr, InvHandler);
+  drawResult(Scr, InvHandler);
 }
 
 std::string CraftingController::getInteractMsg() const {
-  std::vector<KeyOption> Options;
-  switch (CurrentTab) {
-  case Tab::Forge:
-  case Tab::Refine:
-    Options = {Controls::Navigate, Controls::Info, Controls::Craft,
-               Controls::CraftAll};
-    break;
-  case Tab::Imbue:
-    Options = {Controls::Navigate,    Controls::SwitchColumn,
-               Controls::AddMaterial, Controls::RemoveMaterial,
-               Controls::Imbue,       Controls::Info};
-    break;
-  case Tab::Salvage:
-    Options = {Controls::Navigate, Controls::Info, Controls::Salvage,
-               Controls::SalvageAll};
-    break;
-  }
-  return KeyOption::getInteractMsg(Options);
+  // The footer of the window lists all keys, keep this short to fit the HUD
+  return KeyOption::getInteractMsg({Controls::NextTab, Controls::CloseWindow});
 }
 
 void CraftingController::selectTab(Tab NewTab) {
@@ -232,15 +221,44 @@ void CraftingController::selectTab(Tab NewTab) {
   TabSelection.at(static_cast<std::size_t>(CurrentTab)) =
       List->getSelectedElement();
   CurrentTab = NewTab;
-  MaterialFocus = false;
-  AddedMaterials.clear();
+  FocusColumn = 0;
   updateElements();
   List->selectElement(TabSelection.at(static_cast<std::size_t>(CurrentTab)));
-  MaterialList->selectElement(0);
+  onLeftSelectionChanged();
 }
 
 bool CraftingController::isRecipeTab() const {
   return CurrentTab == Tab::Forge || CurrentTab == Tab::Refine;
+}
+
+void CraftingController::handleSelect(int Char) {
+  switch (FocusColumn) {
+  case 0: {
+    const auto PrevIdx = List->getSelectedElement();
+    List->handleInput(Char);
+    if (PrevIdx != List->getSelectedElement()) {
+      onLeftSelectionChanged();
+    }
+  } break;
+  case 1:
+    MiddleList->handleInput(Char);
+    break;
+  default:
+    // The result can not be selected, scroll it instead. Scrolling past the
+    // end is limited when drawing.
+    if (Char == Controls::MoveUp.Char && ResultScroll > 0) {
+      ResultScroll--;
+    } else if (Char == Controls::MoveDown.Char) {
+      ResultScroll++;
+    }
+    break;
+  }
+}
+
+void CraftingController::onLeftSelectionChanged() {
+  AddedMaterials.clear();
+  ResultScroll = 0;
+  MiddleList->selectElement(0);
 }
 
 const CraftingRecipe *CraftingController::getSelectedRecipe() const {
@@ -308,31 +326,24 @@ std::optional<std::size_t> CraftingController::getSelectedItemIdx() const {
   return ItemIndices.at(SelIdx);
 }
 
-std::optional<std::size_t> CraftingController::getSelectedMaterialIdx() const {
-  const auto SelIdx = MaterialList->getSelectedElement();
-  if (CurrentTab != Tab::Imbue || SelIdx >= MaterialIndices.size()) {
-    return std::nullopt;
-  }
-  return MaterialIndices.at(SelIdx);
-}
-
 void CraftingController::handleAddMaterial() {
   const auto ItemIdx = getSelectedItemIdx();
-  const auto MaterialIdx = getSelectedMaterialIdx();
-  if (!ItemIdx || !MaterialIdx) {
+  const auto SelIdx = MiddleList->getSelectedElement();
+  if (!ItemIdx || SelIdx >= MiddleIds.size()) {
     return;
   }
 
-  const auto &Inv = Reg.get<InventoryComp>(Entity).Inv;
-  const auto &Material = Inv.getItem(*MaterialIdx);
-  AddedMaterials.push_back(ItemProtoId(Material.getId()));
+  const auto MaterialId = MiddleIds.at(SelIdx);
+  AddedMaterials.push_back(MaterialId);
 
   // Checks both the available amount and if the material can be added
   InventoryHandler InvHandler(Entity, Reg, Crafter);
   if (!InvHandler.previewEnhanceItem(*ItemIdx, AddedMaterials)) {
     AddedMaterials.pop_back();
     Ctrl.publish(PlayerInfoMessageEvent()
-                 << "You have no more " << Material.getName() << ".");
+                 << "You have no more "
+                 << Crafter.getItemDbOrFail().getItemProto(MaterialId).Name
+                 << ".");
   }
 }
 
@@ -359,8 +370,6 @@ void CraftingController::handleImbue() {
     Ctrl.publish(ErrorMessageEvent() << "Unexpectedly failed to imbue item.");
     return;
   }
-  AddedMaterials.clear();
-  MaterialFocus = false;
 
   // The imbued item is added last, select it so it can be imbued further
   updateElements();
@@ -369,7 +378,8 @@ void CraftingController::handleImbue() {
   if (It != ItemIndices.end()) {
     List->selectElement(std::distance(ItemIndices.begin(), It));
   }
-  MaterialList->selectElement(0);
+  FocusColumn = 0;
+  onLeftSelectionChanged();
 }
 
 void CraftingController::handleSalvage(bool SalvageAll) {
@@ -397,6 +407,7 @@ void CraftingController::handleSalvage(bool SalvageAll) {
                  << "You can not salvage " << It.getName() << ".");
     return;
   }
+  ResultScroll = 0;
 
   PlayerInfoMessageEvent Msg;
   Msg << "You salvaged ";
@@ -414,37 +425,75 @@ void CraftingController::handleSalvage(bool SalvageAll) {
 }
 
 void CraftingController::handleShowInfo() {
-  const auto &ItemDb = Crafter.getItemDbOrFail();
   std::optional<Item> It;
-
-  if (isRecipeTab()) {
-    // Show the plain prototype, crafted items roll their specialization when
-    // they are created
-    const auto *Recipe = getSelectedRecipe();
-    if (Recipe && isSelectedRecipeKnown() &&
-        !Recipe->getResultItems().empty()) {
-      It = Item(ItemDb.getItemProto(Recipe->getResultItems().front()));
-    }
-  } else if (auto ItemIdx = getSelectedItemIdx()) {
-    InventoryHandler InvHandler(Entity, Reg, Crafter);
-    if (CurrentTab == Tab::Imbue && !AddedMaterials.empty()) {
-      It = InvHandler.previewEnhanceItem(*ItemIdx, AddedMaterials);
-    }
-    if (CurrentTab == Tab::Imbue && MaterialFocus) {
-      if (auto MaterialIdx = getSelectedMaterialIdx()) {
-        It = Reg.get<InventoryComp>(Entity).Inv.getItem(*MaterialIdx);
-      }
-    }
-    if (!It) {
-      It = Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
-    }
+  switch (FocusColumn) {
+  case 0:
+    It = getLeftItem();
+    break;
+  case 1:
+    It = getMiddleItem();
+    break;
+  default:
+    It = getResultItem();
+    break;
   }
-
   if (It) {
     Ctrl.addWindow(std::make_shared<ItemTooltip>(Pos + TooltipOffset,
                                                  TooltipSize, *It,
                                                  /*Equipped=*/false));
   }
+}
+
+std::optional<Item> CraftingController::getLeftItem() const {
+  if (isRecipeTab()) {
+    return getResultItem();
+  }
+  if (auto ItemIdx = getSelectedItemIdx()) {
+    return Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
+  }
+  return std::nullopt;
+}
+
+std::optional<Item> CraftingController::getMiddleItem() const {
+  const auto SelIdx = MiddleList->getSelectedElement();
+  if (SelIdx >= MiddleIds.size()) {
+    return std::nullopt;
+  }
+  const auto Id = MiddleIds.at(SelIdx);
+
+  // Materials are shown as they are in the inventory
+  if (CurrentTab == Tab::Imbue) {
+    const auto &Inv = Reg.get<InventoryComp>(Entity).Inv;
+    if (auto Idx = Inv.getItemIndexForId(Id)) {
+      return Inv.getItem(*Idx);
+    }
+    return std::nullopt;
+  }
+  return Item(Crafter.getItemDbOrFail().getItemProto(Id));
+}
+
+std::optional<Item> CraftingController::getResultItem() const {
+  if (isRecipeTab()) {
+    // Show the plain prototype, crafted items roll their specialization when
+    // they are created
+    const auto *Recipe = getSelectedRecipe();
+    if (!Recipe || !isSelectedRecipeKnown() ||
+        Recipe->getResultItems().empty()) {
+      return std::nullopt;
+    }
+    return Item(Crafter.getItemDbOrFail().getItemProto(
+        Recipe->getResultItems().front()));
+  }
+
+  const auto ItemIdx = getSelectedItemIdx();
+  if (!ItemIdx) {
+    return std::nullopt;
+  }
+  if (CurrentTab == Tab::Imbue && !AddedMaterials.empty()) {
+    InventoryHandler InvHandler(Entity, Reg, Crafter);
+    return InvHandler.previewEnhanceItem(*ItemIdx, AddedMaterials);
+  }
+  return Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
 }
 
 void CraftingController::updateElements() const {
@@ -515,16 +564,35 @@ void CraftingController::updateRecipeElements(
   auto PrevIdx = List->getSelectedElement();
   List->setElements(Elements);
   List->selectElement(PrevIdx);
+
+  // Ingredients of the selected recipe with the amount available and needed
+  MiddleIds.clear();
+  std::vector<ListSelect::Element> MiddleElements;
+  const auto *Recipe = getSelectedRecipe();
+  if (Recipe && isSelectedRecipeKnown()) {
+    for (const auto &Info : InvHandler.getIngredients(*Recipe)) {
+      std::stringstream Count;
+      Count << Info.Available << "/" << Info.Required;
+      MiddleIds.push_back(Info.Id);
+      MiddleElements.push_back(
+          {formatCountLine(ItemDb.getItemProto(Info.Id).Name, Count.str(),
+                           MidWidth - 1),
+           Info.isAvailable() ? CanCraftColor : CanNotCraftColor});
+    }
+  }
+  auto PrevMiddleIdx = MiddleList->getSelectedElement();
+  MiddleList->setElements(MiddleElements);
+  MiddleList->selectElement(PrevMiddleIdx);
 }
 
 void CraftingController::updateItemElements(
     InventoryHandler &InvHandler) const {
+  ItemIndices.clear();
+  MiddleIds.clear();
   const auto *IC = Reg.try_get<InventoryComp>(Entity);
   if (!IC) {
-    ItemIndices.clear();
-    MaterialIndices.clear();
     List->setElements({});
-    MaterialList->setElements({});
+    MiddleList->setElements({});
     return;
   }
   const auto &Inv = IC->Inv;
@@ -540,44 +608,132 @@ void CraftingController::updateItemElements(
   List->setElements(Elements);
   List->selectElement(PrevIdx);
 
-  if (CurrentTab != Tab::Imbue) {
-    return;
-  }
-
-  // Materials that change the selected item, one entry per kind
-  MaterialIndices.clear();
-  std::vector<ListSelect::Element> MaterialElements;
-  if (auto ItemIdx = getSelectedItemIdx()) {
+  std::vector<ListSelect::Element> MiddleElements;
+  const auto ItemIdx = getSelectedItemIdx();
+  if (ItemIdx && CurrentTab == Tab::Imbue) {
+    // Materials that change the selected item, one entry per kind
     const auto BaseId = Inv.getItem(*ItemIdx).getId();
     for (const auto Idx : InvHandler.getEnhancementsFor(*ItemIdx)) {
       const auto &It = Inv.getItem(Idx);
-      const bool Seen = std::any_of(
-          MaterialIndices.begin(), MaterialIndices.end(),
-          [&](auto Other) { return Inv.getItem(Other).getId() == It.getId(); });
-      if (Seen) {
+      const auto Id = ItemProtoId(It.getId());
+      if (std::find(MiddleIds.begin(), MiddleIds.end(), Id) !=
+          MiddleIds.end()) {
         continue;
       }
-      MaterialIndices.push_back(Idx);
+      MiddleIds.push_back(Id);
 
-      auto Available = Inv.getItemCount(It.getId());
-      if (It.getId() == BaseId && Available > 0) {
+      auto Available = Inv.getItemCount(Id);
+      if (Id == BaseId && Available > 0) {
         Available--;
       }
       const auto Added =
-          std::count(AddedMaterials.begin(), AddedMaterials.end(), It.getId());
+          std::count(AddedMaterials.begin(), AddedMaterials.end(), Id);
       std::stringstream Count;
       if (Added > 0) {
         Count << Added << "/";
       }
       Count << Available;
-      MaterialElements.push_back(
+      MiddleElements.push_back(
           {formatCountLine(It.getName(), Count.str(), MidWidth - 1),
            getColorForItem(It)});
     }
+  } else if (ItemIdx) {
+    // What one item of the stack is salvaged into
+    for (const auto &Result :
+         InventoryHandler::getDismantleResults(Inv.getItem(*ItemIdx))) {
+      std::stringstream Count;
+      Count << Result.Amount << "x";
+      MiddleIds.push_back(Result.ItemId);
+      MiddleElements.push_back(
+          {formatCountLine(Result.Name, Count.str(), MidWidth - 1),
+           CanCraftColor});
+    }
   }
-  auto PrevMaterialIdx = MaterialList->getSelectedElement();
-  MaterialList->setElements(MaterialElements);
-  MaterialList->selectElement(PrevMaterialIdx);
+  auto PrevMiddleIdx = MiddleList->getSelectedElement();
+  MiddleList->setElements(MiddleElements);
+  MiddleList->selectElement(PrevMiddleIdx);
+}
+
+void CraftingController::addItemLines(std::vector<ResultLine> &Lines,
+                                      const Item &It, bool WithName) const {
+  if (WithName) {
+    Lines.push_back({It.getName(), getColorForItem(It), 1});
+  }
+  // Keep the last column free for the scroll markers
+  WordWrap Wrap(getItemText(It), ResWidth - 3);
+  for (std::size_t Line = 0; Line < Wrap.getNumLines(); Line++) {
+    Lines.push_back({std::string(Wrap.getLine(Line)), NoColor, 2});
+  }
+}
+
+std::vector<CraftingController::ResultLine>
+CraftingController::getResultLines(InventoryHandler &InvHandler) const {
+  std::vector<ResultLine> Lines;
+  const auto &ItemDb = Crafter.getItemDbOrFail();
+
+  if (isRecipeTab()) {
+    const auto *Recipe = getSelectedRecipe();
+    if (!Recipe || Recipe->getResultItems().empty()) {
+      return Lines;
+    }
+    if (!isSelectedRecipeKnown()) {
+      std::stringstream SS;
+      SS << "??? ("
+         << ItemDb.getItemProto(Recipe->getResultItems().front()).Type << ")";
+      Lines.push_back({SS.str(), DimColor, 1});
+      return Lines;
+    }
+
+    // Results, followed by the item text of the first one
+    const auto Results = groupIds(Recipe->getResultItems());
+    for (const auto &[ItId, Count] : Results) {
+      const Item It(ItemDb.getItemProto(ItId));
+      std::stringstream Name;
+      if (Count > 1) {
+        Name << Count << "x ";
+      }
+      Name << It.getName();
+      Lines.push_back({Name.str(), getColorForItem(It), 1});
+      if (ItemDb.getItemSpec(ItId)) {
+        Lines.push_back({"+ random bonus", DimColor, 2});
+      }
+    }
+    addItemLines(Lines, Item(ItemDb.getItemProto(Results.front().first)),
+                 /*WithName=*/false);
+    return Lines;
+  }
+
+  const auto ItemIdx = getSelectedItemIdx();
+  if (!ItemIdx) {
+    return Lines;
+  }
+  const auto &Base = Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
+  if (CurrentTab == Tab::Salvage) {
+    addItemLines(Lines, Base);
+    return Lines;
+  }
+
+  // Imbue: the result is only shown once there is something to preview
+  if (AddedMaterials.empty()) {
+    WordWrap Wrap("Add materials to see the imbued item.", ResWidth - 3);
+    for (std::size_t Line = 0; Line < Wrap.getNumLines(); Line++) {
+      Lines.push_back({std::string(Wrap.getLine(Line)), DimColor, 1});
+    }
+    return Lines;
+  }
+
+  // Imbue: added materials in order, then the preview of the imbued item
+  for (const auto &Id : AddedMaterials) {
+    Lines.push_back({"+ " + ItemDb.getItemProto(Id).Name, CanCraftColor, 1});
+  }
+  auto Preview = InvHandler.previewEnhanceItem(*ItemIdx, AddedMaterials);
+  if (!Preview) {
+    Lines.push_back({"Can not be combined", CanNotCraftColor, 1});
+    return Lines;
+  }
+  Lines.push_back({"Becomes:", HeaderColor, 1});
+  addItemLines(Lines, *Preview);
+  return Lines;
 }
 
 void CraftingController::drawFrame(cxxg::Screen &Scr) const {
@@ -608,7 +764,7 @@ void CraftingController::drawFrame(cxxg::Screen &Scr) const {
     }
   }
 
-  // Column separators and headers
+  // Column separators and headers, the focused column is highlighted
   Frame::drawFrameHLine(Scr, At(0, HeaderRow), Size.X, NoColor);
   Frame::drawFrameHLine(Scr, At(0, FooterSepRow), Size.X, NoColor);
   for (int Row = HeaderRow; Row <= FooterSepRow; Row++) {
@@ -617,224 +773,144 @@ void CraftingController::drawFrame(cxxg::Screen &Scr) const {
     Scr[Pos.Y + Row][Pos.X + Sep2X] = C;
   }
 
-  std::array<const char *, 3> Headers = {"Recipes", "Ingredients", "Result"};
+  std::array<const char *, NumColumns> Headers = {"Recipes", "Ingredients",
+                                                  "Result"};
   if (CurrentTab == Tab::Imbue) {
     Headers = {"Items", "Materials", "Result"};
   } else if (CurrentTab == Tab::Salvage) {
     Headers = {"Items", "You get", "Item"};
   }
-  const std::array<int, 3> HeaderXs = {2, Sep1X + 2, Sep2X + 2};
-  for (std::size_t Idx = 0; Idx < Headers.size(); ++Idx) {
-    bool Focused = false;
-    if (CurrentTab == Tab::Imbue) {
-      Focused = (Idx == 0 && !MaterialFocus) || (Idx == 1 && MaterialFocus);
-    }
+  const std::array<int, NumColumns> HeaderXs = {2, Sep1X + 2, Sep2X + 2};
+  for (std::size_t Idx = 0; Idx < NumColumns; ++Idx) {
+    const bool Focused = Idx == FocusColumn;
     Scr[Pos.Y + HeaderRow][Pos.X + HeaderXs.at(Idx)]
         << "[" << (Focused ? FocusColor : HeaderColor) << Headers.at(Idx)
         << NoColor << "]";
   }
 
   // Footer with the key hints
-  const char *Footer = "";
+  std::stringstream Footer;
+  Footer << "[Tab] tab  [<>] column  [^v] "
+         << (FocusColumn + 1 == NumColumns ? "scroll" : "select") << "  ";
   switch (CurrentTab) {
   case Tab::Forge:
   case Tab::Refine:
-    Footer = "[^v] recipe  [x] craft  [A] craft all  [q] info  [1-4] tab  "
-             "[Esc] close";
+    Footer << "[x] craft  [A] craft all  ";
     break;
   case Tab::Imbue:
-    Footer = "[^v] select  [<>] column  [e] add  [d] undo  [x] imbue  "
-             "[q] info  [1-4] tab";
+    Footer << "[e] add  [d] undo  [x] imbue  ";
     break;
   case Tab::Salvage:
-    Footer = "[^v] item  [x] salvage  [A] salvage stack  [q] info  "
-             "[1-4] tab  [Esc] close";
+    Footer << "[x] salvage  [A] all  ";
     break;
   }
+  Footer << "[q] info";
   Scr[Pos.Y + FooterRow][Pos.X + 2] << DimColor << cxxg::RWidth(Size.X - 4)
-                                    << Footer << NoColor;
+                                    << Footer.str() << NoColor;
 }
 
-int CraftingController::drawItem(cxxg::Screen &Scr, const Item &It, int Row,
-                                 int Last) const {
+void CraftingController::drawMiddleStatus(cxxg::Screen &Scr,
+                                          InventoryHandler &InvHandler) const {
+  const int MX = Pos.X + MidX;
+  const auto Status = [&](cxxg::types::TermColor Color,
+                          const std::string &Text) {
+    Scr[Pos.Y + LastRow][MX + 1] << Color << cxxg::RWidth(MidWidth - 1) << Text
+                                 << NoColor;
+  };
+  const auto LeftEmpty = [&](const char *Text) {
+    Scr[Pos.Y + FirstRow][Pos.X + 2] << DimColor << Text << NoColor;
+  };
+
+  switch (CurrentTab) {
+  case Tab::Forge:
+  case Tab::Refine: {
+    const auto *Recipe = getSelectedRecipe();
+    if (!Recipe) {
+      LeftEmpty("No recipes");
+      return;
+    }
+    if (!isSelectedRecipeKnown()) {
+      WordWrap Wrap("You do not know this recipe yet. Books of crafting teach "
+                    "new recipes.",
+                    MidWidth - 2);
+      int Row = FirstRow;
+      for (std::size_t Line = 0; Line < Wrap.getNumLines(); Line++) {
+        Scr[Pos.Y + Row++][MX + 1] << DimColor << Wrap.getLine(Line) << NoColor;
+      }
+      return;
+    }
+    const auto MaxCount = InvHandler.getMaxCraftCount(*Recipe);
+    if (MaxCount > 0) {
+      std::stringstream SS;
+      SS << "Can craft " << MaxCount << "x";
+      Status(CanCraftColor, SS.str());
+    } else {
+      Status(CanNotCraftColor, "Missing ingredients");
+    }
+  } break;
+
+  case Tab::Imbue:
+    if (!getSelectedItemIdx()) {
+      LeftEmpty("Nothing to imbue");
+      return;
+    }
+    if (MiddleIds.empty()) {
+      Scr[Pos.Y + FirstRow][MX + 1] << DimColor << "No matching materials"
+                                    << NoColor;
+    }
+    if (AddedMaterials.empty()) {
+      Status(DimColor, "[e] add materials");
+    } else {
+      std::stringstream SS;
+      SS << AddedMaterials.size() << " added, [x] imbue";
+      Status(CanCraftColor, SS.str());
+    }
+    break;
+
+  case Tab::Salvage:
+    if (auto ItemIdx = getSelectedItemIdx()) {
+      std::stringstream SS;
+      SS << "per item, "
+         << Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx).StackSize
+         << " in stack";
+      Status(DimColor, SS.str());
+    } else {
+      LeftEmpty("Nothing to salvage");
+    }
+    break;
+  }
+}
+
+void CraftingController::drawResult(cxxg::Screen &Scr,
+                                    InventoryHandler &InvHandler) const {
+  const auto Lines = getResultLines(InvHandler);
+
+  // Limit the scrolling to the last page
+  const auto MaxScroll =
+      Lines.size() > NumRows ? Lines.size() - NumRows : std::size_t(0);
+  ResultScroll = std::min(ResultScroll, MaxScroll);
+
   const int X = Pos.X + ResX;
-  if (Row <= Last) {
-    Scr[Pos.Y + Row++][X + 1] << getColorForItem(It)
-                              << cxxg::RWidth(ResWidth - 1) << It.getName()
-                              << NoColor;
-  }
-  WordWrap Wrap(getItemText(It), ResWidth - 2);
-  for (std::size_t Line = 0; Line < Wrap.getNumLines() && Row <= Last; Line++) {
-    Scr[Pos.Y + Row++][X + 2] << Wrap.getLine(Line);
-  }
-  return Row;
-}
-
-void CraftingController::drawRecipeInfo(cxxg::Screen &Scr,
-                                        InventoryHandler &InvHandler) const {
-  const int MX = Pos.X + MidX;
-  const int RX = Pos.X + ResX;
-  const auto *Recipe = getSelectedRecipe();
-  if (!Recipe) {
-    Scr[Pos.Y + FirstRow][MX + 1] << DimColor << "No recipes" << NoColor;
-    return;
-  }
-
-  const auto &ItemDb = Crafter.getItemDbOrFail();
-  if (!isSelectedRecipeKnown()) {
-    WordWrap Wrap("You do not know this recipe yet. Books of crafting teach "
-                  "new recipes.",
-                  MidWidth - 2);
-    int Row = FirstRow;
-    for (std::size_t Line = 0; Line < Wrap.getNumLines(); Line++) {
-      Scr[Pos.Y + Row++][MX + 1] << DimColor << Wrap.getLine(Line) << NoColor;
-    }
-    if (!Recipe->getResultItems().empty()) {
-      Scr[Pos.Y + FirstRow][RX + 1]
-          << DimColor << cxxg::RWidth(ResWidth - 1) << "??? ("
-          << ItemDb.getItemProto(Recipe->getResultItems().front()).Type << ")"
-          << NoColor;
-    }
-    return;
-  }
-
-  // Ingredients with the amount available in the inventory and needed
-  int Row = FirstRow;
-  for (const auto &Info : InvHandler.getIngredients(*Recipe)) {
-    if (Row >= LastRow) {
+  for (std::size_t Row = 0; Row < NumRows; Row++) {
+    const auto LineIdx = ResultScroll + Row;
+    if (LineIdx >= Lines.size()) {
       break;
     }
-    std::stringstream Count;
-    Count << Info.Available << "/" << Info.Required;
-    Scr[Pos.Y + Row++][MX] << (Info.isAvailable() ? CanCraftColor
-                                                  : CanNotCraftColor)
-                           << cxxg::RWidth(MidWidth)
-                           << formatCountLine(ItemDb.getItemProto(Info.Id).Name,
-                                              Count.str(), MidWidth)
-                           << NoColor;
+    const auto &Line = Lines.at(LineIdx);
+    Scr[Pos.Y + FirstRow + static_cast<int>(Row)][X + Line.Indent]
+        << Line.Color << cxxg::RWidth(ResWidth - 1 - Line.Indent) << Line.Text
+        << NoColor;
   }
 
-  const auto MaxCount = InvHandler.getMaxCraftCount(*Recipe);
-  if (MaxCount > 0) {
-    Scr[Pos.Y + LastRow][MX + 1] << CanCraftColor << "Can craft " << MaxCount
-                                 << "x" << NoColor;
-  } else {
-    Scr[Pos.Y + LastRow][MX + 1] << CanNotCraftColor << "Missing ingredients"
-                                 << NoColor;
+  // Markers if there is more to scroll
+  const int MarkerX = X + static_cast<int>(ResWidth) - 1;
+  const auto MarkerColor = getFocusColor(FocusColumn + 1 == NumColumns);
+  if (ResultScroll > 0) {
+    Scr[Pos.Y + FirstRow][MarkerX] << MarkerColor << "^" << NoColor;
   }
-
-  // Results, followed by the item text of the first one
-  Row = FirstRow;
-  const auto Results = groupIds(Recipe->getResultItems());
-  for (const auto &[ItId, Count] : Results) {
-    if (Row > LastRow) {
-      break;
-    }
-    const Item It(ItemDb.getItemProto(ItId));
-    std::stringstream Name;
-    if (Count > 1) {
-      Name << Count << "x ";
-    }
-    Name << It.getName();
-    Scr[Pos.Y + Row++][RX + 1] << getColorForItem(It)
-                               << cxxg::RWidth(ResWidth - 1) << Name.str()
-                               << NoColor;
-    if (ItemDb.getItemSpec(ItId) && Row <= LastRow) {
-      Scr[Pos.Y + Row++][RX + 2] << DimColor << "+ random bonus" << NoColor;
-    }
+  if (ResultScroll < MaxScroll) {
+    Scr[Pos.Y + LastRow][MarkerX] << MarkerColor << "v" << NoColor;
   }
-  if (!Results.empty()) {
-    const Item It(ItemDb.getItemProto(Results.front().first));
-    WordWrap Wrap(getItemText(It), ResWidth - 2);
-    for (std::size_t Line = 0; Line < Wrap.getNumLines() && Row <= LastRow;
-         Line++) {
-      Scr[Pos.Y + Row++][RX + 2] << Wrap.getLine(Line);
-    }
-  }
-}
-
-void CraftingController::drawImbueInfo(cxxg::Screen &Scr,
-                                       InventoryHandler &InvHandler) const {
-  const int MX = Pos.X + MidX;
-  const int RX = Pos.X + ResX;
-  const auto ItemIdx = getSelectedItemIdx();
-  if (!ItemIdx) {
-    Scr[Pos.Y + FirstRow][Pos.X + 2] << DimColor << "Nothing to imbue"
-                                     << NoColor;
-    return;
-  }
-
-  if (MaterialIndices.empty()) {
-    Scr[Pos.Y + FirstRow][MX + 1] << DimColor << "No matching materials"
-                                  << NoColor;
-  }
-  if (!MaterialFocus) {
-    Scr[Pos.Y + LastRow][MX + 1] << DimColor << "[>] choose materials"
-                                 << NoColor;
-  } else {
-    Scr[Pos.Y + LastRow][MX + 1] << DimColor << "[e] add  [d] undo" << NoColor;
-  }
-
-  const auto &Inv = Reg.get<InventoryComp>(Entity).Inv;
-  if (AddedMaterials.empty()) {
-    // Show the item as it is now
-    drawItem(Scr, Inv.getItem(*ItemIdx), FirstRow, LastRow);
-    return;
-  }
-
-  // Added materials in order, then the preview of the imbued item
-  const auto &ItemDb = Crafter.getItemDbOrFail();
-  int Row = FirstRow;
-  for (const auto &Id : AddedMaterials) {
-    if (Row > LastRow) {
-      break;
-    }
-    Scr[Pos.Y + Row++][RX + 1] << CanCraftColor << cxxg::RWidth(ResWidth - 1)
-                               << "+ " << ItemDb.getItemProto(Id).Name
-                               << NoColor;
-  }
-  auto Preview = InvHandler.previewEnhanceItem(*ItemIdx, AddedMaterials);
-  if (!Preview) {
-    if (Row <= LastRow) {
-      Scr[Pos.Y + Row][RX + 1] << CanNotCraftColor << "Can not be combined"
-                               << NoColor;
-    }
-    return;
-  }
-  if (Row <= LastRow) {
-    Scr[Pos.Y + Row++][RX + 1] << HeaderColor << "Becomes:" << NoColor;
-  }
-  drawItem(Scr, *Preview, Row, LastRow);
-}
-
-void CraftingController::drawSalvageInfo(cxxg::Screen &Scr,
-                                         InventoryHandler &InvHandler) const {
-  (void)InvHandler;
-  const int MX = Pos.X + MidX;
-  const auto ItemIdx = getSelectedItemIdx();
-  if (!ItemIdx) {
-    Scr[Pos.Y + FirstRow][Pos.X + 2] << DimColor << "Nothing to salvage"
-                                     << NoColor;
-    return;
-  }
-
-  const auto &It = Reg.get<InventoryComp>(Entity).Inv.getItem(*ItemIdx);
-  int Row = FirstRow;
-  for (const auto &Result : InventoryHandler::getDismantleResults(It)) {
-    if (Row >= LastRow) {
-      break;
-    }
-    std::stringstream Count;
-    Count << Result.Amount << "x";
-    Scr[Pos.Y + Row++][MX] << CanCraftColor << cxxg::RWidth(MidWidth)
-                           << formatCountLine(Result.Name, Count.str(),
-                                              MidWidth)
-                           << NoColor;
-  }
-  Scr[Pos.Y + LastRow][MX + 1] << DimColor << "per item, " << It.StackSize
-                               << " in stack" << NoColor;
-
-  drawItem(Scr, It, FirstRow, LastRow);
 }
 
 } // namespace rogue::ui

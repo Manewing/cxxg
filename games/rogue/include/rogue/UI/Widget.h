@@ -19,6 +19,14 @@ public:
   virtual void setPos(cxxg::types::Position P) { Pos = P; }
 
   virtual bool handleInput(int Char) = 0;
+
+  /// Returns true if the widget handles \p Char itself, before the window
+  /// container uses it, e.g. the key to select the next window
+  virtual bool capturesKey(int Char) const {
+    (void)Char;
+    return false;
+  }
+
   virtual std::string getInteractMsg() const = 0;
   virtual void draw(cxxg::Screen &Scr) const = 0;
 

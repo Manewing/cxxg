@@ -76,6 +76,8 @@ struct Controls {
       'A', "Craft all", "Craft the recipe as often as possible"};
 
   // Work bench controls
+  static constexpr KeyOption NextTab = {cxxg::utils::KEY_TAB, "Next tab",
+                                        "Select the next tab"};
   static constexpr KeyOption SwitchColumn = {
       cxxg::utils::KEY_RIGHT, "Column", "Switch between items and materials"};
   static constexpr KeyOption AddMaterial = {'e', "Add",

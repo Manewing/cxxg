@@ -25,6 +25,10 @@ void ListSelect::selectElement(std::size_t ElemIdx) {
   }
 }
 
+void ListSelect::setSelectionColor(cxxg::types::TermColor Color) {
+  SelectionColor = Color;
+}
+
 std::size_t ListSelect::getSelectedElement() const { return SelectedElemIdx; }
 
 void ListSelect::selectNext() { selectElement(SelectedElemIdx + 1); }
@@ -80,15 +84,17 @@ void ListSelect::draw(cxxg::Screen &Scr) const {
     drawFrameElement(Scr, Element,
                      {static_cast<int>(Pos.X + Padding.X),
                       static_cast<int>(Pos.Y + ElemNum++ + Padding.Y)},
-                     AvailableSize.X, ElemIdx == SelectedElemIdx);
+                     AvailableSize.X, ElemIdx == SelectedElemIdx,
+                     SelectionColor);
   }
 }
 
 void ListSelect::drawFrameElement(cxxg::Screen &Scr, const Element &Elem,
                                   cxxg::types::Position Pos, unsigned Width,
-                                  bool IsSelected) {
+                                  bool IsSelected,
+                                  cxxg::types::TermColor SelectionColor) {
   if (IsSelected) {
-    Scr[Pos.Y][Pos.X] << ">";
+    Scr[Pos.Y][Pos.X] << SelectionColor << ">" << cxxg::types::Color::NONE;
   }
   Scr[Pos.Y][Pos.X + 1] << Elem.Color << cxxg::RWidth(Width - 1) << Elem.Text
                         << cxxg::types::Color::NONE;

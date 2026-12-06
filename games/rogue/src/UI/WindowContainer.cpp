@@ -38,7 +38,10 @@ WindowContainer::WindowContainer(cxxg::types::Position Pos,
 void WindowContainer::setSize(cxxg::types::Size Size) { this->Size = Size; }
 
 bool WindowContainer::handleInput(int Char) {
-  switch (Char) {
+  // The active window may handle keys of the container itself
+  const bool Captured =
+      hasActiveWindow() && getActiveWindow().capturesKey(Char);
+  switch (Captured ? -1 : Char) {
   case Controls::MoveWindow.Char:
     switchMoveActiveWindow(!MoveDeco);
     break;

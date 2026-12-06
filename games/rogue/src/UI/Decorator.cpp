@@ -18,6 +18,7 @@ void Decorator::setComp(std::shared_ptr<Widget> Comp) {
 }
 
 bool Decorator::handleInput(int Char) { return Comp->handleInput(Char); }
+bool Decorator::capturesKey(int Char) const { return Comp->capturesKey(Char); }
 
 std::string Decorator::getInteractMsg() const { return Comp->getInteractMsg(); }
 

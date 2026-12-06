@@ -17,6 +17,7 @@ public:
 
   void setPos(cxxg::types::Position Pos) override;
   bool handleInput(int Char) override;
+  bool capturesKey(int Char) const override;
   std::string getInteractMsg() const override;
   void draw(cxxg::Screen &Scr) const override;
 
@@ -64,6 +65,10 @@ public:
   explicit MoveDecorator(const std::shared_ptr<Widget> &Comp);
 
   bool handleInput(int Char) final;
+
+  /// While moving the window the container keeps all of its keys
+  bool capturesKey(int) const final { return false; }
+
   void draw(cxxg::Screen &Scr) const final;
 };
 

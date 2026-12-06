@@ -112,8 +112,13 @@ std::shared_ptr<Widget> makeHelpCombatWindow() {
 
 std::shared_ptr<Widget> makeHelpCraftingWindow() {
   std::stringstream SS;
-  SS << "All crafting is done at the work bench, choose Craft there. The "
-        "window has four tabs, switch between them with [1] to [4]:\n"
+  SS << "All crafting is done at the work bench, choose Craft there.\n"
+     << "\n"
+     << "Controls:\n"
+     << "[Tab] selects the next tab. The window has three columns, [<] and "
+        "[>] move between them, the focused column is highlighted. [^] and "
+        "[v] select in the focused column or scroll the result. [q] shows the "
+        "selected item of the focused column.\n"
      << "\n"
      << "Forge and Refine:\n"
      << "Craft items from recipes you know, Forge makes equipment and "
@@ -126,8 +131,9 @@ std::shared_ptr<Widget> makeHelpCraftingWindow() {
      << "Imbue:\n"
      << "Equipment and crafting bases can be enhanced with crafting "
         "materials, which add their properties to the item. Select the item, "
-        "switch to the materials with [>] and add them with [e]. The order "
-        "matters, the preview shows the resulting item. Imbue it with [x].\n"
+        "switch to the materials with [>] or [e] and add them with [e], [d] "
+        "removes the last one. The order matters, the result shows a preview "
+        "of the imbued item. Imbue it with [x].\n"
      << "\n"
      << "Salvage:\n"
      << "Dismantle items into crafting materials, one with [x] or the whole "

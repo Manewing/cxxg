@@ -25,9 +25,10 @@ public:
   };
 
 public:
-  static void drawFrameElement(cxxg::Screen &Scr, const Element &Elem,
-                               cxxg::types::Position Pos, unsigned Width,
-                               bool IsSelected);
+  static void drawFrameElement(
+      cxxg::Screen &Scr, const Element &Elem, cxxg::types::Position Pos,
+      unsigned Width, bool IsSelected,
+      cxxg::types::TermColor SelectionColor = cxxg::types::Color::NONE);
 
 public:
   ListSelect(cxxg::types::Position Pos, cxxg::types::Size Size,
@@ -36,6 +37,10 @@ public:
   void setElements(const std::vector<Element> &Elements);
   const std::vector<Element> &getElements() const;
   void selectElement(std::size_t ElemIdx);
+
+  /// Sets the color of the marker of the selected element
+  void setSelectionColor(cxxg::types::TermColor Color);
+
   std::size_t getSelectedElement() const;
   void selectNext();
   void selectPrev();
@@ -47,6 +52,7 @@ public:
 private:
   cxxg::types::Size Padding;
   std::size_t SelectedElemIdx = 0;
+  cxxg::types::TermColor SelectionColor = cxxg::types::Color::NONE;
   std::vector<Element> Elements;
 };
 

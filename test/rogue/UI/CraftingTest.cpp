@@ -1,5 +1,14 @@
 // Integration tests for the work bench: the crafting window driven by key
-// presses on the game's item, crafting and entity data
+// presses on the game's item, crafting and entity data. They render on an
+// 80x24 screen, the size rogue has to fit into.
+//
+// Controls of the window:
+//  - Tab selects the next tab: Forge, Refine, Imbue, Salvage
+//  - Left/right move the focus between the three columns, also to columns
+//    with nothing to select. The header of the focused column and its
+//    selection marker are highlighted.
+//  - Up/down select in the focused column, or scroll the result column
+//  - q shows the selected item of the focused column
 
 #include <cxxg/Screen.h>
 #include <gtest/gtest.h>
@@ -17,6 +26,7 @@
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Crafting.h>
 #include <rogue/UI/Item.h>
+#include <rogue/UI/Tooltip.h>
 #include <sstream>
 #include <utility>
 
@@ -27,8 +37,11 @@
 namespace {
 
 using rogue::ui::Controls;
+using rogue::ui::CraftingController;
 
 const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+
+constexpr cxxg::types::Size ScreenSize = {80, 24};
 
 class MessageListener {
 public:
@@ -91,30 +104,46 @@ public:
     ASSERT_TRUE(Ctrl.hasCraftingUI());
   }
 
+  const CraftingController &getWindow() {
+    const auto *Wdw = Ctrl.getWindowOfType<CraftingController>();
+    EXPECT_NE(Wdw, nullptr);
+    return *Wdw;
+  }
+
   void press(std::initializer_list<int> Keys) {
     for (const auto Key : Keys) {
       Ctrl.handleInput(Key);
     }
   }
 
-  /// Draws the crafting window and returns the screen as text
-  std::string render() {
-    Scr.clear();
-    const auto *Wdw = Ctrl.getWindowOfType<rogue::ui::CraftingController>();
-    if (!Wdw) {
-      return "";
+  /// Selects the tab with the given index, starting from the forge tab
+  void pressTab(unsigned Count) {
+    for (unsigned Idx = 0; Idx < Count; Idx++) {
+      press({Controls::NextTab.Char});
     }
-    Wdw->draw(Scr);
+  }
+
+  /// Draws the widget on a cleared screen and returns the screen as text
+  std::string render(const rogue::ui::Widget &Wdw) {
+    Scr.clear();
+    Wdw.draw(Scr);
     std::string Text;
     for (int Y = 0; Y < static_cast<int>(Scr.getSize().Y); Y++) {
       Text += std::as_const(Scr)[Y].getBuffer() + "\n";
     }
-    expectDrawnInside(*Wdw, Text);
+    return Text;
+  }
+
+  /// Draws the crafting window and checks that it stays inside its frame
+  std::string render() {
+    const auto &Wdw = getWindow();
+    const auto Text = render(Wdw);
+    expectDrawnInside(Wdw, Text);
     return Text;
   }
 
   /// Checks that nothing was drawn outside of the window
-  void expectDrawnInside(const rogue::ui::CraftingController &Wdw,
+  void expectDrawnInside(const CraftingController &Wdw,
                          const std::string &Text) {
     const auto Pos = Wdw.getPos();
     const auto Size = Wdw.getSize();
@@ -131,6 +160,59 @@ public:
         }
       }
     }
+  }
+
+  /// Returns the color of the header "[<Name>]" of a column, needs render()
+  cxxg::types::TermColor getHeaderColor(const std::string &Name) {
+    const int Y = getWindow().getPos().Y + 2;
+    const auto &Row = std::as_const(Scr)[Y];
+    const auto X = Row.getBuffer().find("[" + Name + "]");
+    if (X == std::string::npos) {
+      ADD_FAILURE() << "No header " << Name;
+      return cxxg::types::Color::NONE;
+    }
+    return Row.getColorInfo().at(X + 1);
+  }
+
+  /// Returns the color of the selection marker in front of \p Text, or nothing
+  /// if \p Text is not selected, needs render()
+  std::optional<cxxg::types::TermColor>
+  getMarkerColor(const std::string &Text) {
+    for (int Y = 0; Y < static_cast<int>(Scr.getSize().Y); Y++) {
+      const auto &Row = std::as_const(Scr)[Y];
+      const auto X = Row.getBuffer().find(Text);
+      if (X == std::string::npos) {
+        continue;
+      }
+      for (std::size_t Offset = 1; Offset <= 2 && Offset <= X; Offset++) {
+        if (Row.getBuffer().at(X - Offset) == '>') {
+          return Row.getColorInfo().at(X - Offset);
+        }
+      }
+      return std::nullopt;
+    }
+    ADD_FAILURE() << "Not on screen: " << Text;
+    return std::nullopt;
+  }
+
+  /// Returns the scroll markers of the result column, needs render()
+  std::pair<bool, bool> getScrollMarkers() {
+    const auto Pos = getWindow().getPos();
+    const auto Size = getWindow().getSize();
+    const int X = Pos.X + static_cast<int>(Size.X) - 2;
+    const int FirstY = Pos.Y + 3;
+    const int LastY = Pos.Y + static_cast<int>(Size.Y) - 4;
+    return {std::as_const(Scr)[FirstY].getBuffer().at(X) == '^',
+            std::as_const(Scr)[LastY].getBuffer().at(X) == 'v'};
+  }
+
+  /// Returns the text of the item tooltip opened with info, or nothing
+  std::string getTooltipText() {
+    const auto *Tooltip = Ctrl.getWindowOfType<rogue::ui::ItemTooltip>();
+    if (!Tooltip) {
+      return "";
+    }
+    return render(*Tooltip);
   }
 
   static bool contains(const std::string &Text, const std::string &Str) {
@@ -150,7 +232,7 @@ public:
   MessageListener Listener;
 
   std::stringstream Out;
-  cxxg::Screen Scr{cxxg::types::Size{100, 30}, Out, false};
+  cxxg::Screen Scr{ScreenSize, Out, false};
   rogue::ui::Controller Ctrl{Scr};
 };
 
@@ -173,6 +255,27 @@ TEST_F(CraftingUITest, WorkBenchOpensCraftingWindow) {
   ASSERT_EQ(Listener.CraftEvents.size(), 1);
   EXPECT_EQ(Listener.CraftEvents.at(0).Entity, Player);
   EXPECT_EQ(Listener.CraftEvents.at(0).Registry, &Reg);
+}
+
+TEST_F(CraftingUITest, WindowFitsAn80x24Terminal) {
+  learnRecipe("Leather Boots");
+  addItem("Leather Pants");
+  openWorkBench();
+
+  const auto &Wdw = getWindow();
+  EXPECT_GE(Wdw.getPos().Y, 2) << "Expect the HUD rows to stay visible";
+  EXPECT_LE(Wdw.getPos().X + int(Wdw.getSize().X), int(ScreenSize.X));
+  EXPECT_LE(Wdw.getPos().Y + int(Wdw.getSize().Y), int(ScreenSize.Y));
+
+  // Each tab is drawn inside of the window, see render()
+  for (unsigned Tab = 0; Tab < CraftingController::NumTabs; Tab++) {
+    render();
+    pressTab(1);
+  }
+
+  // The HUD shows the floor, health, mana and target in about 51 columns
+  // before the interaction hint
+  EXPECT_LE(Wdw.getInteractMsg().size(), 80u - 51u) << Wdw.getInteractMsg();
 }
 
 TEST_F(CraftingUITest, ForgeShowsKnownAndUnknownRecipes) {
@@ -220,6 +323,17 @@ TEST_F(CraftingUITest, CraftOnceAndAll) {
   EXPECT_EQ(Listener.Messages, RefMessages);
 }
 
+TEST_F(CraftingUITest, CraftFromAnyColumn) {
+  learnRecipe("Leather Boots");
+  addItem("Leather", 4);
+  addItem("Iron Scrap", 2);
+  openWorkBench();
+
+  press({Controls::MoveRight.Char, Controls::MoveRight.Char,
+         Controls::Craft.Char});
+  EXPECT_EQ(count("Leather Boots"), 1);
+}
+
 TEST_F(CraftingUITest, UnknownRecipeCanNotBeCrafted) {
   learnRecipe("Leather Boots");
   addItem("Leather", 20);
@@ -237,13 +351,122 @@ TEST_F(CraftingUITest, UnknownRecipeCanNotBeCrafted) {
   EXPECT_TRUE(contains(Listener.Messages.at(0), "do not know this recipe"));
 }
 
+TEST_F(CraftingUITest, TabSelectsTheNextTab) {
+  openWorkBench();
+  EXPECT_TRUE(contains(render(), "[Forge]"));
+
+  for (const auto *Name : {"[Refine]", "[Imbue]", "[Salvage]", "[Forge]"}) {
+    press({Controls::NextTab.Char});
+    EXPECT_TRUE(contains(render(), Name)) << "Expect the tab " << Name;
+  }
+
+  press({'2', '3', '4'});
+  EXPECT_TRUE(contains(render(), "[Forge]"))
+      << "Expect the number keys not to select tabs";
+}
+
+TEST_F(CraftingUITest, TabIsKeptFromTheWindowContainer) {
+  openWorkBench();
+  // Tab selects the next window of the container unless the active window
+  // handles it itself
+  EXPECT_TRUE(getWindow().capturesKey(Controls::NextTab.Char));
+  EXPECT_FALSE(getWindow().capturesKey(Controls::MoveRight.Char));
+}
+
+TEST_F(CraftingUITest, LeftRightMoveTheFocusBetweenColumns) {
+  learnRecipe("Leather Boots");
+  addItem("Leather", 5);
+  addItem("Iron Scrap", 12);
+  openWorkBench();
+  const auto Focus = CraftingController::FocusColor;
+  const auto Header = CraftingController::HeaderColor;
+  const auto Dim = CraftingController::DimColor;
+
+  render();
+  EXPECT_EQ(getHeaderColor("Recipes"), Focus);
+  EXPECT_EQ(getHeaderColor("Ingredients"), Header);
+  EXPECT_EQ(getHeaderColor("Result"), Header);
+  EXPECT_EQ(getMarkerColor("Leather Boots"), Focus);
+  EXPECT_EQ(getMarkerColor("Leather    "), Dim)
+      << "Expect the selection of other columns to stay visible, dimmed";
+
+  press({Controls::MoveRight.Char});
+  render();
+  EXPECT_EQ(getHeaderColor("Recipes"), Header);
+  EXPECT_EQ(getHeaderColor("Ingredients"), Focus);
+  EXPECT_EQ(getMarkerColor("Leather Boots"), Dim);
+  EXPECT_EQ(getMarkerColor("Leather    "), Focus);
+
+  // The focus stops at the last column
+  press({Controls::MoveRight.Char, Controls::MoveRight.Char});
+  render();
+  EXPECT_EQ(getHeaderColor("Ingredients"), Header);
+  EXPECT_EQ(getHeaderColor("Result"), Focus);
+  EXPECT_TRUE(contains(render(), "[^v] scroll"));
+
+  // And at the first one
+  press({Controls::MoveLeft.Char, Controls::MoveLeft.Char,
+         Controls::MoveLeft.Char});
+  render();
+  EXPECT_EQ(getHeaderColor("Recipes"), Focus);
+  EXPECT_EQ(getHeaderColor("Result"), Header);
+}
+
+TEST_F(CraftingUITest, FocusMovesToColumnsWithNothingToSelect) {
+  openWorkBench();
+  pressTab(3);
+  EXPECT_TRUE(contains(render(), "Nothing to salvage"));
+
+  press({Controls::MoveRight.Char});
+  render();
+  EXPECT_EQ(getHeaderColor("Items"), CraftingController::HeaderColor);
+  EXPECT_EQ(getHeaderColor("You get"), CraftingController::FocusColor);
+
+  press({Controls::MoveRight.Char});
+  render();
+  EXPECT_EQ(getHeaderColor("You get"), CraftingController::HeaderColor);
+  EXPECT_EQ(getHeaderColor("Item"), CraftingController::FocusColor);
+}
+
+TEST_F(CraftingUITest, UpDownSelectInTheFocusedColumn) {
+  learnRecipe("Leather Boots");
+  learnRecipe("Leather Pants");
+  addItem("Leather", 5);
+  addItem("Iron Scrap", 12);
+  openWorkBench();
+
+  // Select the second ingredient, the recipe stays selected
+  press({Controls::MoveRight.Char, Controls::MoveDown.Char});
+  render();
+  EXPECT_TRUE(getMarkerColor("Leather Boots"));
+  EXPECT_FALSE(getMarkerColor("Leather    "));
+  EXPECT_TRUE(getMarkerColor("Iron Scrap"));
+
+  // Info shows the selected ingredient
+  press({Controls::Info.Char});
+  EXPECT_TRUE(contains(getTooltipText(), "Iron Scrap"));
+}
+
+TEST_F(CraftingUITest, InfoShowsTheItemOfTheFocusedColumn) {
+  learnRecipe("Leather Boots");
+  openWorkBench();
+
+  press({Controls::Info.Char});
+  EXPECT_TRUE(contains(getTooltipText(), "Leather Boots"));
+  press({Controls::CloseWindow.Char});
+
+  press({Controls::MoveRight.Char, Controls::Info.Char});
+  EXPECT_TRUE(contains(getTooltipText(), "Leather"));
+  EXPECT_FALSE(contains(getTooltipText(), "Leather Boots"));
+}
+
 TEST_F(CraftingUITest, RefineMaterials) {
   learnRecipe("Leather");
   learnRecipe("Leather Boots");
   addItem("Leather Scrap", 7);
   openWorkBench();
 
-  press({'2'});
+  pressTab(1);
   auto Text = render();
   EXPECT_TRUE(contains(Text, "[Refine]"));
   EXPECT_TRUE(contains(Text, "Leather (2)"));
@@ -262,7 +485,7 @@ TEST_F(CraftingUITest, ImbueItemWithPreview) {
   addItem("Blueberry", 3);
   openWorkBench();
 
-  press({'3'});
+  pressTab(2);
   auto Text = render();
   EXPECT_TRUE(contains(Text, "[Imbue]"));
   EXPECT_TRUE(contains(Text, "Leather Pants"));
@@ -298,12 +521,100 @@ TEST_F(CraftingUITest, ImbueItemWithPreview) {
   EXPECT_EQ(Listener.Messages, RefMessages);
 }
 
+TEST_F(CraftingUITest, ImbueResultIsAHintUntilMaterialsAreAdded) {
+  addItem("Small Sword");
+  addItem("Vampiric Shard");
+  openWorkBench();
+
+  pressTab(2);
+  auto Text = render();
+  EXPECT_TRUE(contains(Text, "Add materials to see")) << Text;
+  EXPECT_FALSE(contains(Text, "A small sword"))
+      << "Expect no item text before materials are added\n"
+      << Text;
+
+  press({Controls::MoveRight.Char, Controls::AddMaterial.Char});
+  Text = render();
+  EXPECT_FALSE(contains(Text, "Add materials to see")) << Text;
+  EXPECT_TRUE(contains(Text, "Becomes:"));
+  EXPECT_TRUE(contains(Text, "A small sword"));
+}
+
+TEST_F(CraftingUITest, EnterInTheItemsSwitchesToTheMaterials) {
+  addItem("Small Sword");
+  addItem("Vampiric Shard");
+  openWorkBench();
+
+  pressTab(2);
+  press({Controls::AddMaterial.Char});
+  auto Text = render();
+  EXPECT_EQ(getHeaderColor("Materials"), CraftingController::FocusColor);
+  EXPECT_FALSE(contains(Text, "+ Vampiric Shard"))
+      << "Expect enter in the items not to add a material";
+
+  press({Controls::AddMaterial.Char});
+  EXPECT_TRUE(contains(render(), "+ Vampiric Shard"));
+}
+
+TEST_F(CraftingUITest, ImbueResultScrolls) {
+  addItem("Small Sword");
+  addItem("Leather Pants");
+  addItem("Vampiric Shard", 12);
+  openWorkBench();
+
+  pressTab(2);
+  press({Controls::MoveRight.Char});
+  for (int Idx = 0; Idx < 12; Idx++) {
+    press({Controls::AddMaterial.Char});
+  }
+  press({Controls::MoveRight.Char});
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(false, true))
+      << "Expect a marker that there is more below";
+  EXPECT_TRUE(contains(render(), "+ Vampiric Shard"));
+  EXPECT_FALSE(contains(render(), "Dismantle"));
+
+  press({Controls::MoveDown.Char});
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(true, true));
+
+  // Scrolling stops at the end of the result
+  for (int Idx = 0; Idx < 50; Idx++) {
+    press({Controls::MoveDown.Char});
+  }
+  auto Text = render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(true, false));
+  EXPECT_TRUE(contains(Text, "Dismantle")) << Text;
+
+  press({Controls::MoveUp.Char});
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(true, true))
+      << "Expect one up to leave the end";
+  for (int Idx = 0; Idx < 50; Idx++) {
+    press({Controls::MoveUp.Char});
+  }
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(false, true));
+
+  // Selecting another item drops the added materials and starts at the top
+  press({Controls::MoveDown.Char});
+  render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(true, true))
+      << "Expect up and down to scroll while the result has the focus";
+  press({Controls::MoveLeft.Char, Controls::MoveLeft.Char,
+         Controls::MoveDown.Char});
+  auto Text2 = render();
+  EXPECT_EQ(getScrollMarkers(), std::make_pair(false, false));
+  EXPECT_TRUE(contains(Text2, "Add materials to see")) << Text2;
+}
+
 TEST_F(CraftingUITest, ImbueUndoMaterial) {
   addItem("Small Sword");
   addItem("Vampiric Shard");
   openWorkBench();
 
-  press({'3', Controls::MoveRight.Char, Controls::AddMaterial.Char,
+  pressTab(2);
+  press({Controls::MoveRight.Char, Controls::AddMaterial.Char,
          Controls::RemoveMaterial.Char});
   EXPECT_FALSE(contains(render(), "+ Vampiric Shard"));
   press({Controls::Imbue.Char});
@@ -318,7 +629,7 @@ TEST_F(CraftingUITest, SalvageItems) {
   addItem("Iron Band", 3);
   openWorkBench();
 
-  press({'4'});
+  pressTab(3);
   auto Text = render();
   EXPECT_TRUE(contains(Text, "[Salvage]"));
   EXPECT_TRUE(contains(Text, "Leather Scrap"));
