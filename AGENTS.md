@@ -112,6 +112,9 @@ reading the implementation.
   `test/<game>/` or `test/lib/`. Name each test for its scenario and expected
   behavior. Cover relevant boundaries, empty inputs and errors. Keep each test
   focused on one behavior and use as many related assertions as it needs.
+- Leave the coverage higher than you found it. Test the code a change adds or
+  touches, even if it was untested before; parts of Rogue are hardly tested
+  yet, like the UI windows and the systems.
 - Keep setup small and inputs visible. Use a table of inputs and expected
   results when each case runs the same steps. If an `if/else` chooses the
   action or assertion, split the cases. A few repeated setup lines are fine
