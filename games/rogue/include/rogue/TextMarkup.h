@@ -2,6 +2,7 @@
 #define ROGUE_TEXT_MARKUP_H
 
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -76,6 +77,14 @@ std::string escape(std::string_view Text);
 
 /// Returns \p Text, escaped, in the tag \p T
 std::string tagged(Tag T, std::string_view Text);
+
+/// Returns the values, written to a stream one after the other, in the tag
+/// \p T, e.g. `taggedValue(Tag::Heal, 18, "HP")` is `{heal}18HP{/}`
+template <typename... Ts> std::string taggedValue(Tag T, const Ts &...Values) {
+  std::ostringstream SS;
+  (SS << ... << Values);
+  return tagged(T, SS.str());
+}
 
 } // namespace rogue::markup
 

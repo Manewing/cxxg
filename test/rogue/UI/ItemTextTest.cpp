@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 #include <rogue/ItemDatabase.h>
+#include <rogue/Random.h>
 #include <rogue/TextMarkup.h>
 #include <rogue/UI/Item.h>
 
@@ -37,7 +38,7 @@ TEST_F(ItemTextTest, EffectsComeBeforeTheDescription) {
       getText("Minor Health Potion"),
       "{consumable}Consumable{/}\n"
       "{header}Use:{/}\n"
-      "- Heals for 18HP\n"
+      "- Heals for {heal}18HP{/}\n"
       "{description}This entry-level potion offers a modest restoration of "
       "health, making it a valuable asset for those embarking on their "
       "initial quests. Its instability, however, limits its "
@@ -67,8 +68,8 @@ TEST_F(ItemTextTest, CraftingOnlyEffectsHaveTheirOwnSection) {
             "- 1x Rune Stone\n"
             "{crafting_only}Crafting only:{/}\n"
             "{header}Skill:{/} 12AP {mana}10MP{/}\n"
-            "- Sweeping Strike I: Hits all surrounding enemies with 70% "
-            "melee damage.\n"
+            "- Sweeping Strike I: Hits all surrounding enemies with "
+            "{damage}70% melee damage{/}.\n"
             "{description}Rune spell that strikes targets in the surrounding "
             "area{/}");
 }
@@ -81,7 +82,8 @@ TEST_F(ItemTextTest, EnhanceFilterFollowsTheType) {
             "- 1x Rune Stone\n"
             "{crafting_only}Crafting only:{/}\n"
             "{header}Adjacent skill:{/} 15AP {mana}10MP{/}\n"
-            "- Smite I: Smite a single target with 250% melee damage.\n"
+            "- Smite I: Smite a single target with {damage}250% melee "
+            "damage{/}.\n"
             "{description}A rune spell that smites the target with enormous "
             "power{/}");
 }
@@ -99,6 +101,21 @@ TEST_F(ItemTextTest, PlainTextHasNoTags) {
             "Dismantle:\n"
             "- 2x Iron Scrap\n"
             "A shield of wood");
+}
+
+TEST_F(ItemTextTest, EveryItemTextReadsWithoutLeftoverMarkup) {
+  // The data has no braces, a "{" in the plain text is a misspelled tag or a
+  // missed escape. Enchanted rolls add the effects of their enchantments.
+  rogue::random::seed(1);
+  for (const auto &[Id, Proto] : ItemDb.getItemProtos()) {
+    for (int Roll = 0; Roll < 10; Roll++) {
+      const auto It = ItemDb.createItem(Id, /*Count=*/1,
+                                        /*AllowEnchanting=*/Roll > 0);
+      const auto Plain = rogue::markup::toPlainText(rogue::ui::getItemText(It));
+      EXPECT_EQ(Plain.find('{'), std::string::npos) << Proto.Name << ":\n"
+                                                    << Plain;
+    }
+  }
 }
 
 } // namespace

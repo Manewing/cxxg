@@ -11,6 +11,7 @@
 #include <rogue/Level.h>
 #include <rogue/Random.h>
 #include <rogue/Systems/CombatSystem.h>
+#include <rogue/TextMarkup.h>
 #include <sstream>
 
 namespace rogue {
@@ -33,11 +34,11 @@ std::string getDmgDescription(StatValue Phys, StatValue Magic, StatValue APCost,
   SS << Type << " ";
   const char *Pred = "";
   if (Phys > 0) {
-    SS << Pred << Phys << " phys.";
+    SS << Pred << markup::taggedValue(markup::Tag::Damage, Phys, " phys.");
     Pred = " ";
   }
   if (Magic > 0) {
-    SS << Pred << Magic << " magic";
+    SS << Pred << markup::taggedValue(markup::Tag::Damage, Magic, " magic");
     Pred = " ";
   }
   SS << " dmg.";
@@ -45,7 +46,7 @@ std::string getDmgDescription(StatValue Phys, StatValue Magic, StatValue APCost,
     SS << " " << APCost << "AP";
   }
   if (ManaCost > 0) {
-    SS << " " << ManaCost << "MP";
+    SS << " " << markup::taggedValue(markup::Tag::Mana, ManaCost, "MP");
   }
   return SS.str();
 }
@@ -119,7 +120,8 @@ std::string ManaItemEffect::getName() const { return "Mana"; }
 
 std::string ManaItemEffect::getDescription() const {
   std::stringstream SS;
-  SS << "Restores " << Amount << " mana.";
+  SS << "Restores " << markup::taggedValue(markup::Tag::Mana, Amount, " mana")
+     << ".";
   return SS.str();
 }
 
@@ -149,7 +151,10 @@ std::string SweepingStrikeEffect::getName() const { return Name; }
 std::string SweepingStrikeEffect::getDescription() const {
   std::stringstream SS;
   SS << "Hits all surrounding enemies with "
-     << static_cast<unsigned>(DamagePercent) << "% melee damage.";
+     << markup::taggedValue(markup::Tag::Damage,
+                            static_cast<unsigned>(DamagePercent),
+                            "% melee damage")
+     << ".";
   return SS.str();
 }
 
@@ -198,8 +203,11 @@ std::string SmiteEffect::getName() const { return Name; }
 
 std::string SmiteEffect::getDescription() const {
   std::stringstream SS;
-  SS << "Smite a single target with " << static_cast<unsigned>(DamagePercent)
-     << "% melee damage.";
+  SS << "Smite a single target with "
+     << markup::taggedValue(markup::Tag::Damage,
+                            static_cast<unsigned>(DamagePercent),
+                            "% melee damage")
+     << ".";
   return SS.str();
 }
 
@@ -260,11 +268,15 @@ std::string DiscAreaHitEffect::getDescription() const {
      << " tile radius";
   const char *Pred = " for ";
   if (MagicDamage > 0) {
-    SS << Pred << static_cast<unsigned>(MagicDamage) << " magic";
+    SS << Pred
+       << markup::taggedValue(markup::Tag::Damage,
+                              static_cast<unsigned>(MagicDamage), " magic");
     Pred = " and ";
   }
   if (PhysDamage > 0) {
-    SS << Pred << static_cast<unsigned>(PhysDamage) << " phys.";
+    SS << Pred
+       << markup::taggedValue(markup::Tag::Damage,
+                              static_cast<unsigned>(PhysDamage), " phys.");
     Pred = " and ";
   }
   if (MagicDamage > 0 || PhysDamage > 0) {
@@ -480,7 +492,7 @@ std::string SpawnEntityEffect::getName() const { return "Spawn " + EntityName; }
 
 std::string SpawnEntityEffect::getDescription() const {
   std::stringstream SS;
-  SS << "Spawns " << EntityName;
+  SS << "Spawns " << markup::escape(EntityName);
   if (Chance != 0) {
     SS << " with " << Chance * 100 << "% chance.";
   }

@@ -107,7 +107,8 @@ struct TestDiminishingReturnsValueGenBuff
   }
 
   std::string getDescription() const {
-    return "Description: " + getParamDescription("Inc. by ", "<;>", "P");
+    return "Description: " + getParamDescription("Inc. by ", "<;>", "P",
+                                                 rogue::markup::Tag::Heal);
   }
 };
 
@@ -117,7 +118,8 @@ TEST(BuffsTest, DiminishingReturnsValueGenBuffText) {
 
   EXPECT_EQ(TB.getApplyDesc(), "Apply: Inc. by 0.5 P<;>");
   EXPECT_EQ(TB.getDescription(),
-            "Description: Inc. by 0.5 P every 2 ticks, for 10 ticks (2.5P)<;>");
+            "Description: Inc. by {heal}0.5 P{/} every 2 ticks, for 10 ticks "
+            "(2.5P)<;>");
   TB.init(0.2, 4.0, 2);
 }
 
@@ -413,6 +415,43 @@ TEST(BuffsTest, InvisibilityBuffCompAddRemove) {
   EXPECT_FALSE(A.remove(B));
   EXPECT_EQ(A.TicksLeft, 5);
   EXPECT_EQ(B.TicksLeft, 5);
+}
+
+TEST(BuffsTest, ValueGenBuffsTagTheAmountByMeaning) {
+  rogue::PoisonDebuffComp Poison;
+  Poison.init(0.5, 10.0, 2);
+  EXPECT_EQ(Poison.getDescription(),
+            "Poison reduces health by {damage}0.5 "
+            "HP{/} every 2 ticks, for 10 ticks (2.5HP)");
+  rogue::BleedingDebuffComp Bleeding;
+  Bleeding.init(0.5, 10.0, 2);
+  EXPECT_EQ(Bleeding.getDescription(),
+            "Bleeding reduces health by {damage}0.5 HP{/} every 2 ticks, for "
+            "10 ticks (2.5HP)");
+  rogue::HealthRegenBuffComp Health;
+  Health.init(0.5, 10.0, 2);
+  EXPECT_EQ(Health.getDescription(), "Health increased by {heal}0.5 HP{/} "
+                                     "every 2 ticks, for 10 ticks (2.5HP)");
+  rogue::ManaRegenBuffComp Mana;
+  Mana.init(0.5, 10.0, 2);
+  EXPECT_EQ(Mana.getDescription(), "Mana increased by {mana}0.5 MP{/} every 2 "
+                                   "ticks, for 10 ticks (2.5MP)");
+}
+
+TEST(BuffsTest, ApplyTextsStayPlainForTheHistory) {
+  rogue::PoisonDebuffComp Poison;
+  Poison.init(0.5, 10.0, 2);
+  EXPECT_EQ(Poison.getApplyDesc(), "Poison damage taken 0.5 HP");
+}
+
+TEST(BuffsTest, LifeStealTagsWhatItHeals) {
+  rogue::LifeStealBuffComp A;
+  A.Percent = 10;
+  A.BonusHP = 5;
+  EXPECT_EQ(A.getDescription(),
+            "Life steal {heal}10%{/} of damage {heal}+5 HP{/}");
+  A.BonusHP = 0;
+  EXPECT_EQ(A.getDescription(), "Life steal {heal}10%{/} of damage");
 }
 
 } // namespace

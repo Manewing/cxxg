@@ -123,11 +123,14 @@ std::string DiminishingReturnsValueGenBuff::getParamApplyDesc(
 
 std::string DiminishingReturnsValueGenBuff::getParamDescription(
     std::string_view Prologue, std::string_view Epilogue,
-    std::string_view ValuePointName) const {
+    std::string_view ValuePointName, markup::Tag ValueTag) const {
   std::stringstream SS;
-  SS << Prologue << std::setprecision(2) << TickAmount << " " << ValuePointName
-     << " every " << TickPeriod << " ticks, for " << totalTicksLeft()
-     << " ticks (" << total() << ValuePointName << ")" << Epilogue;
+  SS << Prologue
+     << markup::taggedValue(ValueTag, std::setprecision(2), TickAmount, " ",
+                            ValuePointName)
+     << std::setprecision(2) << " every " << TickPeriod << " ticks, for "
+     << totalTicksLeft() << " ticks (" << total() << ValuePointName << ")"
+     << Epilogue;
   return SS.str();
 }
 
@@ -177,7 +180,8 @@ std::string PoisonDebuffComp::getApplyDesc() const {
 }
 
 std::string PoisonDebuffComp::getDescription() const {
-  return getParamDescription("Poison reduces health by ", "", "HP");
+  return getParamDescription("Poison reduces health by ", "", "HP",
+                             markup::Tag::Damage);
 }
 
 std::string BleedingDebuffComp::getName() const { return "Bleeding debuff"; }
@@ -187,7 +191,8 @@ std::string BleedingDebuffComp::getApplyDesc() const {
 }
 
 std::string BleedingDebuffComp::getDescription() const {
-  return getParamDescription("Bleeding reduces health by ", "", "HP");
+  return getParamDescription("Bleeding reduces health by ", "", "HP",
+                             markup::Tag::Damage);
 }
 
 std::string HealthRegenBuffComp::getName() const {
@@ -199,7 +204,8 @@ std::string HealthRegenBuffComp::getApplyDesc() const {
 }
 
 std::string HealthRegenBuffComp::getDescription() const {
-  return getParamDescription("Health increased by ", "", "HP");
+  return getParamDescription("Health increased by ", "", "HP",
+                             markup::Tag::Heal);
 }
 
 std::string ManaRegenBuffComp::getName() const {
@@ -211,7 +217,7 @@ std::string ManaRegenBuffComp::getApplyDesc() const {
 }
 
 std::string ManaRegenBuffComp::getDescription() const {
-  return getParamDescription("Mana increased by ", "", "MP");
+  return getParamDescription("Mana increased by ", "", "MP", markup::Tag::Mana);
 }
 
 std::string BlindedDebuffComp::getName() const { return "Blinded"; }
@@ -422,10 +428,11 @@ std::string LifeStealBuffComp::getDescription() const {
   std::stringstream SS;
   SS << "Life steal";
   if (Percent) {
-    SS << " " << Percent << "% of damage";
+    SS << " " << markup::taggedValue(markup::Tag::Heal, Percent, "%")
+       << " of damage";
   }
   if (BonusHP) {
-    SS << " +" << BonusHP << " HP";
+    SS << " " << markup::taggedValue(markup::Tag::Heal, "+", BonusHP, " HP");
   }
   return SS.str();
 }

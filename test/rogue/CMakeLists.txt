@@ -3,6 +3,7 @@ set(SOURCES
   Components/HelpersTest.cpp
   ContextTest.cpp
   CraftingSystemTest.cpp
+  EffectDescriptionTest.cpp
   EntityDatabaseHelpersTest.cpp
   EntityDatabaseTest.cpp
   EntityFactoryTest.cpp

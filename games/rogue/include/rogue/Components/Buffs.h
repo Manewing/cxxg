@@ -7,6 +7,7 @@
 #include <rogue/Components/Helpers.h>
 #include <rogue/Components/LOS.h>
 #include <rogue/Components/Stats.h>
+#include <rogue/TextMarkup.h>
 #include <string>
 #include <string_view>
 
@@ -75,9 +76,12 @@ protected:
   std::string getParamApplyDesc(std::string_view Prologue,
                                 std::string_view Epilogue,
                                 std::string_view ValuePointName) const;
+  /// Returns the description with the amount per tick in the tag \p ValueTag,
+  /// see TextMarkup.h
   std::string getParamDescription(std::string_view Prologue,
                                   std::string_view Epilogue,
-                                  std::string_view ValuePointName) const;
+                                  std::string_view ValuePointName,
+                                  markup::Tag ValueTag) const;
 
 public:
   /// Amount of regeneration/reduction per tick period

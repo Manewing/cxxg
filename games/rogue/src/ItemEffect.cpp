@@ -2,6 +2,7 @@
 #include <rogue/Context.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffect.h>
+#include <rogue/TextMarkup.h>
 #include <sstream>
 
 namespace rogue {
@@ -29,7 +30,7 @@ std::string HealItemEffect::getName() const { return "Heal"; }
 
 std::string HealItemEffect::getDescription() const {
   std::stringstream SS;
-  SS << "Heals for " << Amount << "HP";
+  SS << "Heals for " << markup::taggedValue(markup::Tag::Heal, Amount, "HP");
   return SS.str();
 }
 
@@ -68,7 +69,7 @@ std::string DamageItemEffect::getName() const { return "Damage"; }
 
 std::string DamageItemEffect::getDescription() const {
   std::stringstream SS;
-  SS << "Deals " << Amount << " damage";
+  SS << "Deals " << markup::taggedValue(markup::Tag::Damage, Amount, " damage");
   return SS.str();
 }
 
