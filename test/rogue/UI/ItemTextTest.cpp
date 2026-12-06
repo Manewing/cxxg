@@ -54,7 +54,7 @@ TEST_F(ItemTextTest, ItemWithoutEffectsHasNoDividers) {
 TEST_F(ItemTextTest, DismantleListsOneResultPerLine) {
   EXPECT_EQ(getText("Wooden Shield"), "{equipment}Shield{/}\n"
                                       "{header}Equip:{/}\n"
-                                      "- Chance to block 10%\n"
+                                      "- Chance to block {defense}10%{/}\n"
                                       "{header}Dismantle:{/}\n"
                                       "- 2x Iron Scrap\n"
                                       "{description}A shield of wood{/}");
@@ -67,7 +67,7 @@ TEST_F(ItemTextTest, CraftingOnlyEffectsHaveTheirOwnSection) {
             "{header}Dismantle:{/}\n"
             "- 1x Rune Stone\n"
             "{crafting_only}Crafting only:{/}\n"
-            "{header}Skill:{/} 12AP {mana}10MP{/}\n"
+            "{header}Skill:{/} {ap}12AP{/} {mana}10MP{/}\n"
             "- Sweeping Strike I: Hits all surrounding enemies with "
             "{damage}70% melee damage{/}.\n"
             "{description}Rune spell that strikes targets in the surrounding "
@@ -81,7 +81,7 @@ TEST_F(ItemTextTest, EnhanceFilterFollowsTheType) {
             "{header}Dismantle:{/}\n"
             "- 1x Rune Stone\n"
             "{crafting_only}Crafting only:{/}\n"
-            "{header}Adjacent skill:{/} 15AP {mana}10MP{/}\n"
+            "{header}Adjacent skill:{/} {ap}15AP{/} {mana}10MP{/}\n"
             "- Smite I: Smite a single target with {damage}250% melee "
             "damage{/}.\n"
             "{description}A rune spell that smites the target with enormous "

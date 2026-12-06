@@ -6,7 +6,7 @@ namespace rogue::markup {
 
 namespace {
 
-constexpr std::array<std::pair<Tag, std::string_view>, 20> TagNames = {{
+constexpr std::array<std::pair<Tag, std::string_view>, 23> TagNames = {{
     {Tag::Header, "header"},
     {Tag::Description, "description"},
     {Tag::CraftingOnly, "crafting_only"},
@@ -14,6 +14,9 @@ constexpr std::array<std::pair<Tag, std::string_view>, 20> TagNames = {{
     {Tag::Heal, "heal"},
     {Tag::Mana, "mana"},
     {Tag::Health, "health"},
+    {Tag::ActionPoints, "ap"},
+    {Tag::Stats, "stats"},
+    {Tag::Defense, "defense"},
     {Tag::Quest, "quest"},
     {Tag::Consumable, "consumable"},
     {Tag::Crafting, "crafting"},

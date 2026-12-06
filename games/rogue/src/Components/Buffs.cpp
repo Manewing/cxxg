@@ -134,12 +134,37 @@ std::string DiminishingReturnsValueGenBuff::getParamDescription(
   return SS.str();
 }
 
+namespace {
+
+/// Returns the stats that are not zero, each tagged, e.g.
+/// "{stats}Str: 2{/}, {stats}Vit: 1{/}", or "Nothing" if all are zero. Lists
+/// the stats in the order of StatPoints::dump().
+std::string getStatsMarkup(const StatPoints &Points) {
+  const std::pair<const char *, StatPoint> Stats[] = {
+      {"Int", Points.Int},
+      {"Str", Points.Str},
+      {"Dex", Points.Dex},
+      {"Vit", Points.Vit},
+  };
+  std::string Text;
+  for (const auto &[Name, Value] : Stats) {
+    if (Value == 0) {
+      continue;
+    }
+    if (!Text.empty()) {
+      Text += ", ";
+    }
+    Text += markup::taggedValue(markup::Tag::Stats, Name, ": ", Value);
+  }
+  return Text.empty() ? "Nothing" : Text;
+}
+
+} // namespace
+
 std::string StatsBuffComp::getName() const { return "Stats buff"; }
 
 std::string StatsBuffComp::getDescription() const {
-  std::stringstream SS;
-  Bonus.dump(SS, /*DumpZero=*/false);
-  return SS.str();
+  return getStatsMarkup(Bonus);
 }
 
 std::string StatsTimedBuffComp::getName() const { return "Timed stats buff"; }
@@ -264,11 +289,13 @@ std::string ArmorBuffComp::getDescription() const {
   std::stringstream SS;
   const char *Pred = "";
   if (PhysArmor > 0) {
-    SS << Pred << PhysArmor << " Armor";
+    SS << Pred
+       << markup::taggedValue(markup::Tag::Defense, PhysArmor, " Armor");
     Pred = ", ";
   }
   if (MagicArmor > 0) {
-    SS << Pred << MagicArmor << " Magic Armor";
+    SS << Pred
+       << markup::taggedValue(markup::Tag::Defense, MagicArmor, " Magic Armor");
     Pred = ", ";
   }
   auto Str = SS.str();
@@ -332,7 +359,8 @@ std::string BlockBuffComp::getName() const { return "Chance to block"; }
 
 std::string BlockBuffComp::getDescription() const {
   std::stringstream SS;
-  SS << "Chance to block " << BlockChance << "%";
+  SS << "Chance to block "
+     << markup::taggedValue(markup::Tag::Defense, BlockChance, "%");
   return SS.str();
 }
 
@@ -374,9 +402,9 @@ std::string StatsBuffPerHitComp::getDescription() const {
   SS << "Upon hit: " << SBC.getDescription() << " for " << TickPeriod
      << " ticks,  max stacks " << MaxStacks;
   if (Stacks) {
-    SS << " (" << Stacks << ");\n    (";
-    getEffectiveBuff(Stacks).Bonus.dump(SS, false);
-    SS << ") " << TicksLeft << " ticks left";
+    SS << " (" << Stacks << ");\n    ("
+       << getStatsMarkup(getEffectiveBuff(Stacks).Bonus) << ") " << TicksLeft
+       << " ticks left";
   }
 
   return SS.str();

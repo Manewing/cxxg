@@ -38,12 +38,13 @@ TEST(BuffsWindowTest, BuffsAreMarkedAndAttacksTagged) {
   Melee.APCost = 10;
   Melee.ManaCost = 2;
 
-  EXPECT_EQ(getBuffsText(Reg, Entity),
-            "{buff}+{/} Chance to block 10%\n"
-            "{debuff}-{/} Poison reduces health by {damage}0.5 HP{/} every 2 "
-            "ticks, for 10 ticks (2.5HP)\n"
-            "{header}Melee:{/} {damage}10 phys. dmg.{/} (eff. 10), 10AP, "
-            "{mana}2MP{/}");
+  EXPECT_EQ(
+      getBuffsText(Reg, Entity),
+      "{buff}+{/} Chance to block {defense}10%{/}\n"
+      "{debuff}-{/} Poison reduces health by {damage}0.5 HP{/} every 2 "
+      "ticks, for 10 ticks (2.5HP)\n"
+      "{header}Melee:{/} {damage}10 phys. dmg.{/} (eff. 10), {ap}10AP{/}, "
+      "{mana}2MP{/}");
 }
 
 TEST(BuffsWindowTest, UpdateShowsBuffsAddedAfterOpening) {

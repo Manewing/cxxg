@@ -31,6 +31,12 @@ enum class Tag {
   Heal,
   Mana,
   Health,
+  /// Action points, e.g. the cost of an attack
+  ActionPoints,
+  /// Stat points, e.g. "Str: 2"
+  Stats,
+  /// Armor and the chance to block
+  Defense,
   /// Item types
   Quest,
   Consumable,

@@ -21,6 +21,9 @@ struct Theme {
   /// The HUD's colors of full mana and health
   Color Mana = Rgb{10, 140, 250};
   Color Health = Rgb{135, 250, 10};
+  Color ActionPoints = Rgb{240, 150, 50};
+  Color Stats = Rgb{190, 120, 230};
+  Color Defense = Rgb{60, 190, 170};
 
   /// Item types, all equipment slots share one color
   Color Quest = Rgb{195, 196, 90};

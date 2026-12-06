@@ -35,7 +35,7 @@ void addAttackLine(std::stringstream &SS, std::string_view Name,
     Pred = ", ";
   }
   if (Effective.APCost > 0) {
-    SS << Pred << Effective.APCost << "AP";
+    SS << Pred << taggedValue(Tag::ActionPoints, Effective.APCost, "AP");
     Pred = ", ";
   }
   if (Effective.ManaCost > 0) {

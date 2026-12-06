@@ -43,7 +43,7 @@ std::string getDmgDescription(StatValue Phys, StatValue Magic, StatValue APCost,
   }
   SS << " dmg.";
   if (APCost > 0) {
-    SS << " " << APCost << "AP";
+    SS << " " << markup::taggedValue(markup::Tag::ActionPoints, APCost, "AP");
   }
   if (ManaCost > 0) {
     SS << " " << markup::taggedValue(markup::Tag::Mana, ManaCost, "MP");

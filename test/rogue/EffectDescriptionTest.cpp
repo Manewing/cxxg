@@ -23,14 +23,14 @@ TEST(EffectDescriptionTest, ManaTagsTheAmount) {
   EXPECT_EQ(ManaItemEffect(5).getDescription(), "Restores {mana}5 mana{/}.");
 }
 
-TEST(EffectDescriptionTest, MeleeTagsDamageAndManaCost) {
+TEST(EffectDescriptionTest, MeleeTagsDamageAndCosts) {
   MeleeAttackComp Comp;
   Comp.PhysDamage = 5;
   Comp.MagicDamage = 3;
   Comp.APCost = 10;
   Comp.ManaCost = 2;
   EXPECT_EQ(SetMeleeCompEffect(Comp).getDescription(),
-            "melee {damage}5 phys.{/} {damage}3 magic{/} dmg. 10AP "
+            "melee {damage}5 phys.{/} {damage}3 magic{/} dmg. {ap}10AP{/} "
             "{mana}2MP{/}");
 }
 

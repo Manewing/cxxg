@@ -223,18 +223,53 @@ TEST(BuffsTest, DiminishingReturnsValueGenBuffAdd) {
   EXPECT_EQ(A.totalTicksLeft(), 8);
 }
 
+TEST(BuffsTest, StatsBuffCompTagsEachStatThatIsNotZero) {
+  rogue::StatsBuffComp A;
+  EXPECT_EQ(A.getName(), "Stats buff");
+  EXPECT_EQ(A.getDescription(), "Nothing");
+  A.Bonus.Str = 2;
+  EXPECT_EQ(A.getDescription(), "{stats}Str: 2{/}");
+  A.Bonus = {/*Int=*/1, /*Str=*/2, /*Dex=*/3, /*Vit=*/-1};
+  EXPECT_EQ(A.getDescription(), "{stats}Int: 1{/}, {stats}Str: 2{/}, "
+                                "{stats}Dex: 3{/}, {stats}Vit: -1{/}");
+}
+
+TEST(BuffsTest, StatsTimedBuffCompAddsTheDuration) {
+  rogue::StatsTimedBuffComp A;
+  A.Bonus.Dex = 4;
+  A.TicksLeft = 20;
+  EXPECT_EQ(A.getDescription(), "{stats}Dex: 4{/} for 20 ticks");
+}
+
+TEST(BuffsTest, StatsBuffPerHitCompTagsTheStatsPerStackAndInTotal) {
+  rogue::StatsBuffPerHitComp A;
+  A.SBC.Bonus.Str = 1;
+  A.TickPeriod = 5;
+  A.MaxStacks = 3;
+  EXPECT_EQ(A.getDescription(),
+            "Upon hit: {stats}Str: 1{/} for 5 ticks,  max stacks 3");
+
+  // Two hits stack the bonus twice
+  A.Stacks = 2;
+  A.TicksLeft = 4;
+  EXPECT_EQ(A.getDescription(),
+            "Upon hit: {stats}Str: 1{/} for 5 ticks,  max stacks 3 (2);\n"
+            "    ({stats}Str: 2{/}) 4 ticks left");
+}
+
 TEST(BuffsTest, ArmorBuffCompText) {
   rogue::ArmorBuffComp A;
   A.PhysArmor = 5;
   A.MagicArmor = 10;
   EXPECT_EQ(A.getName(), "Armor Buff");
-  EXPECT_EQ(A.getDescription(), "5 Armor, 10 Magic Armor");
+  EXPECT_EQ(A.getDescription(),
+            "{defense}5 Armor{/}, {defense}10 Magic Armor{/}");
   A.PhysArmor = 5;
   A.MagicArmor = 0;
-  EXPECT_EQ(A.getDescription(), "5 Armor");
+  EXPECT_EQ(A.getDescription(), "{defense}5 Armor{/}");
   A.PhysArmor = 0;
   A.MagicArmor = 5;
-  EXPECT_EQ(A.getDescription(), "5 Magic Armor");
+  EXPECT_EQ(A.getDescription(), "{defense}5 Magic Armor{/}");
   A.PhysArmor = 0;
   A.MagicArmor = 0;
   EXPECT_EQ(A.getDescription(), "Nothing");
@@ -288,7 +323,7 @@ TEST(BuffsTest, BlockBuffCompText) {
   rogue::BlockBuffComp A;
   A.BlockChance = 5.f;
   EXPECT_EQ(A.getName(), "Chance to block");
-  EXPECT_EQ(A.getDescription(), "Chance to block 5%");
+  EXPECT_EQ(A.getDescription(), "Chance to block {defense}5%{/}");
 }
 
 TEST(BuffsTest, BlockBuffCompEffectiveChanceDoublesAgainstBlindedAttackers) {

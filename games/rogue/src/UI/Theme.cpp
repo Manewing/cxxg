@@ -18,6 +18,12 @@ Theme::Color Theme::getColor(markup::Tag T) const {
     return Mana;
   case markup::Tag::Health:
     return Health;
+  case markup::Tag::ActionPoints:
+    return ActionPoints;
+  case markup::Tag::Stats:
+    return Stats;
+  case markup::Tag::Defense:
+    return Defense;
   case markup::Tag::Quest:
     return Quest;
   case markup::Tag::Consumable:

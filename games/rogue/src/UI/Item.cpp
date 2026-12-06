@@ -167,7 +167,7 @@ getCapabilityLines(const std::vector<EffectInfo> &AllEffects,
   std::stringstream Header;
   Header << tagged(Tag::Header, std::string(Flag.str()) + ":");
   if (Attrs.APCost > 0) {
-    Header << " " << Attrs.APCost << "AP";
+    Header << " " << tagged(Tag::ActionPoints, formatCost(Attrs.APCost, "AP"));
   }
   if (Attrs.ManaCost > 0) {
     Header << " " << tagged(Tag::Mana, formatCost(Attrs.ManaCost, "MP"));

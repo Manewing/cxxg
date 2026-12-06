@@ -34,4 +34,17 @@ TEST(ThemeTest, GetColorReturnsTheMemberOfTheTag) {
             cxxg::types::TermColor(cxxg::types::RgbColor{4, 5, 6}));
 }
 
+TEST(ThemeTest, StatsDefenseAndActionPointsHaveTheirOwnColors) {
+  Theme Th;
+  Th.ActionPoints = cxxg::types::RgbColor{1, 2, 3};
+  Th.Stats = cxxg::types::RgbColor{4, 5, 6};
+  Th.Defense = cxxg::types::RgbColor{7, 8, 9};
+  EXPECT_EQ(Th.getColor(Tag::ActionPoints),
+            cxxg::types::TermColor(cxxg::types::RgbColor{1, 2, 3}));
+  EXPECT_EQ(Th.getColor(Tag::Stats),
+            cxxg::types::TermColor(cxxg::types::RgbColor{4, 5, 6}));
+  EXPECT_EQ(Th.getColor(Tag::Defense),
+            cxxg::types::TermColor(cxxg::types::RgbColor{7, 8, 9}));
+}
+
 } // namespace
