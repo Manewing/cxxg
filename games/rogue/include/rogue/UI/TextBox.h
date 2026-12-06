@@ -8,7 +8,7 @@
 namespace rogue::ui {
 
 /// Shows a wrapped, scrollable text. The text can color parts of itself with
-/// the markup of parseColorMarkup(), e.g. `{red}12 damage{/}`.
+/// the tags of TextMarkup.h, e.g. `{damage}12 damage{/}`.
 class TextBox : public BaseRect {
 public:
   TextBox(cxxg::types::Position Pos, cxxg::types::Size Size,

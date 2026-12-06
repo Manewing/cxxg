@@ -912,14 +912,7 @@ void CraftingController::drawResult(cxxg::Screen &Scr,
     const auto &Line = Lines.at(LineIdx);
     auto Out = Scr[Pos.Y + FirstRow + static_cast<int>(Row)][X + Line.Indent];
     Out << cxxg::RWidth(ResWidth - 1 - Line.Indent);
-    auto Span = Line.Spans.begin();
-    for (std::size_t Col = 0; Col < Line.Text.size(); Col++) {
-      while (Span != Line.Spans.end() && Span->End <= Col) {
-        ++Span;
-      }
-      const bool InSpan = Span != Line.Spans.end() && Span->Start <= Col;
-      Out << (InSpan ? Span->Color : Line.Color) << Line.Text[Col];
-    }
+    writeColored(Out, Line.Text, Line.Spans, Line.Color);
     Out << NoColor;
   }
 

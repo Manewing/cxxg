@@ -4,27 +4,26 @@
 #include <rogue/Item.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/ItemPrototype.h>
-#include <rogue/UI/ColorMarkup.h>
-#include <rogue/UI/CompHelpers.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Item.h>
+#include <rogue/UI/Theme.h>
 #include <sstream>
 
 namespace rogue::ui {
 
-static constexpr auto EquipBaseColor = cxxg::types::RgbColor{130, 160, 210};
-
 cxxg::types::TermColor getColorForItemType(ItemType Type) {
+  const auto &Th = Theme::getDefault();
   if (Type & ItemType::Quest) {
-    return cxxg::types::RgbColor{195, 196, 90};
+    return Th.Quest;
   }
   if (Type & ItemType::EquipmentMask) {
-    return EquipBaseColor;
+    return Th.Equipment;
   }
   if (Type & ItemType::Consumable) {
-    return cxxg::types::RgbColor{112, 124, 219};
+    return Th.Consumable;
   }
   if (Type & ItemType::Crafting) {
-    return cxxg::types::RgbColor{182, 186, 214};
+    return Th.Crafting;
   }
   return cxxg::types::Color::NONE;
 }
@@ -44,7 +43,7 @@ getColorForItemEffects(const std::vector<EffectInfo> &Effects,
     }
   }
   if (Count <= 1) {
-    return EquipBaseColor;
+    return Theme::getDefault().Equipment;
   }
   if (Count <= 2) {
     return cxxg::types::RgbColor{50, 150, 50};
@@ -75,14 +74,33 @@ cxxg::types::TermColor getColorForItem(const Item &It) {
 
 namespace {
 
-/// Color of the headers of the item text, e.g. "Use:"
-constexpr auto SectionColor = cxxg::types::RgbColor{230, 200, 90};
+using markup::escape;
+using markup::Tag;
+using markup::tagged;
 
-/// Color of the header of the effects that only crafting can pass on
-constexpr auto CraftingOnlyColor = cxxg::types::RgbColor{120, 160, 200};
+/// Single item type flags in the order ItemType::str() lists them
+constexpr ItemType::ValueType TypeFlags[] = {
+    ItemType::Ring,         ItemType::Amulet,     ItemType::Helmet,
+    ItemType::ChestPlate,   ItemType::Pants,      ItemType::Boots,
+    ItemType::Weapon,       ItemType::Shield,     ItemType::Ranged,
+    ItemType::CraftingBase, ItemType::Consumable, ItemType::Quest,
+    ItemType::Crafting,
+};
 
-/// Color of the description, the flavor text below the effects
-constexpr auto DescriptionColor = cxxg::types::RgbColor{150, 150, 150};
+/// Returns the item types, each tagged with its type
+std::string getTypeLine(ItemType Type) {
+  std::string Line;
+  for (const auto Flag : TypeFlags) {
+    if (!(Type & Flag)) {
+      continue;
+    }
+    if (!Line.empty()) {
+      Line += ", ";
+    }
+    Line += tagged(getItemTypeTag(Flag), ItemType(Flag).str());
+  }
+  return Line;
+}
 
 /// Capabilities in the order the item text lists them
 const CapabilityFlags SectionFlags[] = {
@@ -124,7 +142,7 @@ getCapabilityLines(const std::vector<EffectInfo> &AllEffects,
             dynamic_cast<const DismantleEffect *>(EffInfo.Effect.get())) {
       for (const auto &Result : DE->getResults()) {
         std::stringstream Line;
-        Line << "- " << Result.Amount << "x " << escapeColorMarkup(Result.Name);
+        Line << "- " << Result.Amount << "x " << escape(Result.Name);
         EffectLines.push_back(Line.str());
       }
       continue;
@@ -132,13 +150,14 @@ getCapabilityLines(const std::vector<EffectInfo> &AllEffects,
     std::stringstream Line;
     Line << "- ";
     if (Flag & CapabilityFlags::Skill) {
-      Line << escapeColorMarkup(EffInfo.Effect->getName()) << ": ";
+      Line << escape(EffInfo.Effect->getName()) << ": ";
     }
     auto Description = EffInfo.Effect->getDescription();
     while (!Description.empty() && std::isspace(Description.back())) {
       Description.pop_back();
     }
-    Line << escapeColorMarkup(Description);
+    // Effects tag their descriptions themselves
+    Line << Description;
     EffectLines.push_back(Line.str());
   }
   if (EffectLines.empty()) {
@@ -146,18 +165,15 @@ getCapabilityLines(const std::vector<EffectInfo> &AllEffects,
   }
 
   std::stringstream Header;
-  Header << colorMarkup(std::string(Flag.str()) + ":", SectionColor);
+  Header << tagged(Tag::Header, std::string(Flag.str()) + ":");
   if (Attrs.APCost > 0) {
     Header << " " << Attrs.APCost << "AP";
   }
   if (Attrs.ManaCost > 0) {
-    Header << " "
-           << colorMarkup(formatCost(Attrs.ManaCost, "MP"), getManaColor(1, 1));
+    Header << " " << tagged(Tag::Mana, formatCost(Attrs.ManaCost, "MP"));
   }
   if (Attrs.HealthCost > 0) {
-    Header << " "
-           << colorMarkup(formatCost(Attrs.HealthCost, "HP"),
-                          getHealthColor(1, 1));
+    Header << " " << tagged(Tag::Health, formatCost(Attrs.HealthCost, "HP"));
   }
 
   std::vector<std::string> Lines = {Header.str()};
@@ -189,7 +205,7 @@ std::string getItemEffectDescription(const Item &It) {
     Target.insert(Target.end(), SectionLines.begin(), SectionLines.end());
   }
   if (!CraftingOnlyLines.empty()) {
-    Lines.push_back(colorMarkup("Crafting only:", CraftingOnlyColor));
+    Lines.push_back(tagged(Tag::CraftingOnly, "Crafting only:"));
     Lines.insert(Lines.end(), CraftingOnlyLines.begin(),
                  CraftingOnlyLines.end());
   }
@@ -197,21 +213,18 @@ std::string getItemEffectDescription(const Item &It) {
 }
 
 std::string getItemText(const Item &It) {
-  std::stringstream Type;
-  Type << It.getType();
-  std::vector<std::string> Lines = {
-      colorMarkup(Type.str(), getColorForItem(It))};
+  std::vector<std::string> Lines = {getTypeLine(It.getType())};
   if (auto EhItFilter = It.getEnhanceFilterType()) {
     std::stringstream Filter;
     Filter << *EhItFilter;
-    Lines.push_back(colorMarkup("Enhances:", SectionColor) + " " +
-                    escapeColorMarkup(Filter.str()));
+    Lines.push_back(tagged(Tag::Header, "Enhances:") + " " +
+                    escape(Filter.str()));
   }
   if (auto Effects = getItemEffectDescription(It); !Effects.empty()) {
     Lines.push_back(Effects);
   }
   if (!It.getDescription().empty()) {
-    Lines.push_back(colorMarkup(It.getDescription(), DescriptionColor));
+    Lines.push_back(tagged(Tag::Description, It.getDescription()));
   }
   return joinLines(Lines);
 }

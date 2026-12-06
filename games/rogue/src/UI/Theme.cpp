@@ -1,0 +1,56 @@
+#include <rogue/UI/Theme.h>
+
+namespace rogue::ui {
+
+Theme::Color Theme::getColor(markup::Tag T) const {
+  switch (T) {
+  case markup::Tag::Header:
+    return Header;
+  case markup::Tag::Description:
+    return Description;
+  case markup::Tag::CraftingOnly:
+    return CraftingOnly;
+  case markup::Tag::Damage:
+    return Damage;
+  case markup::Tag::Heal:
+    return Heal;
+  case markup::Tag::Mana:
+    return Mana;
+  case markup::Tag::Health:
+    return Health;
+  case markup::Tag::Quest:
+    return Quest;
+  case markup::Tag::Consumable:
+    return Consumable;
+  case markup::Tag::Crafting:
+    return Crafting;
+  case markup::Tag::CraftingBase:
+    return CraftingBase;
+  case markup::Tag::Equipment:
+    return Equipment;
+  }
+  return cxxg::types::Color::NONE;
+}
+
+const Theme &Theme::getDefault() {
+  static const Theme Default;
+  return Default;
+}
+
+markup::Tag getItemTypeTag(ItemType Type) {
+  if (Type & ItemType::Quest) {
+    return markup::Tag::Quest;
+  }
+  if (Type & ItemType::Consumable) {
+    return markup::Tag::Consumable;
+  }
+  if (Type & ItemType::CraftingBase) {
+    return markup::Tag::CraftingBase;
+  }
+  if (Type & ItemType::Crafting) {
+    return markup::Tag::Crafting;
+  }
+  return markup::Tag::Equipment;
+}
+
+} // namespace rogue::ui

@@ -55,9 +55,9 @@ void TextBox::draw(cxxg::Screen &Scr) const {
       const auto Line = Wrap.getLine(ScrollIdx + Idx);
       const auto LineStart = Wrap.getLineStart(ScrollIdx + Idx);
       auto Row = Scr[LinePos];
-      for (std::size_t Col = 0; Col < Line.size(); Col++) {
-        Row << Text.getColor(LineStart + Col) << Line[Col];
-      }
+      writeColored(Row, Line,
+                   getSpansInRange(Text, LineStart, LineStart + Line.size()),
+                   cxxg::types::Color::NONE);
     }
   }
 

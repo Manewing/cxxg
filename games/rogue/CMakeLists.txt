@@ -136,6 +136,7 @@ set(SOURCE_FILES
   src/Random.cpp
   src/RenderEventCollector.cpp
   src/Renderer.cpp
+  src/TextMarkup.cpp
   src/Systems/AgilitySystem.cpp
   src/Systems/AttackAISystem.cpp
   src/Systems/CombatSystem.cpp
@@ -169,6 +170,7 @@ set(SOURCE_FILES
   src/UI/Stats.cpp
   src/UI/TargetUI.cpp
   src/UI/TextBox.cpp
+  src/UI/Theme.cpp
   src/UI/Tooltip.cpp
   src/UI/Widget.cpp
   src/UI/WindowContainer.cpp

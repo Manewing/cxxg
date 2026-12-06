@@ -5,7 +5,7 @@
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/Random.h>
-#include <rogue/UI/ColorMarkup.h>
+#include <rogue/TextMarkup.h>
 #include <rogue/UI/Item.h>
 #include <string>
 
@@ -115,7 +115,7 @@ void dumpItemCreations(const rogue::ItemDatabase &ItemDb,
               << "In Game Description:"
               << "\n"
               << LineSep << "\n"
-              << rogue::ui::parseColorMarkup(rogue::ui::getItemText(Item)).Text
+              << rogue::markup::toPlainText(rogue::ui::getItemText(Item))
               << "\n";
   }
   std::cout << std::endl;

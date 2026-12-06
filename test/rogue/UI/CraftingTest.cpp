@@ -25,6 +25,7 @@
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/Crafting.h>
 #include <rogue/UI/Item.h>
+#include <rogue/UI/Theme.h>
 #include <rogue/UI/Tooltip.h>
 #include <sstream>
 #include <utility>
@@ -726,12 +727,12 @@ TEST_F(CraftingUITest, ResultShowsTheItemTextInItsColors) {
   EXPECT_FALSE(contains(Text, "{")) << Text;
   // Item lines are indented by two, a divider would read "  ------"
   EXPECT_FALSE(contains(Text, "  ------")) << Text;
-  EXPECT_EQ(getTextColor("Use:"),
-            cxxg::types::TermColor(cxxg::types::RgbColor{230, 200, 90}));
+  const auto &Th = rogue::ui::Theme::getDefault();
+  EXPECT_EQ(getTextColor("Use:"), Th.Header);
   EXPECT_EQ(getTextColor("- Heals for 18HP"),
             cxxg::types::TermColor(cxxg::types::Color::NONE));
-  EXPECT_EQ(getTextColor("This entry-level"),
-            cxxg::types::TermColor(cxxg::types::RgbColor{150, 150, 150}));
+  EXPECT_EQ(getTextColor("This entry-level"), Th.Description);
+  EXPECT_EQ(getTextColor("Consumable"), Th.Consumable);
 }
 
 TEST_F(CraftingUITest, CloseWindow) {
