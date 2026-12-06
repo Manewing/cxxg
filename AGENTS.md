@@ -79,7 +79,12 @@ cd build && ctest --output-on-failure
   and data relative to their working directory and fail when the test binary
   is started from elsewhere.
 - CI builds with `-DCXXG_WERROR=ON` on GCC, Clang (Linux, macOS) and MSVC
-  (Windows). Keep the code free of warnings and portable.
+  (Windows). Keep the code free of warnings and portable. A coverage job runs
+  `tools/coverage.py` and puts the coverage per directory into the job
+  summary, the HTML report is its `coverage-report` artifact.
+- CMake compiles through `ccache` when it is installed (`CXXG_CCACHE`), in CI
+  and locally. It has no effect with the Visual Studio generators, CI uses
+  Ninja everywhere.
 - Rogue's data in the build directory (`build/games/rogue/data/`) is generated
   from `games/rogue/data/`. For example `crafting_db.json` is converted from
   `crafting_db.yaml`. Edit the sources, never the generated copies.

@@ -28,6 +28,28 @@ else()
   endif()
 endif()
 
+option(CXXG_CCACHE "Compile through ccache if it is installed" ON)
+if(CXXG_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+  find_program(CCACHE_PROGRAM ccache)
+  if(CCACHE_PROGRAM)
+    # Ignored by the Visual Studio generators, use Ninja there
+    message(STATUS "Compiling through ccache: ${CCACHE_PROGRAM}")
+    set(CMAKE_C_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+    set(CMAKE_CXX_COMPILER_LAUNCHER ${CCACHE_PROGRAM})
+  endif()
+endif()
+
+option(CXXG_COVERAGE"Instrument the build for coverage reports (Clang only)" OFF)
+if(CXXG_COVERAGE)
+  if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "CXXG_COVERAGE needs Clang, not ${CMAKE_CXX_COMPILER_ID}")
+  endif()
+  # Source-based coverage, read with llvm-profdata and llvm-cov, see
+  # tools/coverage.py
+  add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+  add_link_options(-fprofile-instr-generate)
+endif()
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if (NOT PYTHON_EXECUTABLE)
