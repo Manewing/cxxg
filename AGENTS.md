@@ -56,6 +56,13 @@ windows in `.../UI/`.
 - Entities that carry built-in items (claws, plating) get them from their loot
   table with weight `-1` and `auto_equip`; `drop_equipment: false` keeps them
   from dropping. See `fungus_cap_turret` or the Rune Forge constructs.
+- Every level needs a `level_exit` and a `level_entry`. The names are from the
+  level's point of view: the player arrives at the `level_exit`, the way back
+  up, and the `level_entry` leads down. Without a `level_exit` loading fails
+  with "Could not find LevelStart in level".
+- `effect_executor` runs its effects in order, each followed by its delay in
+  ticks, from the moment the level is created, whether the player is near or
+  not. One player action is one tick.
 - Generated levels place entities per room (`room_entity_placer`), so there
   is no way to ask for exactly one of something per level. Put an entity that
   must exist into a hand-made level.
@@ -203,6 +210,11 @@ reading the implementation.
   call `update()` before drawing. Check the visible text and colors. For a
   recipe that returns a Fire Stone, write the expected remaining ingredients
   explicitly. See `test/rogue/UI/CraftingTest.cpp` for the real-data fixture.
+- **New enemies and levels.** Load the real databases from `ROGUE_DATA_DIR`,
+  create the entity with `EntityFactory` and check its components, equipped
+  items and loot; generate a level with `LevelGeneratorLoader` over several
+  seeds and count its entities by name. See `test/rogue/ForgeEntitiesTest.cpp`
+  and `test/rogue/RuneForgeFloorTest.cpp`. Give drop chances from `loot_info`.
 
 ## Terminal size
 
