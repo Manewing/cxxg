@@ -21,6 +21,48 @@ Rogue uses an entity component system (entt). Components live in
 `games/rogue/include/rogue/Components/`, systems in `.../Systems/` and the UI
 windows in `.../UI/`.
 
+## Rogue architecture notes
+
+- Each level has its own `entt::registry`. Its context (`Reg.ctx()`) holds a
+  `GameContext` with the event hub, the item, entity, level and crafting
+  databases and the `CraftingHandler`, plus the `Level *`. Item effects reach
+  services through it, e.g. salvaging creates items via
+  `Reg.ctx().get<GameContext>().ItemDb`. A test that runs such code has to
+  emplace a whole `GameContext`, even with empty databases it does not use.
+- UI windows derive from `ui::Widget`. `draw()` is `const`, yet windows rebuild
+  their lists from the registry while drawing, because the inventory can
+  change in another window. Keep the state that maps list lines to recipes or
+  items in step with what is drawn.
+- The window container uses some keys itself (Tab: next window, `m`: move). A
+  window that needs one of them claims it with `Widget::capturesKey()`.
+
+## Game data
+
+- Recipe ids are the positions of the recipes in `crafting_db.yaml`, and save
+  games store these ids. Add new recipes at the end; reordering or removing
+  recipes changes what saved players know.
+- A recipe can give ingredients back: `Fire Stone` is an ingredient and a
+  result of every recipe that uses it. Look at the results before judging what
+  a recipe costs.
+- Loot tables are in `item_db.json` (`loot_tables`). Each roll picks a slot by
+  weight, a weight of `-1` always drops, and slots can refer to other tables.
+  Entities name their table in `entity_db.json` (`loot_table`), inherited from
+  their base template.
+
+## Analysing the data
+
+- Drop chances: `loot_info` next to the `rogue` binary simulates a loot table
+  and prints each item's chance and average count. Run it from the build data
+  directory:
+  `../loot_info item_db.json schemas/item_db_schema.json --loot-table common_chest 20000`.
+  `--dump-item <name> <rolls>` prints the variants an item rolls.
+- No tool lists which entity uses which table or counts the chests and
+  enemies per floor yet; script it from `entity_db.json` and the level files.
+- Use `.venv/bin/python` for scripts, it has `yaml` and the other packages.
+- Check claims about balance and drops against the data or a simulation, and
+  give the numbers. Reading recipes and tables by eye misses nested tables and
+  returned ingredients.
+
 ## Build and test
 
 Build out of tree with tests enabled and the Python from `requirements.txt`:
@@ -72,6 +114,15 @@ Rogue has to fit into an **80x24** terminal by default.
 - The HUD shows the hint of the active window after about 51 columns of player
   info. Keep `getInteractMsg()` short and list the full controls in the window.
 - Test new windows on an 80x24 `cxxg::Screen`.
+
+## UI conventions
+
+Windows share one set of keys, defined in `ui::Controls`: Esc closes, up/down
+select or scroll, `q` shows info about the selection and `e` acts on it (take,
+equip, add). In windows with tabs and columns, like the work bench, Tab selects
+the next tab and left/right move the focus between the columns; the focused
+column is highlighted and the footer lists the window's keys. Reuse these keys
+before adding new ones.
 
 ## Commits
 
