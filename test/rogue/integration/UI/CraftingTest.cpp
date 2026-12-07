@@ -11,6 +11,7 @@
 //  - q shows the selected item of the focused column
 
 #include "DataDir.h"
+#include "EventRecorder.h"
 #include <cxxg/Screen.h>
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
@@ -41,21 +42,6 @@ const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 constexpr cxxg::types::Size ScreenSize = {80, 24};
 
-class MessageListener {
-public:
-  void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Markups.push_back(E.Message.str());
-    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
-  }
-  void onCraftEvent(const rogue::CraftEvent &E) { CraftEvents.push_back(E); }
-
-  /// The messages as they are sent, tagged
-  std::vector<std::string> Markups;
-  /// The messages as the player reads them
-  std::vector<std::string> Messages;
-  std::vector<rogue::CraftEvent> CraftEvents;
-};
-
 class CraftingUITest : public ::testing::Test {
 public:
   void SetUp() override {
@@ -69,7 +55,8 @@ public:
     // Salvaging creates the materials through the item database
     rogue::setService<const rogue::ItemDatabase>(Reg, ItemDb);
 
-    Hub.subscribe(Listener, &MessageListener::onPlayerInfoMessageEvent);
+    Hub.subscribe(Listener,
+                  &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
     Ctrl.setEventHub(&Hub);
 
     Player = Reg.create();
@@ -248,7 +235,7 @@ public:
 
   entt::registry Reg;
   entt::entity Player = entt::null;
-  MessageListener Listener;
+  rogue::test::MessageRecorder Listener;
 
   std::stringstream Out;
   cxxg::Screen Scr{ScreenSize, Out, false};
@@ -270,11 +257,13 @@ TEST_F(CraftingUITest, WorkBenchOpensCraftingWindow) {
   struct Connector : public rogue::EventHubConnector {};
   Connector EHC;
   EHC.setEventHub(&Hub);
-  Hub.subscribe(Listener, &MessageListener::onCraftEvent);
+  rogue::test::EventRecorder<rogue::CraftEvent> Crafts;
+  Hub.subscribe(Crafts,
+                &rogue::test::EventRecorder<rogue::CraftEvent>::onEvent);
   ITC.Actions.at(0).Execute(EHC, Player, Reg);
-  ASSERT_EQ(Listener.CraftEvents.size(), 1);
-  EXPECT_EQ(Listener.CraftEvents.at(0).Entity, Player);
-  EXPECT_EQ(Listener.CraftEvents.at(0).Registry, &Reg);
+  ASSERT_EQ(Crafts.Events.size(), 1);
+  EXPECT_EQ(Crafts.Events.at(0).Entity, Player);
+  EXPECT_EQ(Crafts.Events.at(0).Registry, &Reg);
 }
 
 TEST_F(CraftingUITest, WindowFitsAn80x24Terminal) {

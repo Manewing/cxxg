@@ -1,32 +1,22 @@
+#include "EventRecorder.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
 #include <rogue/Components/Player.h>
 #include <rogue/EntityAssemblers.h>
-#include <rogue/Event.h>
 #include <rogue/EventHub.h>
-#include <rogue/TextMarkup.h>
 
 #include <string>
 #include <vector>
 
 namespace {
 
-class MessageListener {
-public:
-  void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
-  }
-
-  /// The messages as the player reads them
-  std::vector<std::string> Messages;
-};
-
 /// Runs the only action of \p Entity for \p Player, returns the messages
 std::vector<std::string> interact(entt::registry &Reg, entt::entity Entity,
                                   entt::entity Player) {
   rogue::EventHub Hub;
-  MessageListener Listener;
-  Hub.subscribe(Listener, &MessageListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   rogue::EventHubConnector EHC;
   EHC.setEventHub(&Hub);
 

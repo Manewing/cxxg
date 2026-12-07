@@ -1,12 +1,11 @@
 #include "DataDir.h"
+#include "EventRecorder.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
 #include <rogue/Components/Player.h>
 #include <rogue/EntityDatabase.h>
-#include <rogue/Event.h>
 #include <rogue/EventHub.h>
 #include <rogue/ItemDatabase.h>
-#include <rogue/TextMarkup.h>
 
 #include <filesystem>
 #include <string>
@@ -15,16 +14,6 @@
 namespace {
 
 const std::filesystem::path DataDir = rogue::test::getDataDir();
-
-class MessageListener {
-public:
-  void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
-  }
-
-  /// The messages as the player reads them
-  std::vector<std::string> Messages;
-};
 
 /// Entities created from the game's own data
 class EntitiesTest : public ::testing::Test {
@@ -42,8 +31,9 @@ public:
   /// Runs what interacting with \p Entity runs, returns the messages
   std::vector<std::string> interact(entt::entity Entity, entt::entity Player) {
     rogue::EventHub Hub;
-    MessageListener Listener;
-    Hub.subscribe(Listener, &MessageListener::onPlayerInfoMessageEvent);
+    rogue::test::MessageRecorder Listener;
+    Hub.subscribe(Listener,
+                  &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
     rogue::EventHubConnector EHC;
     EHC.setEventHub(&Hub);
 

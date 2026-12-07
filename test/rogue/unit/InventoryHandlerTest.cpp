@@ -1,3 +1,4 @@
+#include "EventRecorder.h"
 #include "ItemsCommon.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
@@ -5,12 +6,10 @@
 #include <rogue/Components/Transform.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/CraftingHandler.h>
-#include <rogue/Event.h>
 #include <rogue/Inventory.h>
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/ItemPrototype.h>
-#include <rogue/TextMarkup.h>
 
 namespace {
 
@@ -34,26 +33,14 @@ public:
   entt::entity Entity;
 };
 
-class EventListener {
-public:
-  void onPlayerInfoMessageEvent(const rogue::PlayerInfoMessageEvent &E) {
-    Markups.push_back(E.Message.str());
-    Messages.push_back(rogue::markup::toPlainText(E.Message.str()));
-  }
-
-  /// The messages as they are sent, tagged
-  std::vector<std::string> Markups;
-  /// The messages as the player reads them
-  std::vector<std::string> Messages;
-};
-
 TEST_F(InventoryHandlerTest, TryUnequipItem) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   Reg.emplace<rogue::HealthComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryUnequip(rogue::ItemType::Helmet))
@@ -92,8 +79,9 @@ TEST_F(InventoryHandlerTest, TryEquipInventoryItem) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryEquipItem(0))
@@ -167,8 +155,9 @@ TEST_F(InventoryHandlerTest, TryDropItem) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryDropItem(0))
@@ -199,8 +188,9 @@ TEST_F(InventoryHandlerTest, MessagesTagItemNamesInTheirColorAndEntityNames) {
   auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   // Names from the data are escaped, a helmet has the color of equipment
@@ -220,8 +210,9 @@ TEST_F(InventoryHandlerTest, TryDismantleItem) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryDismantleItem(0))
@@ -254,8 +245,9 @@ TEST_F(InventoryHandlerTest, TryUseItem) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryUseItem(0))
@@ -287,8 +279,9 @@ TEST_F(InventoryHandlerTest, TryUseItemOnTarget) {
   Reg.emplace<rogue::PlayerComp>(Entity);
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(InvHandler.tryUseItemOnTarget(0, TargetEntity))
@@ -327,8 +320,9 @@ TEST_F(InventoryHandlerTest, TryUseSkillOnTarget) {
 
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   EXPECT_FALSE(
@@ -397,8 +391,9 @@ TEST_F(InventoryHandlerTest, AutoEquipItems) {
   auto &Equip = Reg.emplace<rogue::EquipmentComp>(Entity).Equip;
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   Inv.addItem(rogue::Item(DummyItems.HelmetA));
@@ -486,8 +481,9 @@ TEST_F(InventoryHandlerTest, TryEnhanceItem) {
   auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
   rogue::InventoryHandler InvHandler(Entity, Reg, Crafter);
   rogue::EventHub Hub;
-  EventListener Listener;
-  Hub.subscribe(Listener, &EventListener::onPlayerInfoMessageEvent);
+  rogue::test::MessageRecorder Listener;
+  Hub.subscribe(Listener,
+                &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
   InvHandler.setEventHub(&Hub);
 
   Inv.addItem(rogue::Item(DummyItems.HelmetA));
