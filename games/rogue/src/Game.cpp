@@ -19,6 +19,7 @@
 #include <rogue/UI/ColorMarkup.h>
 #include <rogue/UI/CommandLine.h>
 #include <rogue/UI/Controls.h>
+#include <rogue/UI/EnterDungeon.h>
 #include <rogue/UI/Equipment.h>
 #include <rogue/UI/Item.h>
 #include <rogue/UI/TargetUI.h>
@@ -400,6 +401,11 @@ void Game::onSwitchLevelEvent(const SwitchLevelEvent &E) {
 }
 
 void Game::onSwitchGameWorldEvent(const SwitchGameWorldEvent &E) {
+  ui::askToEnterDungeon(UICtrl, LevelDb.getDungeon(E.DungeonId),
+                        [this, E]() { enterDungeon(E); });
+}
+
+void Game::enterDungeon(const SwitchGameWorldEvent &E) {
   UICtrl.closeAll();
   REC.clear();
 

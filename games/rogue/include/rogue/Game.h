@@ -6,6 +6,7 @@
 #include <rogue/Context.h>
 #include <rogue/CraftingHandler.h>
 #include <rogue/EntityDatabase.h>
+#include <rogue/Event.h>
 #include <rogue/EventHub.h>
 #include <rogue/GameWorld.h>
 #include <rogue/History.h>
@@ -72,7 +73,10 @@ private:
 
   void onEntityDiedEvent(const EntityDiedEvent &E);
   void onSwitchLevelEvent(const SwitchLevelEvent &E);
+  /// Asks the player first, there is no way back before the dungeon's end
   void onSwitchGameWorldEvent(const SwitchGameWorldEvent &E);
+  /// Enters the dungeon the player agreed to enter
+  void enterDungeon(const SwitchGameWorldEvent &E);
   void onLootEvent(const LootEvent &E);
   void onCraftEvent(const CraftEvent &E);
 

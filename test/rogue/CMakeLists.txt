@@ -46,6 +46,7 @@ set(UNIT_SOURCES
   unit/UI/BuffsWindowTest.cpp
   unit/UI/ColorMarkupTest.cpp
   unit/UI/ControllerTest.cpp
+  unit/UI/EnterDungeonTest.cpp
   unit/UI/HistoryWindowTest.cpp
   unit/UI/MenuTest.cpp
   unit/UI/StatsWindowTest.cpp
@@ -70,6 +71,7 @@ set(INTEGRATION_SOURCES
   integration/NewPlayerTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp
+  integration/UI/EnterDungeonTest.cpp
   integration/UI/InventoryTest.cpp
   integration/UI/ItemTextTest.cpp
 )
