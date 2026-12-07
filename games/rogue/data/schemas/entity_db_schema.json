@@ -162,6 +162,17 @@
                 }
               ]
             },
+            "message_interact": {
+              "anyOf": [
+                {
+                  "$ref": "#/defs/assembler_types/message_interact"
+                },
+                {
+                  "type": "boolean",
+                  "const": false
+                }
+              ]
+            },
             "level_entry_exit": {
               "anyOf": [
                 {
@@ -305,6 +316,21 @@
           "level_id": {
             "type": "integer",
             "description": "Id of the level to enter or exit"
+          }
+        },
+        "additionalProperties": false
+      },
+      "message_interact": {
+        "type": "object",
+        "required": ["interact_text", "message"],
+        "properties": {
+          "interact_text": {
+            "type": "string",
+            "description": "Text of the action, e.g. Search bones"
+          },
+          "message": {
+            "type": "string",
+            "description": "Message shown to the player; nothing else happens"
           }
         },
         "additionalProperties": false

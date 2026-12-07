@@ -6,6 +6,7 @@
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffectImpl.h>
+#include <rogue/TextMarkup.h>
 
 namespace rogue {
 
@@ -175,6 +176,19 @@ void WorldEntryInteractableCompAssembler::assemble(entt::registry &Reg,
   ITC.Actions.push_back(
       {"Enter Dungeon", [this, Entity](auto &EHC, auto SrcEt, auto &) {
          EHC.publish(SwitchGameWorldEvent{{}, LevelName, SrcEt, Entity});
+       }});
+}
+
+MessageInteractAssembler::MessageInteractAssembler(std::string InteractText,
+                                                   std::string Message)
+    : InteractText(std::move(InteractText)), Message(std::move(Message)) {}
+
+void MessageInteractAssembler::assemble(entt::registry &Reg,
+                                        entt::entity Entity) const {
+  auto &ITC = Reg.get_or_emplace<InteractableComp>(Entity);
+  ITC.Actions.push_back(
+      {InteractText, [Msg = markup::escape(Message)](auto &EHC, auto, auto &) {
+         EHC.publish(PlayerInfoMessageEvent() << Msg);
        }});
 }
 

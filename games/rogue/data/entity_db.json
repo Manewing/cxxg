@@ -977,6 +977,24 @@
     },
     {
       "assemblers": {
+        "collision": false,
+        "message_interact": {
+          "interact_text": "Search bones",
+          "message": "Nothing but old bones."
+        },
+        "tile": {
+          "char": "%",
+          "color": "#d9c4b3",
+          "z_index": -2
+        }
+      },
+      "description": "Remains of someone who came this way before",
+      "display_name": "Skeletal Remains",
+      "from_template": "base_interact",
+      "name": "decor_skeletal_remains"
+    },
+    {
+      "assemblers": {
         "drop_equipment": false,
         "faction": "nature",
         "inventory": {

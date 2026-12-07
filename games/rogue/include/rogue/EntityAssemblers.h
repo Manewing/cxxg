@@ -119,6 +119,20 @@ private:
   std::string LevelName;
 };
 
+/// An interaction that only shows a message, e.g. bones that are decoration:
+/// nothing is found, nothing spawns, nothing changes
+class MessageInteractAssembler : public EntityAssembler {
+public:
+  /// @param InteractText Text of the action, e.g. "Search bones"
+  /// @param Message Message shown to the player, shown as written
+  MessageInteractAssembler(std::string InteractText, std::string Message);
+  void assemble(entt::registry &Reg, entt::entity Entity) const override;
+
+private:
+  std::string InteractText;
+  std::string Message;
+};
+
 class LevelEntryExitAssembler : public EntityAssembler {
 public:
   LevelEntryExitAssembler(bool IsExit, int LevelId);

@@ -4,6 +4,7 @@ set(SOURCES
   ContextTest.cpp
   CraftingSystemTest.cpp
   EffectDescriptionTest.cpp
+  EntityAssemblersTest.cpp
   EntityDatabaseHelpersTest.cpp
   EntityDatabaseTest.cpp
   ForgeEntitiesTest.cpp

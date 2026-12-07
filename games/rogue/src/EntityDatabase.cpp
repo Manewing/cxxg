@@ -185,6 +185,13 @@ makeWorldEntryAssembler(ItemDatabase &, const rapidjson::Value &Json) {
   return std::make_shared<WorldEntryInteractableCompAssembler>(LevelName);
 }
 
+std::shared_ptr<MessageInteractAssembler>
+makeMessageInteractAssembler(ItemDatabase &, const rapidjson::Value &Json) {
+  const auto &JsonObj = Json.GetObject();
+  return std::make_shared<MessageInteractAssembler>(
+      JsonObj["interact_text"].GetString(), JsonObj["message"].GetString());
+}
+
 std::shared_ptr<LevelEntryExitAssembler>
 makeLevelEntryExitAssembler(ItemDatabase &, const rapidjson::Value &Json) {
   const auto &JsonObj = Json.GetObject();
@@ -283,6 +290,7 @@ const auto &getEntityAssemblerFactories() {
       {"tile", makeTileCompAssembler},
       {"world_entry", makeWorldEntryAssembler},
       {"level_entry_exit", makeLevelEntryExitAssembler},
+      {"message_interact", makeMessageInteractAssembler},
       {"spawn_entity_post_interaction", makeSpawnEntityPostInteraction},
       {"serialization_id", makeSerializationIdCompAssembler},
       {"effect_executor", makeEffectExecutorCompAssembler},
