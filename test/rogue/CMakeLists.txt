@@ -71,6 +71,7 @@ set(INTEGRATION_SOURCES
   integration/HubTest.cpp
   integration/LevelDatabaseTest.cpp
   integration/NewPlayerTest.cpp
+  integration/OldSewersTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp
   integration/UI/EnterDungeonTest.cpp

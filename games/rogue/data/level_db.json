@@ -1,5 +1,18 @@
 {
   "dungeons": {
+    "old_sewers": {
+      "display_name": "Old Sewers",
+      "description": "A short stretch of old sewer. A few rats live here.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/sewers/old_sewers.json",
+      "start_unlocked": true,
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "arachnoth_nest"
+        }
+      ]
+    },
     "arachnoth_nest": {
       "display_name": "Arachnoth Nest",
       "description": "Webbed tunnels where the young arachnoth hatch.",

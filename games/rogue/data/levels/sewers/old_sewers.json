@@ -1,0 +1,13 @@
+{
+  "entities": {
+    "%": "decor_skeletal_remains",
+    "<": "level_entry",
+    "H": "level_exit",
+    "r": "sewer_rat",
+    "v": "common_vase"
+  },
+  "map": {
+    "config": "old_sewers.cfg",
+    "type": "generated"
+  }
+}
