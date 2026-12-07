@@ -22,10 +22,9 @@ public:
     CraftingDb =
         rogue::CraftingDatabase::load(ItemDb, DataDir / "crafting_db.json");
     Crafter = rogue::CraftingHandler(ItemDb);
-    Player = Reg.create();
-    Reg.emplace<rogue::PlayerComp>(Player);
-    Reg.emplace<rogue::InventoryComp>(Player);
-    Reg.emplace<rogue::EquipmentComp>(Player);
+    // The player as the game creates it: an item that raises stats can
+    // only be equipped by an entity that has stats
+    Player = rogue::PlayerComp::createPlayer(Reg, "Player");
   }
 
   void setup() {
