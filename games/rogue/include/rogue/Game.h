@@ -110,6 +110,9 @@ private:
   RenderEventCollector REC;
   ui::Controller UICtrl;
   long unsigned GameTicks = 0;
+  /// The game ticks when the screen was last drawn, messages age when they
+  /// changed since
+  long unsigned TicksAtLastDraw = 0;
 
   unsigned WorldSwitchCounter = 0;
   /// The player left through the final gate, the game ends with a win

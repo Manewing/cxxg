@@ -46,6 +46,9 @@ Game::Game(cxxg::Screen &Scr, const GameConfig &Cfg)
       UICtrl(Scr) {
   // Configure base game
   MaxNotifications = 4;
+  // Messages stay for a few turns, they age only when time passes, see
+  // handleDraw
+  NotificationLifetime = 5;
 
   for (const auto &[RecipeId, Recipe] : CraftingDb.getRecipes()) {
     Crafter.addRecipe(RecipeId, Recipe);
@@ -293,7 +296,11 @@ void Game::handleDraw() {
     handleDrawGameOver();
   }
 
-  cxxg::Game::handleDraw();
+  // Keys that take no turn, e.g. in the inventory, keep the messages
+  handleShowNotifications(/*AgeNotifications=*/GameTicks != TicksAtLastDraw);
+  TicksAtLastDraw = GameTicks;
+  Scr.update();
+  Scr.clear();
 }
 
 // FIXME move to player system?
