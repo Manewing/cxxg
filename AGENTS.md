@@ -71,8 +71,11 @@ windows in `.../UI/`.
   the player's cleared dungeons unlock it, also right after loading a save.
   Neither may have a `serialization_id`: the replacement is created fresh,
   and a save made after the replacement has no state for the stand-in, which
-  makes loading fail. Each dungeon has `seal_<id>` and `entrance_<id>`; the
-  seal is the stand-in, also for dungeons open from the start.
+  makes loading fail. Each dungeon has `seal_<id>` and `entrance_<id>`. In
+  the hub the seal closes the only way into the dungeon's section and leaves
+  a door, the entrance stands inside; also for dungeons open from the start.
+  The tests in `test/rogue/integration/HubTest.cpp` check that every
+  entrance is reachable only past a seal.
 - Every level needs a `level_exit` and a `level_entry`. The names are from the
   level's point of view: the player arrives at the `level_exit`, the way back
   up, and the `level_entry` leads down. Without a `level_exit` loading fails
