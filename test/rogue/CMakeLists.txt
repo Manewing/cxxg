@@ -43,6 +43,7 @@ set(UNIT_SOURCES
   unit/Systems/LOSSystemTest.cpp
   unit/Systems/RegenSystemTest.cpp
   unit/Systems/StatsSystemTest.cpp
+  unit/Systems/UnlockSystemTest.cpp
   unit/TextMarkupTest.cpp
   unit/UI/BuffsWindowTest.cpp
   unit/UI/ColorMarkupTest.cpp

@@ -3,6 +3,7 @@
 
 #include <optional>
 #include <rogue/Components/Visual.h>
+#include <string>
 
 namespace rogue {
 
@@ -19,6 +20,17 @@ struct LevelEndComp {
 /// An entrance in the hub that leads into a dungeon of the level database
 struct WorldEntryComp {
   std::string DungeonId;
+};
+
+/// A stand-in in the hub, e.g. a sealed arch or an empty spot, that the
+/// UnlockSystem replaces once clearing dungeons unlocks it
+struct UnlockComp {
+  /// Kind of unlock as in the level database, e.g. "entrance" or "hub"
+  std::string Kind;
+  /// What is unlocked: a dungeon id for an entrance, e.g. "work_bench" else
+  std::string Id;
+  /// Name of the entity template that takes the place of this entity
+  std::string Replacement;
 };
 
 struct DoorComp {

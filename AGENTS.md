@@ -65,6 +65,11 @@ windows in `.../UI/`.
   them unlocks. An entrance in the hub names its dungeon
   (`"world_entry": {"dungeon": "sewers"}`) and takes its name, description
   and action from it.
+- What clearing unlocks appears in the hub through stand-ins: a sealed arch or
+  an empty spot carries `"unlock": {"type": "entrance", "id": "sewers",
+  "replacement": "<template>"}`. The `UnlockSystem` replaces it in place once
+  the player's cleared dungeons unlock it, also right after loading a save.
+  The replacement is created fresh, so it must not have a `serialization_id`.
 - Every level needs a `level_exit` and a `level_entry`. The names are from the
   level's point of view: the player arrives at the `level_exit`, the way back
   up, and the `level_entry` leads down. Without a `level_exit` loading fails

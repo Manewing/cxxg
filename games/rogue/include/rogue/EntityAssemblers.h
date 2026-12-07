@@ -135,6 +135,18 @@ private:
   std::string Message;
 };
 
+/// A stand-in replaced by another entity once it is unlocked, see UnlockComp
+class UnlockAssembler : public EntityAssembler {
+public:
+  UnlockAssembler(std::string Kind, std::string Id, std::string Replacement);
+  void assemble(entt::registry &Reg, entt::entity Entity) const override;
+
+private:
+  std::string Kind;
+  std::string Id;
+  std::string Replacement;
+};
+
 class LevelEntryExitAssembler : public EntityAssembler {
 public:
   LevelEntryExitAssembler(bool IsExit, int LevelId);

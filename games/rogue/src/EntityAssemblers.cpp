@@ -201,6 +201,15 @@ void MessageInteractAssembler::assemble(entt::registry &Reg,
        }});
 }
 
+UnlockAssembler::UnlockAssembler(std::string Kind, std::string Id,
+                                 std::string Replacement)
+    : Kind(std::move(Kind)), Id(std::move(Id)),
+      Replacement(std::move(Replacement)) {}
+
+void UnlockAssembler::assemble(entt::registry &Reg, entt::entity Entity) const {
+  Reg.emplace_or_replace<UnlockComp>(Entity, UnlockComp{Kind, Id, Replacement});
+}
+
 LevelEntryExitAssembler::LevelEntryExitAssembler(bool IsExit, int LevelId)
     : IsExit(IsExit), LevelId(LevelId) {}
 

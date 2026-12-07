@@ -173,6 +173,17 @@
                 }
               ]
             },
+            "unlock": {
+              "anyOf": [
+                {
+                  "$ref": "#/defs/assembler_types/unlock"
+                },
+                {
+                  "type": "boolean",
+                  "const": false
+                }
+              ]
+            },
             "level_entry_exit": {
               "anyOf": [
                 {
@@ -316,6 +327,27 @@
           "level_id": {
             "type": "integer",
             "description": "Id of the level to enter or exit"
+          }
+        },
+        "additionalProperties": false
+      },
+      "unlock": {
+        "type": "object",
+        "description": "A stand-in in the hub, replaced once clearing dungeons unlocks it",
+        "required": ["type", "id", "replacement"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Kind of unlock as in the level database's unlocks",
+            "enum": ["entrance", "hub"]
+          },
+          "id": {
+            "type": "string",
+            "description": "entrance: a dungeon id; hub: a thing in the hub, e.g. work_bench"
+          },
+          "replacement": {
+            "type": "string",
+            "description": "Name of the entity template that takes its place"
           }
         },
         "additionalProperties": false

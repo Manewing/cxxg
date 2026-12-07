@@ -14,6 +14,7 @@
 #include <rogue/Systems/RegenSystem.h>
 #include <rogue/Systems/SearchAISystem.h>
 #include <rogue/Systems/StatsSystem.h>
+#include <rogue/Systems/UnlockSystem.h>
 #include <rogue/Systems/WanderAISystem.h>
 #include <sstream>
 #include <ymir/Algorithm/Dijkstra.hpp>
@@ -39,6 +40,7 @@ Level::Level(int LevelId, ymir::Size2d<int> Size)
       std::make_shared<CombatSystem>(Reg),
       std::make_shared<MovementSystem>(*this),
       std::make_shared<DeathSystem>(Reg),
+      std::make_shared<UnlockSystem>(*this),
   };
   PlayerSeenMap.fill(false);
 }
