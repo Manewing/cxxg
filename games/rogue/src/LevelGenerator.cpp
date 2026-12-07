@@ -77,6 +77,11 @@ void LevelGenerator::spawnEntity(char Char, const LevelEntityConfig &Cfg,
                       L.getLevelId());
 }
 
+void LevelGenerator::installServices(Level &L) const {
+  Ctx.install(L.Reg);
+  L.Reg.ctx().emplace<Level *>(&L);
+}
+
 EmptyLevelGenerator::EmptyLevelGenerator(const GameContext &Ctx,
                                          const std::filesystem::path &DataDir,
                                          const Config &Cfg)
@@ -84,10 +89,7 @@ EmptyLevelGenerator::EmptyLevelGenerator(const GameContext &Ctx,
 
 std::shared_ptr<Level> EmptyLevelGenerator::generateLevel(int LevelId) const {
   auto NewLevel = std::make_shared<Level>(LevelId, Cfg.Size);
-
-  Ctx.install(NewLevel->Reg);
-  NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
-
+  installServices(*NewLevel);
   return NewLevel;
 }
 
@@ -98,14 +100,11 @@ DesignedMapLevelGenerator::DesignedMapLevelGenerator(
 
 std::shared_ptr<Level>
 DesignedMapLevelGenerator::generateLevel(int LevelId) const {
-  // Create the new level
+  // Create the new level, this spawns the entities of the map itself
   auto NewLevel = createNewLevel(LevelId);
 
   // Deal with spawning entities
   spawnEntities(Cfg.EntityConfig, *NewLevel);
-
-  Ctx.install(NewLevel->Reg);
-  NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
 
   return NewLevel;
 }
@@ -114,6 +113,7 @@ std::shared_ptr<Level>
 DesignedMapLevelGenerator::createNewLevel(int LevelId) const {
   auto Map = ymir::loadMap(Cfg.MapFile);
   auto NewLevel = std::make_shared<Level>(LevelId, Map.getSize());
+  installServices(*NewLevel);
   auto &LevelMap = NewLevel->Map;
 
   // Setup the default background
@@ -144,12 +144,10 @@ std::shared_ptr<Level>
 GeneratedMapLevelGenerator::generateLevel(int LevelId) const {
   // Create the new level
   auto NewLevel = createNewLevel(LevelId);
+  installServices(*NewLevel);
 
   // Deal with spawning entities
   spawnEntities(Cfg.EntityConfig, *NewLevel);
-
-  Ctx.install(NewLevel->Reg);
-  NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
 
   return NewLevel;
 }
@@ -284,10 +282,7 @@ TiledMapLevelGenerator::TiledMapLevelGenerator(
 
 std::shared_ptr<Level>
 TiledMapLevelGenerator::generateLevel(int LevelId) const {
-  auto NewLevel = createNewLevel(LevelId);
-  Ctx.install(NewLevel->Reg);
-  NewLevel->Reg.ctx().emplace<Level *>(NewLevel.get());
-  return NewLevel;
+  return createNewLevel(LevelId);
 }
 
 namespace {
@@ -360,6 +355,7 @@ TiledMapLevelGenerator::createNewLevel(int LevelId) const {
   auto TileInfos = loadTileInfos(Cfg.TiledIdMapFile);
 
   auto NewLevel = std::make_shared<Level>(LevelId, TiledMap.getSize());
+  installServices(*NewLevel);
 
   static const std::array<std::size_t, 4> LayerIndices = {
       Level::LayerGroundIdx, Level::LayerGroundDecoIdx, Level::LayerWallsIdx,

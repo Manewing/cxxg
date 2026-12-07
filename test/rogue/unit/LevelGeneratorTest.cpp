@@ -127,6 +127,47 @@ TEST_F(LevelGeneratorTest, DesignedMapLevelGeneratorSimpleMapWithEntities) {
   EXPECT_EQ(View.size(), 3);
 }
 
+/// Whether the level database was a service when the entity was assembled
+struct SawLevelDbComp {
+  bool Saw = false;
+};
+
+class LevelDbProbeAssembler : public rogue::EntityAssembler {
+public:
+  void assemble(entt::registry &Reg, entt::entity Entity) const override {
+    Reg.emplace<SawLevelDbComp>(
+        Entity, rogue::findService<const rogue::LevelDatabase>(Reg) != nullptr);
+  }
+};
+
+TEST_F(LevelGeneratorTest, EntitiesSeeTheServicesWhenTheyAreCreated) {
+  // 'P' is on the entities layer, 'Q' is not in the char infos: the generator
+  // spawns them at different times
+  writeFile("test_services.map", "#PQ#\n");
+  rogue::DesignedMapLevelGenerator::Config Cfg;
+  Cfg.MapFile = "test_services.map";
+  Cfg.DefaultChar.T = rogue::Tile{{' '}};
+  Cfg.DefaultChar.Layer = "ground";
+  Cfg.CharInfoMap['#'].T = rogue::Tile{{'#'}};
+  Cfg.CharInfoMap['#'].Layer = "walls";
+  Cfg.CharInfoMap['P'].T = rogue::Tile{{'P'}};
+  Cfg.CharInfoMap['P'].Layer = "entities";
+  Cfg.EntityConfig = {/*Entities =*/{{'P', "probe"}, {'Q', "probe"}}};
+
+  rogue::EntityTemplateInfo ETI;
+  ETI.Name = "probe";
+  ETI.Assemblers["probe"] = std::make_shared<LevelDbProbeAssembler>();
+  EntityDb.addEntityTemplate(ETI);
+
+  auto Lvl = rogue::DesignedMapLevelGenerator(Ctx, "", Cfg).generateLevel(0);
+
+  const auto View = Lvl->Reg.view<const SawLevelDbComp>();
+  ASSERT_EQ(View.size(), 2);
+  for (const auto Entity : View) {
+    EXPECT_TRUE(View.get<const SawLevelDbComp>(Entity).Saw);
+  }
+}
+
 TEST_F(LevelGeneratorTest, GeneratedMapLevelGeneratorGenMap) {
   writeFile("test.cfg", "[dungeon]\n"
                         "size: Size2d = {4, 4}\n"

@@ -32,6 +32,10 @@ public:
   virtual std::shared_ptr<Level> generateLevel(int LevelId) const = 0;
 
 protected:
+  /// Makes the services of the game context available in the registry of
+  /// \p L; call before creating entities, assemblers may use the services
+  void installServices(Level &L) const;
+
   void spawnEntities(const LevelEntityConfig &Cfg, Level &L) const;
   void spawnEntity(char Char, const LevelEntityConfig &Cfg, Level &L,
                    ymir::Point2d<int> Pos) const;
