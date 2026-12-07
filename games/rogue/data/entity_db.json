@@ -890,6 +890,288 @@
     },
     {
       "assemblers": {
+        "block_los": true,
+        "message_interact": {
+          "interact_text": "Touch seal",
+          "message": "The arch is sealed by a spell."
+        },
+        "remembered": true,
+        "tile": {
+          "char": "=",
+          "color": "#8a5cff"
+        }
+      },
+      "description": "A spell bars the way.",
+      "display_name": "Sealed Arch",
+      "from_template": "base_interact",
+      "name": "base_dungeon_seal"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#8a8468"
+        },
+        "world_entry": {
+          "dungeon": "old_sewers"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_old_sewers"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "old_sewers",
+          "replacement": "entrance_old_sewers",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_old_sewers"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#2fa58f"
+        },
+        "world_entry": {
+          "dungeon": "arachnoth_nest"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_arachnoth_nest"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "arachnoth_nest",
+          "replacement": "entrance_arachnoth_nest",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_arachnoth_nest"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#b86fd0"
+        },
+        "world_entry": {
+          "dungeon": "fungus_caves"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_fungus_caves"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "fungus_caves",
+          "replacement": "entrance_fungus_caves",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_fungus_caves"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#4fbf4f"
+        },
+        "world_entry": {
+          "dungeon": "mystic_grove"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_mystic_grove"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "mystic_grove",
+          "replacement": "entrance_mystic_grove",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_mystic_grove"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#a08f6a"
+        },
+        "world_entry": {
+          "dungeon": "rat_pit"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_rat_pit"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "rat_pit",
+          "replacement": "entrance_rat_pit",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_rat_pit"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#9a7b4f"
+        },
+        "world_entry": {
+          "dungeon": "sewers"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_sewers"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "sewers",
+          "replacement": "entrance_sewers",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_sewers"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#d08a3a"
+        },
+        "world_entry": {
+          "dungeon": "rune_forge"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_rune_forge"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "rune_forge",
+          "replacement": "entrance_rune_forge",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_rune_forge"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#5fd0b8"
+        },
+        "world_entry": {
+          "dungeon": "arachnoth_brood"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_arachnoth_brood"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "arachnoth_brood",
+          "replacement": "entrance_arachnoth_brood",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_arachnoth_brood"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#9be36b"
+        },
+        "world_entry": {
+          "dungeon": "grove_heart"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_grove_heart"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "grove_heart",
+          "replacement": "entrance_grove_heart",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_grove_heart"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#a0a0a0"
+        },
+        "world_entry": {
+          "dungeon": "troll_dungeon"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_troll_dungeon"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "troll_dungeon",
+          "replacement": "entrance_troll_dungeon",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_troll_dungeon"
+    },
+    {
+      "assemblers": {
+        "tile": {
+          "char": "<",
+          "color": "#44c4a0"
+        },
+        "world_entry": {
+          "dungeon": "blob_cave"
+        }
+      },
+      "from_template": "base_world_entry",
+      "name": "entrance_blob_cave"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "blob_cave",
+          "replacement": "entrance_blob_cave",
+          "type": "entrance"
+        }
+      },
+      "from_template": "base_dungeon_seal",
+      "name": "seal_blob_cave"
+    },
+    {
+      "assemblers": {
         "inventory": {
           "loot_table": "common_arcane_workshop"
         },

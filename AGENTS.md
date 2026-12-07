@@ -69,7 +69,10 @@ windows in `.../UI/`.
   an empty spot carries `"unlock": {"type": "entrance", "id": "sewers",
   "replacement": "<template>"}`. The `UnlockSystem` replaces it in place once
   the player's cleared dungeons unlock it, also right after loading a save.
-  The replacement is created fresh, so it must not have a `serialization_id`.
+  Neither may have a `serialization_id`: the replacement is created fresh,
+  and a save made after the replacement has no state for the stand-in, which
+  makes loading fail. Each dungeon has `seal_<id>` and `entrance_<id>`; the
+  seal is the stand-in, also for dungeons open from the start.
 - Every level needs a `level_exit` and a `level_entry`. The names are from the
   level's point of view: the player arrives at the `level_exit`, the way back
   up, and the `level_entry` leads down. Without a `level_exit` loading fails
