@@ -15,6 +15,8 @@ instructions.
 | `games/rogue/data/schemas/` | JSON schemas the data is validated against |
 | `games/rogue/scripts/`, `games/rogue/python/` | Python tools: data generation, validation, editors |
 | `test/<game>/`, `test/lib/` | Unit and integration tests (GoogleTest) |
+| `test/rogue/unit/`, `test/rogue/integration/` | Rogue's unit tests and the integration tests on the game's data |
+| `test/rogue/common/` | Helpers shared by Rogue's tests, e.g. dummy items, `getDataDir()` |
 | `tools/` | Developer tools for the whole repository, e.g. the coverage report |
 | `third-party/` | Git submodules: entt, ymir, rapidjson, cereal, googletest |
 
@@ -132,6 +134,13 @@ Start with the behavior the documented interface or its callers require. A
 reader should be able to tell why the expected result is correct without
 reading the implementation.
 
+- Rogue has two test executables. `unittest_rogue` (`test/rogue/unit/`) builds
+  its inputs in the test, e.g. with `DummyItems` or a small JSON file it
+  writes, and reads none of the game's data. `integrationtest_rogue`
+  (`test/rogue/integration/`) loads the real data with
+  `rogue::test::getDataDir()`, e.g. to check a template from `entity_db.json`
+  or to drive a window with the real recipes. Put a test where its inputs
+  belong, and shared helpers like `MessageRecorder` in `test/rogue/common/`.
 - Add or update tests with every behavior change. Prefer small unit tests in
   `test/<game>/` or `test/lib/`. Name each test for its scenario and expected
   behavior. Cover relevant boundaries, empty inputs and errors. Keep each test
@@ -175,7 +184,7 @@ reading the implementation.
 - Rebuild affected targets and generated data, then run the CTest tests for
   the affected consumers from the build directory. Use `ctest -N` to see the
   registered names. For a crafting format change, for example, run
-  `ctest --output-on-failure -R 'unittest_rogue|rogue_json_schema_.*crafting_db'`
+  `ctest --output-on-failure -R '(unit|integration)test_rogue|rogue_json_schema_.*crafting_db'`
   to exercise Rogue's crafting and UI tests and validate the generated JSON.
   Include the relevant `rogue_loot_info` CLI tests or `pyrogue_tests` when a
   change affects those consumers.
@@ -186,7 +195,7 @@ reading the implementation.
   player's saved recipe ID still selects the expected recipe.
 - Use `tools/coverage.py` (Clang only) to find missed paths, especially in
   Rogue's UI windows and systems. For per-file coverage run
-  `.venv/bin/python tools/coverage.py -R unittest_rogue --files games/rogue/src/UI`.
+  `.venv/bin/python tools/coverage.py -R '(unit|integration)test_rogue' --files games/rogue/src/UI`.
   The HTML report in `build-coverage/coverage/html/` shows which lines ran.
   Inspect the assertions to see which wrong results could still pass.
 - Report the test targets and end-to-end checks actually run, their results,
@@ -204,17 +213,20 @@ reading the implementation.
 - **Wrapped lines.** At width 10, `"Hello to this World"` produces the ordered
   lines `{"Hello to ", "this World"}`. Compare the whole vector. A loop that
   only checks line widths would also pass if the last word disappeared.
-  See `test/rogue/UI/WordWrapTest.cpp`.
+  See `test/rogue/unit/UI/WordWrapTest.cpp`.
 - **Crafting UI.** Use an 80x24 `cxxg::Screen` backed by a
   `std::stringstream`, drive input through `ui::Controller::handleInput` and
   call `update()` before drawing. Check the visible text and colors. For a
   recipe that returns a Fire Stone, write the expected remaining ingredients
-  explicitly. See `test/rogue/UI/CraftingTest.cpp` for the real-data fixture.
-- **New enemies and levels.** Load the real databases from `ROGUE_DATA_DIR`,
+  explicitly. See `test/rogue/integration/UI/CraftingTest.cpp` for the
+  real-data fixture.
+- **New enemies and levels.** Load the real databases from `getDataDir()`,
   create the entity with `EntityFactory` and check its components, equipped
   items and loot; generate a level with `LevelGeneratorLoader` over several
-  seeds and count its entities by name. See `test/rogue/ForgeEntitiesTest.cpp`
-  and `test/rogue/RuneForgeFloorTest.cpp`. Give drop chances from `loot_info`.
+  seeds and count its entities by name. See
+  `test/rogue/integration/ForgeEntitiesTest.cpp` and
+  `test/rogue/integration/RuneForgeFloorTest.cpp`. Give drop chances from
+  `loot_info`.
 
 ## Terminal size
 

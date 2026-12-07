@@ -9,7 +9,7 @@ writes an HTML report next to the profiles.
 Examples, from the repository root:
 
   .venv/bin/python tools/coverage.py
-  .venv/bin/python tools/coverage.py -R unittest_rogue games/rogue/src/UI --files
+  .venv/bin/python tools/coverage.py -R '(unit|integration)test_rogue' games/rogue/src/UI --files
 
 On Linux, pick Clang for the first configure: CC=clang CXX=clang++. Set
 LLVM_PROFDATA and LLVM_COV if the LLVM tools are not found. With several
