@@ -1356,16 +1356,23 @@
     },
     {
       "assemblers": {
-        "door": {
-          "key": "Workbench Key"
+        "message_interact": {
+          "interact_text": "Touch seal",
+          "message": "The door is sealed by a spell."
         },
-        "serialization_id": {
-          "id": 11001
+        "tile": {
+          "char": "+",
+          "color": "#8a5cff"
+        },
+        "unlock": {
+          "id": "work_bench",
+          "replacement": "closed_door",
+          "type": "hub"
         }
       },
-      "description": "A door",
-      "display_name": "Door",
-      "from_template": "l1_locked_door",
+      "description": "A spell bars the way.",
+      "display_name": "Sealed Door",
+      "from_template": "base_dungeon_seal",
       "name": "workbench_locked_door"
     },
     {

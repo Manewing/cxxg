@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <rogue/Components/Level.h>
 #include <rogue/Components/Player.h>
+#include <rogue/Components/Transform.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/Context.h>
 #include <rogue/CraftingDatabase.h>
@@ -160,6 +161,31 @@ TEST_F(HubWorldTest, FailingToLoadASaveKeepsTheGame) {
 
   EXPECT_EQ(World.getCurrentLevel(), HubLvl);
   EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"arachnoth_nest"}));
+}
+
+TEST_F(HubWorldTest, TheBenchRoomOpensOnceTheArachnothNestIsCleared) {
+  auto &HubLvl = World.getCurrentLevelOrFail();
+  HubLvl.update(false);
+  std::vector<ymir::Point2d<int>> Sealed;
+  for (const auto &[Et, UC, PC] :
+       HubLvl.Reg.view<rogue::UnlockComp, rogue::PositionComp>().each()) {
+    if (UC.Id == "work_bench") {
+      Sealed.push_back(PC.Pos);
+    }
+  }
+  ASSERT_EQ(Sealed.size(), 1U) << "Expect the sealed door of the bench room";
+
+  clearDungeon("arachnoth_nest");
+  HubLvl.update(false);
+
+  std::vector<std::string> AtDoor;
+  for (const auto &[Et, NC, PC] :
+       HubLvl.Reg.view<rogue::NameComp, rogue::PositionComp>().each()) {
+    if (PC.Pos == Sealed.at(0)) {
+      AtDoor.push_back(NC.Name);
+    }
+  }
+  EXPECT_EQ(AtDoor, std::vector<std::string>{"Door"});
 }
 
 } // namespace

@@ -3664,13 +3664,6 @@
       "rolls": 2,
       "slots": [
         {
-          "max_count": 1,
-          "min_count": 1,
-          "name": "Workbench Key",
-          "type": "item",
-          "weight": -1
-        },
-        {
           "ref": "common_rat",
           "type": "table",
           "weight": -1
