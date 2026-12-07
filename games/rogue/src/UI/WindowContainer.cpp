@@ -38,6 +38,19 @@ WindowContainer::WindowContainer(cxxg::types::Position Pos,
 void WindowContainer::setSize(cxxg::types::Size Size) { this->Size = Size; }
 
 bool WindowContainer::handleInput(int Char) {
+  struct DepthGuard {
+    WindowContainer &WC;
+    explicit DepthGuard(WindowContainer &WC) : WC(WC) { WC.InputDepth++; }
+    ~DepthGuard() {
+      if (--WC.InputDepth == 0) {
+        WC.ClosedWhileHandling.clear();
+      }
+    }
+  } Guard(*this);
+  return handleKey(Char);
+}
+
+bool WindowContainer::handleKey(int Char) {
   // The active window may handle keys of the container itself
   const bool Captured =
       hasActiveWindow() && getActiveWindow().capturesKey(Char);
@@ -123,6 +136,9 @@ std::shared_ptr<Widget> &WindowContainer::getActiveWindowPtr() {
 bool WindowContainer::closeWindow(std::size_t Idx) {
   if (Windows.empty()) {
     return false;
+  }
+  if (InputDepth > 0) {
+    ClosedWhileHandling.push_back(Windows.at(Idx));
   }
   Windows.erase(Windows.begin() + Idx);
   FocusIdx = 0;

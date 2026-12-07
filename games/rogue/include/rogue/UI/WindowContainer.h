@@ -54,7 +54,10 @@ public:
 
   std::shared_ptr<Widget> &getActiveWindowPtr();
 
-  /// @brief Closes the active window if there is one
+  /// @brief Closes the active window if there is one. A window closed while
+  /// the container handles a key is gone from the container at once, but
+  /// lives until the key is handled: a window may close itself, or all
+  /// windows, from its own code, e.g. a dialog's callback.
   /// @return True if there is still is a window left, otherwise false
   bool closeWindow(std::size_t Idx);
   bool closeWindow(Widget *Wdw);
@@ -77,6 +80,9 @@ public:
                          cxxg::types::Size Size);
 
 protected:
+  /// Handles \p Char, called by handleInput() while it keeps closed windows
+  bool handleKey(int Char);
+
   bool exitMoveActiveWindow();
   bool enterMoveActiveWindow();
   void switchMoveActiveWindow(bool IsMoving);
@@ -87,6 +93,11 @@ private:
   std::size_t PrevFocusIdx = 0;
   std::shared_ptr<MoveDecorator> MoveDeco = nullptr;
   std::vector<std::shared_ptr<Widget>> Windows;
+
+  /// Nesting depth of handleInput(), windows closed above 0 are kept
+  unsigned InputDepth = 0;
+  /// Windows closed while handling a key, released once it is handled
+  std::vector<std::shared_ptr<Widget>> ClosedWhileHandling;
 };
 
 } // namespace rogue::ui

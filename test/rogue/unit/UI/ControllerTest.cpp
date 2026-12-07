@@ -43,4 +43,52 @@ TEST_F(ControllerTest, DrawUpdatesTheWindowsFirst) {
   EXPECT_EQ(Window->Updates, 1);
 }
 
+/// Closes every window when it handles a key, as a dialog whose answer
+/// switches the level does. Reports through references to the test's own
+/// variables, so it touches none of its members after closing.
+class ClosingWindow : public rogue::ui::BaseRect {
+public:
+  ClosingWindow(rogue::ui::Controller &Ctrl, bool &Destroyed,
+                std::optional<bool> &DestroyedWhileHandling,
+                std::optional<bool> &OpenAfterClosing)
+      : BaseRect({1, 2}, {10, 5}), Ctrl(Ctrl), Destroyed(Destroyed),
+        DestroyedWhileHandling(DestroyedWhileHandling),
+        OpenAfterClosing(OpenAfterClosing) {}
+  ~ClosingWindow() override { Destroyed = true; }
+
+  bool handleInput(int) override {
+    auto &C = Ctrl;
+    auto &D = Destroyed;
+    auto &DWH = DestroyedWhileHandling;
+    auto &OAC = OpenAfterClosing;
+    C.closeAll();
+    DWH = D;
+    OAC = C.isUIActive();
+    return true;
+  }
+
+private:
+  rogue::ui::Controller &Ctrl;
+  bool &Destroyed;
+  std::optional<bool> &DestroyedWhileHandling;
+  std::optional<bool> &OpenAfterClosing;
+};
+
+TEST_F(ControllerTest, WindowClosedWhileHandlingAKeyLivesUntilTheKeyIsHandled) {
+  bool Destroyed = false;
+  std::optional<bool> DestroyedWhileHandling;
+  std::optional<bool> OpenAfterClosing;
+  Ctrl.addWindow(std::make_shared<ClosingWindow>(
+      Ctrl, Destroyed, DestroyedWhileHandling, OpenAfterClosing));
+
+  Ctrl.handleInput('x');
+
+  EXPECT_EQ(OpenAfterClosing, false)
+      << "Expect the window to be closed as soon as it closes all windows";
+  EXPECT_EQ(DestroyedWhileHandling, false)
+      << "Expect the window to live while its own code still runs";
+  EXPECT_TRUE(Destroyed) << "Expect the window gone once the key is handled";
+  EXPECT_FALSE(Ctrl.isUIActive());
+}
+
 } // namespace
