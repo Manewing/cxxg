@@ -199,6 +199,42 @@ bool canReach(rogue::Level &Lvl, const std::set<std::pair<int, int>> &Reachable,
   return Reached;
 }
 
+TEST_F(HubTest, HallwaysLeadStraightFromTheArrivalToTheGalleries) {
+  const auto Lvl = generateHub();
+  const auto Start = Lvl->getLevelStartPos();
+
+  // The galleries run around the hall, 11 rows above and below the arrival
+  for (const int DirY : {-1, 1}) {
+    for (int Step = 1; Step <= 11; ++Step) {
+      const ymir::Point2d<int> Pos{Start.X, Start.Y + DirY * Step};
+      EXPECT_FALSE(Lvl->isWallBlocked(Pos)) << "Wall at " << Pos;
+    }
+  }
+}
+
+TEST_F(HubTest, TorchesStandOnTheFloorBesideAWall) {
+  const auto Lvl = generateHub();
+
+  std::size_t Torches = 0;
+  Lvl->Map.get(rogue::Level::LayerWallsDecoIdx)
+      .forEach([&](ymir::Point2d<int> Pos, const rogue::Tile &T) {
+        if (T == rogue::Level::EmptyTile) {
+          return;
+        }
+        ++Torches;
+        EXPECT_FALSE(Lvl->isWallBlocked(Pos)) << "In a wall at " << Pos;
+        bool BesideAWall = false;
+        for (const auto &Next :
+             {Pos + ymir::Point2d<int>{1, 0}, Pos + ymir::Point2d<int>{-1, 0},
+              Pos + ymir::Point2d<int>{0, 1},
+              Pos + ymir::Point2d<int>{0, -1}}) {
+          BesideAWall |= Lvl->isWallBlocked(Next);
+        }
+        EXPECT_TRUE(BesideAWall) << "Away from the walls at " << Pos;
+      });
+  EXPECT_GT(Torches, 0U);
+}
+
 TEST_F(HubTest, EveryStandInCanBeReachedFromTheArrival) {
   const auto Lvl = generateHub();
   // Fills the position cache, so entities block the way as in the game
