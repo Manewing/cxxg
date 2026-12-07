@@ -5,6 +5,9 @@
 #include <filesystem>
 #include <memory>
 #include <rogue/EventHub.h>
+#include <set>
+#include <string>
+#include <vector>
 #include <ymir/Types.hpp>
 
 namespace rogue {
@@ -16,6 +19,13 @@ struct SaveGameInfo;
 } // namespace rogue
 
 namespace rogue {
+
+/// The messages for clearing \p DungeonId after the dungeons \p Cleared: the
+/// clear and what it newly unlocks. Nothing if \p DungeonId was cleared
+/// before.
+std::vector<std::string> getClearMessages(const LevelDatabase &LevelDb,
+                                          const std::string &DungeonId,
+                                          const std::set<std::string> &Cleared);
 
 class GameWorld : public EventHubConnector {
 public:
@@ -118,6 +128,10 @@ public:
 protected:
   void switchWorld(unsigned Seed, std::string_view Type,
                    std::filesystem::path Config, entt::entity SwitchEt);
+
+  /// Records on the player, back in the hub, that the dungeon of the entrance
+  /// the player took is cleared, and tells the player what that unlocks
+  void recordClear();
 
 private:
   LevelDatabase &LevelDb;

@@ -1,11 +1,55 @@
+#include <rogue/Components/Level.h>
+#include <rogue/Components/Player.h>
 #include <rogue/Components/Transform.h>
+#include <rogue/Event.h>
 #include <rogue/GameWorld.h>
 #include <rogue/Level.h>
 #include <rogue/LevelDatabase.h>
 #include <rogue/LevelGenerator.h>
 #include <rogue/Serialization.h>
+#include <rogue/TextMarkup.h>
 
 namespace rogue {
+
+std::vector<std::string>
+getClearMessages(const LevelDatabase &LevelDb, const std::string &DungeonId,
+                 const std::set<std::string> &Cleared) {
+  if (Cleared.count(DungeonId)) {
+    return {};
+  }
+  const auto &Dungeon = LevelDb.getDungeon(DungeonId);
+  std::vector<std::string> Messages = {
+      "You cleared the " + markup::escape(Dungeon.DisplayName) + "."};
+
+  auto ClearedNow = Cleared;
+  ClearedNow.insert(DungeonId);
+  const auto Before = LevelDb.getUnlocked(Cleared);
+  const auto After = LevelDb.getUnlocked(ClearedNow);
+  const auto isNew = [&Before](const std::string &Kind, const std::string &Id) {
+    auto It = Before.find(Kind);
+    return It == Before.end() || It->second.count(Id) == 0;
+  };
+
+  if (auto It = After.find(DungeonInfo::EntranceUnlock); It != After.end()) {
+    for (const auto &Id : It->second) {
+      if (isNew(DungeonInfo::EntranceUnlock, Id)) {
+        Messages.push_back("The seal on the entrance to the " +
+                           markup::escape(LevelDb.getDungeon(Id).DisplayName) +
+                           " fades.");
+      }
+    }
+  }
+  if (auto It = After.find(DungeonInfo::HubUnlock); It != After.end()) {
+    for (const auto &Id : It->second) {
+      if (isNew(DungeonInfo::HubUnlock, Id)) {
+        // FIXME tell what changed once the hub shows its unlocks
+        Messages.push_back("Something has changed in the hub.");
+        break;
+      }
+    }
+  }
+  return Messages;
+}
 
 std::unique_ptr<GameWorld> GameWorld::create(LevelDatabase &LevelDb,
                                              LevelGenerator &LvlGen,
@@ -110,6 +154,7 @@ Level &DungeonSweeper::switchLevel(std::size_t LevelIdx, bool ToEntry) {
             "DungeonSweeper: No free position next to switch entity");
       }
       Lvl->movePlayer(*CurrLvl, *ToPos);
+      recordClear();
       CurrSubWorld = nullptr;
       CurrSubLvlGen = nullptr;
     }
@@ -129,6 +174,9 @@ Level &DungeonSweeper::switchLevel(std::size_t LevelIdx, bool ToEntry) {
 }
 
 void DungeonSweeper::loadSaveGame(const SaveGameInfo &SGI) {
+  // Read the save first, the current game stays if it can not be read
+  auto SaveGame = serialize::SaveGameSerializer::loadFromFile(SGI);
+
   CurrSubWorld = nullptr;
   Lvl = nullptr;
   switchLevel(0, true);
@@ -136,8 +184,9 @@ void DungeonSweeper::loadSaveGame(const SaveGameInfo &SGI) {
   auto &CurrLvl = getCurrentLevelOrFail();
   CurrLvl.createPlayer();
 
-  auto SaveGame = serialize::SaveGameSerializer::loadFromFile(SGI);
-  SaveGame.apply(CurrLvl);
+  for (const auto &Warning : SaveGame.apply(CurrLvl)) {
+    publish(WarningMessageEvent() << Warning);
+  }
 }
 
 void DungeonSweeper::storeSaveGame(const SaveGameInfo &SGI) {
@@ -194,6 +243,18 @@ void DungeonSweeper::switchWorld(unsigned Seed, std::string_view Type,
   auto ToPos = NextLvl.getLevelStartPos();
   NextLvl.update(false);
   NextLvl.movePlayer(*Lvl, ToPos);
+}
+
+void DungeonSweeper::recordClear() {
+  const auto &DungeonId =
+      Lvl->Reg.get<WorldEntryComp>(CurrSwitchEntity).DungeonId;
+  auto &PC = Lvl->Reg.get<PlayerComp>(Lvl->getPlayer());
+  const auto Messages =
+      getClearMessages(LevelDb, DungeonId, PC.ClearedDungeons);
+  PC.ClearedDungeons.insert(DungeonId);
+  for (const auto &Message : Messages) {
+    publish(PlayerInfoMessageEvent() << Message);
+  }
 }
 
 std::size_t DungeonSweeper::getCurrentLevelIdx() const {

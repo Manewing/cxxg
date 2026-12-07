@@ -13,6 +13,7 @@
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffectImpl.h>
 #include <rogue/Level.h>
+#include <rogue/LevelDatabase.h>
 #include <rogue/Serialization.h>
 
 #define CEREAL_REGISTER_ITEM_EFFECT_TYPE(Type)                                 \
@@ -114,12 +115,19 @@ SaveGameSerializer SaveGameSerializer::loadFromFile(const SaveGameInfo &SGI) {
 
   SaveGameSerializer SaveGame;
 
-  if (SGI.JSON) {
-    cereal::JSONInputArchive Ar(InFile);
-    Ar(SaveGame);
-  } else {
-    cereal::BinaryInputArchive Ar(InFile);
-    Ar(SaveGame);
+  try {
+    if (SGI.JSON) {
+      cereal::JSONInputArchive Ar(InFile);
+      Ar(SaveGame);
+    } else {
+      cereal::BinaryInputArchive Ar(InFile);
+      Ar(SaveGame);
+    }
+  } catch (const cereal::Exception &E) {
+    throw std::runtime_error(
+        "SaveGame: The save is from an older version of the game or "
+        "damaged (" +
+        std::string(E.what()) + ")");
   }
 
   return SaveGame;
@@ -144,14 +152,18 @@ SaveGameSerializer SaveGameSerializer::create(Level &Lvl) {
 
   Lvl.Reg.view<const IdComp, const PlayerComp>().each(
       [&SaveGame](const auto &IdC, const auto &PC) {
-        SaveGame.PlayerInfos[IdC.Id].KnownRecipes = PC.KnownRecipes;
+        auto &PI = SaveGame.PlayerInfos[IdC.Id];
+        PI.KnownRecipes = PC.KnownRecipes;
+        PI.ClearedDungeons = PC.ClearedDungeons;
       });
 
   return SaveGame;
 }
 
-void SaveGameSerializer::apply(Level &Lvl) {
+std::vector<std::string> SaveGameSerializer::apply(Level &Lvl) {
   auto &ItemDb = getService<const ItemDatabase>(Lvl.Reg);
+  auto &LevelDb = getService<const LevelDatabase>(Lvl.Reg);
+  std::vector<std::string> Warnings;
 
   Lvl.Reg.view<const IdComp, DoorComp>().each(
       [this, &Lvl](auto Entity, const auto &IdC, auto &DC) {
@@ -190,14 +202,26 @@ void SaveGameSerializer::apply(Level &Lvl) {
     It->second.applyTo(ItemDb, IC);
   });
 
-  Lvl.Reg.view<const IdComp, PlayerComp>().each([this](auto &IdC, auto &PC) {
-    auto It = PlayerInfos.find(IdC.Id);
-    if (It == PlayerInfos.end()) {
-      throw std::runtime_error("SaveGame: Player not found for Id=" +
-                               std::to_string(IdC.Id));
-    }
-    PC.KnownRecipes = It->second.KnownRecipes;
-  });
+  Lvl.Reg.view<const IdComp, PlayerComp>().each(
+      [this, &LevelDb, &Warnings](auto &IdC, auto &PC) {
+        auto It = PlayerInfos.find(IdC.Id);
+        if (It == PlayerInfos.end()) {
+          throw std::runtime_error("SaveGame: Player not found for Id=" +
+                                   std::to_string(IdC.Id));
+        }
+        PC.KnownRecipes = It->second.KnownRecipes;
+        PC.ClearedDungeons.clear();
+        for (const auto &DungeonId : It->second.ClearedDungeons) {
+          if (!LevelDb.hasDungeon(DungeonId)) {
+            Warnings.push_back("SaveGame: Ignoring unknown cleared dungeon: " +
+                               DungeonId);
+            continue;
+          }
+          PC.ClearedDungeons.insert(DungeonId);
+        }
+      });
+
+  return Warnings;
 }
 
 void SaveGameSerializer::saveToFile(const SaveGameInfo &SGI) const {

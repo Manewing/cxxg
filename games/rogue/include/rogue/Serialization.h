@@ -7,6 +7,8 @@
 #include <rogue/Components/Level.h>
 #include <rogue/Components/Player.h>
 #include <rogue/SaveGame.h>
+#include <string>
+#include <vector>
 
 namespace rogue {
 class Level;
@@ -50,18 +52,27 @@ struct EquipmentInfo {
 
 struct PlayerInfo {
   std::set<CraftingRecipeId> KnownRecipes;
+  std::set<std::string> ClearedDungeons;
 
-  template <class Archive> void serialize(Archive &Ar) { Ar(KnownRecipes); }
+  template <class Archive> void serialize(Archive &Ar) {
+    Ar(KnownRecipes, ClearedDungeons);
+  }
 };
 
 class SaveGameSerializer {
 public:
+  /// Reads the save \p SGI, throws std::runtime_error if it can not be read,
+  /// e.g. a save of an older version of the game
   static SaveGameSerializer loadFromFile(const SaveGameInfo &SGI);
 
   static SaveGameSerializer create(Level &Lvl);
 
 public:
-  void apply(Level &Lvl);
+  /// Applies the save to \p Lvl, whose registry holds the item and the level
+  /// database. Cleared dungeons the level database does not know, e.g. after
+  /// a dungeon was removed, are left out.
+  /// \return A warning for each part of the save that was left out
+  std::vector<std::string> apply(Level &Lvl);
   void saveToFile(const SaveGameInfo &SGI) const;
 
   template <class Archive> void load(Archive &Ar) {

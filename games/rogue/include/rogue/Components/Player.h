@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <rogue/CraftingDatabase.h>
+#include <set>
 #include <string>
 #include <ymir/Types.hpp>
 
@@ -43,6 +44,9 @@ public:
   ymir::Dir2d MoveDir = ymir::Dir2d::NONE;
   bool IsReady = false;
   std::set<CraftingRecipeId> KnownRecipes;
+  /// The dungeons the player left past their last floor, ids of the level
+  /// database; what they unlock is derived from them
+  std::set<std::string> ClearedDungeons;
 };
 
 } // namespace rogue

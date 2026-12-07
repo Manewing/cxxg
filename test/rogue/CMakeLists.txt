@@ -37,6 +37,7 @@ set(UNIT_SOURCES
   unit/LootTableTest.cpp
   unit/RandomTest.cpp
   unit/RendererTest.cpp
+  unit/SerializationTest.cpp
   unit/Systems/CombatSystemTest.cpp
   unit/Systems/DeathSystemTest.cpp
   unit/Systems/LOSSystemTest.cpp

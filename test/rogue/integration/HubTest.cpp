@@ -1,20 +1,27 @@
 #include "DataDir.h"
+#include "EventRecorder.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Level.h>
+#include <rogue/Components/Player.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/Context.h>
 #include <rogue/CraftingDatabase.h>
 #include <rogue/CraftingHandler.h>
 #include <rogue/EntityDatabase.h>
 #include <rogue/EventHub.h>
+#include <rogue/GameWorld.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/Level.h>
 #include <rogue/LevelDatabase.h>
 #include <rogue/LevelGenerator.h>
 #include <rogue/Random.h>
+#include <rogue/SaveGame.h>
 
+#include <filesystem>
 #include <map>
+#include <set>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -43,6 +50,45 @@ public:
   rogue::GameContext Ctx{Hub, ItemDb, EntityDb, LevelDb, CraftingDb, Crafter};
 };
 
+/// The game's world: the hub, from which the player enters the dungeons
+class HubWorldTest : public HubTest {
+public:
+  void SetUp() override {
+    HubTest::SetUp();
+    World.setEventHub(&Hub);
+    World.switchLevel(0, true).createPlayer();
+  }
+
+  /// Enters \p DungeonId from its entrance and walks down every floor
+  void clearDungeon(const std::string &DungeonId) {
+    auto &HubLvl = World.getCurrentLevelOrFail();
+    entt::entity Entrance = entt::null;
+    for (const auto &[Et, WEC] :
+         HubLvl.Reg.view<rogue::WorldEntryComp>().each()) {
+      if (WEC.DungeonId == DungeonId) {
+        Entrance = Et;
+      }
+    }
+    ASSERT_TRUE(HubLvl.Reg.valid(Entrance)) << "No entrance to " << DungeonId;
+
+    World.switchWorld(/*Seed=*/1, DungeonId, Entrance);
+    for (std::size_t Floor = 1; World.getCurrentLevel() != &HubLvl; ++Floor) {
+      ASSERT_LT(Floor, 20U) << "Did not get back to the hub";
+      World.switchLevel(Floor, true);
+    }
+  }
+
+  const std::set<std::string> &getClearedDungeons() {
+    auto &Lvl = World.getCurrentLevelOrFail();
+    return Lvl.Reg.get<rogue::PlayerComp>(Lvl.getPlayer()).ClearedDungeons;
+  }
+
+  std::shared_ptr<rogue::LevelGenerator> HubGen =
+      rogue::LevelGeneratorLoader(Ctx, DataDir)
+          .load(0, DataDir / "levels/default.json");
+  rogue::DungeonSweeper World{LevelDb, *HubGen};
+};
+
 TEST_F(HubTest, EntrancesLeadToDungeonsAndCarryTheirNames) {
   const auto Lvl = generateHub();
 
@@ -58,6 +104,62 @@ TEST_F(HubTest, EntrancesLeadToDungeonsAndCarryTheirNames) {
                                 {"arachnoth_nest", "Arachnoth Nest"},
                                 {"troll_dungeon", "Troll Dungeon"},
                             }));
+}
+
+TEST_F(HubWorldTest, ClearingADungeonIsRecordedOnThePlayer) {
+  rogue::test::MessageRecorder Rec;
+  Hub.subscribe(Rec, &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
+
+  clearDungeon("arachnoth_nest");
+
+  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"arachnoth_nest"}));
+  EXPECT_EQ(Rec.Messages, (std::vector<std::string>{
+                              "You cleared the Arachnoth Nest.",
+                              "The seal on the entrance to the Fungus Caves "
+                              "fades.",
+                              "Something has changed in the hub.",
+                          }));
+}
+
+TEST_F(HubWorldTest, EnteringADungeonRecordsNoClear) {
+  auto &HubLvl = World.getCurrentLevelOrFail();
+  for (const auto &[Et, WEC] :
+       HubLvl.Reg.view<rogue::WorldEntryComp>().each()) {
+    if (WEC.DungeonId == "arachnoth_nest") {
+      World.switchWorld(/*Seed=*/1, WEC.DungeonId, Et);
+      break;
+    }
+  }
+  ASSERT_NE(World.getCurrentLevel(), &HubLvl);
+
+  EXPECT_TRUE(getClearedDungeons().empty());
+}
+
+TEST_F(HubWorldTest, ClearedDungeonsAreKeptInTheSave) {
+  clearDungeon("arachnoth_nest");
+  const auto SGI =
+      rogue::SaveGameInfo::fromPath("hub_cleared_save.json", /*JSON=*/true);
+  World.storeSaveGame(SGI);
+
+  rogue::DungeonSweeper Loaded{LevelDb, *HubGen};
+  Loaded.loadSaveGame(SGI);
+  std::filesystem::remove(SGI.Path);
+
+  auto &Lvl = Loaded.getCurrentLevelOrFail();
+  EXPECT_EQ(Lvl.Reg.get<rogue::PlayerComp>(Lvl.getPlayer()).ClearedDungeons,
+            (std::set<std::string>{"arachnoth_nest"}));
+}
+
+TEST_F(HubWorldTest, FailingToLoadASaveKeepsTheGame) {
+  clearDungeon("arachnoth_nest");
+  auto *HubLvl = World.getCurrentLevel();
+
+  EXPECT_THROW(World.loadSaveGame(rogue::SaveGameInfo::fromPath(
+                   "no_such_save.json", /*JSON=*/true)),
+               std::runtime_error);
+
+  EXPECT_EQ(World.getCurrentLevel(), HubLvl);
+  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"arachnoth_nest"}));
 }
 
 } // namespace
