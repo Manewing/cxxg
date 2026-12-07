@@ -568,5 +568,121 @@
             "color": "#5fd0ff"
         },
         "tile_type": "tile"
+    },
+    {
+        "key": "base_dungeon_seal",
+        "tile_type": "entity"
+    },
+    {
+        "key": "base_hub_spot",
+        "tile_type": "entity"
+    },
+    {
+        "key": "decor_skeletal_remains",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_arachnoth_brood",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_arachnoth_nest",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_blob_cave",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_fungus_caves",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_grove_heart",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_mystic_grove",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_old_sewers",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_rat_pit",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_rune_forge",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_sewers",
+        "tile_type": "entity"
+    },
+    {
+        "key": "entrance_troll_dungeon",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_arachnoth_brood",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_arachnoth_nest",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_blob_cave",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_fungus_caves",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_grove_heart",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_mystic_grove",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_old_sewers",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_rat_pit",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_rune_forge",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_sewers",
+        "tile_type": "entity"
+    },
+    {
+        "key": "seal_troll_dungeon",
+        "tile_type": "entity"
+    },
+    {
+        "key": "sealed_final_gate",
+        "tile_type": "entity"
+    },
+    {
+        "key": "spot_healer",
+        "tile_type": "entity"
+    },
+    {
+        "key": "spot_shop",
+        "tile_type": "entity"
+    },
+    {
+        "key": "spot_work_bench",
+        "tile_type": "entity"
     }
 ]

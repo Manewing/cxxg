@@ -923,7 +923,7 @@
       "assemblers": {
         "unlock": {
           "id": "old_sewers",
-          "replacement": "entrance_old_sewers",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -947,7 +947,7 @@
       "assemblers": {
         "unlock": {
           "id": "arachnoth_nest",
-          "replacement": "entrance_arachnoth_nest",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -971,7 +971,7 @@
       "assemblers": {
         "unlock": {
           "id": "fungus_caves",
-          "replacement": "entrance_fungus_caves",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -995,7 +995,7 @@
       "assemblers": {
         "unlock": {
           "id": "mystic_grove",
-          "replacement": "entrance_mystic_grove",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1019,7 +1019,7 @@
       "assemblers": {
         "unlock": {
           "id": "rat_pit",
-          "replacement": "entrance_rat_pit",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1043,7 +1043,7 @@
       "assemblers": {
         "unlock": {
           "id": "sewers",
-          "replacement": "entrance_sewers",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1067,7 +1067,7 @@
       "assemblers": {
         "unlock": {
           "id": "rune_forge",
-          "replacement": "entrance_rune_forge",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1091,7 +1091,7 @@
       "assemblers": {
         "unlock": {
           "id": "arachnoth_brood",
-          "replacement": "entrance_arachnoth_brood",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1115,7 +1115,7 @@
       "assemblers": {
         "unlock": {
           "id": "grove_heart",
-          "replacement": "entrance_grove_heart",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1139,7 +1139,7 @@
       "assemblers": {
         "unlock": {
           "id": "troll_dungeon",
-          "replacement": "entrance_troll_dungeon",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
@@ -1163,12 +1163,76 @@
       "assemblers": {
         "unlock": {
           "id": "blob_cave",
-          "replacement": "entrance_blob_cave",
+          "replacement": "closed_door",
           "type": "entrance"
         }
       },
       "from_template": "base_dungeon_seal",
       "name": "seal_blob_cave"
+    },
+    {
+      "assemblers": {
+        "collision": false,
+        "remembered": true,
+        "tile": {
+          "char": "_",
+          "color": "#a89c84",
+          "z_index": -2
+        }
+      },
+      "description": "Something could stand here.",
+      "display_name": "Empty Spot",
+      "from_template": "base_interact",
+      "name": "base_hub_spot"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "work_bench",
+          "replacement": "work_bench",
+          "type": "hub"
+        }
+      },
+      "from_template": "base_hub_spot",
+      "name": "spot_work_bench"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "healer",
+          "replacement": "healer",
+          "type": "hub"
+        }
+      },
+      "from_template": "base_hub_spot",
+      "name": "spot_healer"
+    },
+    {
+      "assemblers": {
+        "unlock": {
+          "id": "shop",
+          "replacement": "shop",
+          "type": "hub"
+        }
+      },
+      "from_template": "base_hub_spot",
+      "name": "spot_shop"
+    },
+    {
+      "assemblers": {
+        "message_interact": {
+          "interact_text": "Touch seal",
+          "message": "The gate is sealed by a strong spell."
+        },
+        "tile": {
+          "char": "=",
+          "color": "#d4af37"
+        }
+      },
+      "description": "A great gate. The way out, if it ever opens.",
+      "display_name": "Sealed Gate",
+      "from_template": "base_dungeon_seal",
+      "name": "sealed_final_gate"
     },
     {
       "assemblers": {

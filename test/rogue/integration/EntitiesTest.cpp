@@ -2,8 +2,10 @@
 #include "EventRecorder.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
+#include <rogue/Components/LOS.h>
 #include <rogue/Components/Level.h>
 #include <rogue/Components/Player.h>
+#include <rogue/Components/Transform.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/Context.h>
 #include <rogue/EntityDatabase.h>
@@ -83,11 +85,11 @@ TEST_F(EntitiesTest, DecorSkeletalRemainsOnlyShowAMessage) {
   EXPECT_EQ(Reg.alive(), 2) << "Nothing may spawn";
 }
 
-TEST_F(EntitiesTest, EveryDungeonHasASealReplacedByItsEntrance) {
+TEST_F(EntitiesTest, EveryDungeonHasASealThatLeavesADoorAndAnEntrance) {
   for (const auto &[Id, Dungeon] : LevelDb.getDungeons()) {
     const auto Seal = create("seal_" + Id);
     EXPECT_EQ(getUnlock(Reg.get<rogue::UnlockComp>(Seal)),
-              (UnlockInfo{"entrance", Id, "entrance_" + Id}));
+              (UnlockInfo{"entrance", Id, "closed_door"}));
     EXPECT_EQ(Reg.get<rogue::NameComp>(Seal).Name, "Sealed Arch");
 
     const auto Entrance = create("entrance_" + Id);
@@ -105,6 +107,27 @@ TEST_F(EntitiesTest, SealsOnlyShowAMessage) {
   EXPECT_EQ(ITC.Actions.at(0).Msg, "Touch seal");
   EXPECT_EQ(interact(Seal, Player),
             std::vector<std::string>{"The arch is sealed by a spell."});
+}
+
+TEST_F(EntitiesTest, HubSpotsCanBeWalkedOverUntilTheirUnlock) {
+  for (const std::string Id : {"healer", "shop", "work_bench"}) {
+    const auto Spot = create("spot_" + Id);
+    EXPECT_EQ(Reg.get<rogue::NameComp>(Spot).Name, "Empty Spot");
+    EXPECT_FALSE(Reg.any_of<rogue::CollisionComp>(Spot)) << Id;
+    EXPECT_EQ(getUnlock(Reg.get<rogue::UnlockComp>(Spot)),
+              (UnlockInfo{"hub", Id, Id}));
+  }
+}
+
+TEST_F(EntitiesTest, TheFinalGateBlocksTheWayAndOnlyShowsAMessage) {
+  const auto Gate = create("sealed_final_gate");
+  const auto Player = Reg.create();
+
+  EXPECT_EQ(Reg.get<rogue::NameComp>(Gate).Name, "Sealed Gate");
+  EXPECT_TRUE(Reg.any_of<rogue::CollisionComp>(Gate));
+  EXPECT_TRUE(Reg.any_of<rogue::BlocksLOS>(Gate));
+  EXPECT_EQ(interact(Gate, Player),
+            std::vector<std::string>{"The gate is sealed by a strong spell."});
 }
 
 TEST_F(EntitiesTest, StandInsUnlockKnownThingsAndKeepNoSavedState) {
