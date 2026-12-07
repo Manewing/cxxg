@@ -1,5 +1,6 @@
 #include <cxxg/Game.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cxxg/Utils.h>
@@ -48,7 +49,7 @@ void Game::handleDraw() {
   Scr.clear();
 }
 
-void Game::handleShowNotifications(bool Clear) {
+void Game::handleShowNotifications(bool AgeNotifications) {
   if (MaxNotifications && Notifications.size() > *MaxNotifications) {
     Notifications.erase(Notifications.begin(),
                         Notifications.end() - *MaxNotifications);
@@ -58,11 +59,18 @@ void Game::handleShowNotifications(bool Clear) {
     auto Y = Scr.getSize().Y - Notifications.size() + L;
 
     // print warning
-    Scr[Y] = Notifications.at(L);
+    Scr[Y] = Notifications.at(L).Text;
   }
-  if (Clear) {
-    Notifications.clear();
+  if (!AgeNotifications) {
+    return;
   }
+  for (auto &N : Notifications) {
+    N.ShowingsLeft -= N.ShowingsLeft > 0 ? 1 : 0;
+  }
+  Notifications.erase(
+      std::remove_if(Notifications.begin(), Notifications.end(),
+                     [](const Notification &N) { return N.ShowingsLeft == 0; }),
+      Notifications.end());
 }
 
 void Game::handleExit() {
@@ -71,8 +79,8 @@ void Game::handleExit() {
 }
 
 RowAccessor Game::notify() {
-  Notifications.push_back(Row(Scr.getSize().X));
-  return Notifications.back()[0];
+  Notifications.push_back({Row(Scr.getSize().X), NotificationLifetime});
+  return Notifications.back().Text[0];
 }
 
 RowAccessor Game::info() {

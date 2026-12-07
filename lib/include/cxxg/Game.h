@@ -41,8 +41,12 @@ public:
   /// Callback for handling drawing to the game screen, called from game loop.
   virtual void handleDraw();
 
-  /// Callback for handling showing notifications, called from game loop.
-  virtual void handleShowNotifications(bool ClearNotifications);
+  /// Shows the notifications at the bottom of the screen, called from the
+  /// game loop.
+  /// @param[in] AgeNotifications - If true, each notification ages by one
+  ///   showing; those that reach the end of their lifetime are removed after
+  ///   this showing, see NotificationLifetime
+  virtual void handleShowNotifications(bool AgeNotifications);
 
   /// Handles game exit, restores environment to its original state. The
   /// terminal input is also restored when the game is destroyed or the program
@@ -97,12 +101,22 @@ protected:
   /// no limit)
   std::optional<std::size_t> MaxNotifications;
 
+  /// Number of aging showings a new notification stays for (default: 1, it is
+  /// removed after the first showing that ages it)
+  std::size_t NotificationLifetime = 1;
+
   /// Random engine for generating random numbers in games
   ::std::default_random_engine RndEngine;
 
 private:
+  struct Notification {
+    Row Text;
+    /// Aging showings left before the notification is removed
+    std::size_t ShowingsLeft;
+  };
+
   /// Buffer for warnings to display
-  ::std::vector<Row> Notifications;
+  ::std::vector<Notification> Notifications;
 };
 
 } // namespace cxxg
