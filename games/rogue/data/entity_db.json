@@ -844,9 +844,6 @@
     {
       "assemblers": {
         "remembered": true,
-        "serialization_id": {
-          "id": 20002
-        },
         "tile": {
           "char": "W",
           "color": "#735740"
