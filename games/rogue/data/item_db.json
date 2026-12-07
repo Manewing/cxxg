@@ -1969,57 +1969,6 @@
     {
       "capabilities": [
         {
-          "effect": "dismantle_rare_iron_equip",
-          "type": "dismantle"
-        }
-      ],
-      "description": "The key that unlocks the first level",
-      "max_stack_size": 1,
-      "name": "L1 Key",
-      "types": [
-        "quest"
-      ]
-    },
-    {
-      "capabilities": [
-        {
-          "effect": "dismantle_rare_iron_equip",
-          "type": "dismantle"
-        }
-      ],
-      "description": "The key that unlocks the second level",
-      "max_stack_size": 1,
-      "name": "L2 Key",
-      "types": [
-        "quest"
-      ]
-    },
-    {
-      "capabilities": [
-        {
-          "effect": "dismantle_rare_iron_equip",
-          "type": "dismantle"
-        }
-      ],
-      "description": "The key that unlocks the third level",
-      "max_stack_size": 1,
-      "name": "L3 Key",
-      "types": [
-        "quest"
-      ]
-    },
-    {
-      "capabilities": [],
-      "description": "It unlocks the final door",
-      "max_stack_size": 1,
-      "name": "Final Key",
-      "types": [
-        "quest"
-      ]
-    },
-    {
-      "capabilities": [
-        {
           "effect": "minor_health_effect_potition",
           "type": "use_on"
         }
@@ -2458,20 +2407,6 @@
     {
       "capabilities": [
         {
-          "effect": "dismantle_iron_equip",
-          "type": "dismantle"
-        }
-      ],
-      "description": "Key to unlock work bench",
-      "max_stack_size": 1,
-      "name": "Workbench Key",
-      "types": [
-        "quest"
-      ]
-    },
-    {
-      "capabilities": [
-        {
           "effect": "low_chance_to_apply_poison",
           "type": "equipment"
         },
@@ -2706,8 +2641,7 @@
           "weight": 5
         },
         {
-          "ref": "l2_key",
-          "type": "table",
+          "type": "null",
           "weight": 3
         }
       ]
@@ -3397,54 +3331,6 @@
         }
       ]
     },
-    "final_key": {
-      "rolls": 1,
-      "slots": [
-        {
-          "max_count": 1,
-          "min_count": 1,
-          "name": "Final Key",
-          "type": "item",
-          "weight": -1
-        }
-      ]
-    },
-    "l1_key": {
-      "rolls": 1,
-      "slots": [
-        {
-          "max_count": 1,
-          "min_count": 1,
-          "name": "L1 Key",
-          "type": "item",
-          "weight": -1
-        }
-      ]
-    },
-    "l2_key": {
-      "rolls": 1,
-      "slots": [
-        {
-          "max_count": 1,
-          "min_count": 1,
-          "name": "L2 Key",
-          "type": "item",
-          "weight": -1
-        }
-      ]
-    },
-    "l3_key": {
-      "rolls": 1,
-      "slots": [
-        {
-          "max_count": 1,
-          "min_count": 1,
-          "name": "L3 Key",
-          "type": "item",
-          "weight": -1
-        }
-      ]
-    },
     "ltb_base_tree": {
       "rolls": 2,
       "slots": [
@@ -4043,8 +3929,7 @@
           "weight": 10
         },
         {
-          "ref": "l3_key",
-          "type": "table",
+          "type": "null",
           "weight": 10
         },
         {

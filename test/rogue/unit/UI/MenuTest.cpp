@@ -50,6 +50,15 @@ TEST(MenuTextTest, HelpTextsReadWithoutLeftoverMarkup) {
   }
 }
 
+TEST(MenuTextTest, HelpTellsTheGoalAndWhereToStart) {
+  const auto Help = rogue::ui::getHelpText();
+  EXPECT_NE(Help.find("Your goal is to clear the dungeons around the hub and "
+                      "leave through its final gate."),
+            std::string::npos);
+  EXPECT_NE(Help.find("The Old Sewers are open from the start."),
+            std::string::npos);
+}
+
 TEST(MenuTextTest, HelpTagsKeysHeadersAndStats) {
   const auto Help = rogue::ui::getHelpText();
   EXPECT_NE(Help.find("{header}Welcome to Rogue{/}\n"), std::string::npos);

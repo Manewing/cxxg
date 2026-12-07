@@ -185,6 +185,15 @@ class TileSetGenerator:
 
         return tile
 
+    def generate_removed_tile(self, key: str) -> Image:
+        """A tile for an entity the entity database no longer has: its id
+        stays in the id map, so the ids of the other tiles do not change"""
+        tile = Image.new("RGBA", (self.tile_width, self.tile_height))
+        draw = ImageDraw.Draw(tile)
+        draw.text((0, 0), key, fill=(255, 0, 0), font=self.small_font)
+        draw.text((0, 16), "removed", fill=(255, 0, 0), font=self.small_font)
+        return tile
+
     def generate_tileset(self) -> int:
         for tile_info in self.tiles_id_map:
             x = (self.write_idx % self.num_tiles_x) * self.tile_width
@@ -192,7 +201,10 @@ class TileSetGenerator:
             key = None
             if tile_info.tile_type == "entity":
                 key = tile_info.key
-            tile = self.generate_tile(tile_info.tile, key=key)
+            if tile_info.tile is None:
+                tile = self.generate_removed_tile(tile_info.key)
+            else:
+                tile = self.generate_tile(tile_info.tile, key=key)
             self.image.paste(tile, (x, y))
             self.write_idx += 1
         return self.write_idx

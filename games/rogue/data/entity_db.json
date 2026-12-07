@@ -37,51 +37,6 @@
     },
     {
       "assemblers": {
-        "door": {
-          "key": "L1 Key"
-        },
-        "serialization_id": {
-          "id": 10001
-        }
-      },
-      "from_template": "closed_door",
-      "name": "l1_locked_door"
-    },
-    {
-      "assemblers": {
-        "door": {
-          "key": "L2 Key"
-        },
-        "serialization_id": {
-          "id": 10002
-        }
-      },
-      "from_template": "closed_door",
-      "name": "l2_locked_door"
-    },
-    {
-      "assemblers": {
-        "door": {
-          "key": "L3 Key"
-        },
-        "serialization_id": {
-          "id": 10003
-        }
-      },
-      "from_template": "closed_door",
-      "name": "l3_locked_door"
-    },
-    {
-      "assemblers": {
-        "door": {
-          "key": "Final Key"
-        }
-      },
-      "from_template": "closed_door",
-      "name": "final_locked_door"
-    },
-    {
-      "assemblers": {
         "collision": true,
         "health": true,
         "position": true,
@@ -745,7 +700,7 @@
     {
       "assemblers": {
         "inventory": {
-          "loot_table": "l1_key"
+          "loot_table": "null"
         },
         "loot_interact": {
           "default_tile": {
@@ -854,39 +809,6 @@
       "display_name": "Work Bench",
       "from_template": "base_interact",
       "name": "work_bench"
-    },
-    {
-      "assemblers": {
-        "world_entry": {
-          "dungeon": "arachnoth_nest"
-        }
-      },
-      "description": "Level 1 TODO",
-      "display_name": "Level 1",
-      "from_template": "base_world_entry",
-      "name": "level_1"
-    },
-    {
-      "assemblers": {
-        "world_entry": {
-          "dungeon": "arachnoth_brood"
-        }
-      },
-      "description": "Level 2 TODO",
-      "display_name": "Level 2",
-      "from_template": "base_world_entry",
-      "name": "level_2"
-    },
-    {
-      "assemblers": {
-        "world_entry": {
-          "dungeon": "troll_dungeon"
-        }
-      },
-      "description": "Level 3 TODO",
-      "display_name": "Level 3",
-      "from_template": "base_world_entry",
-      "name": "level_3"
     },
     {
       "assemblers": {
@@ -1438,27 +1360,6 @@
       "display_name": "Rubble",
       "from_template": "dummy_creature",
       "name": "rubble"
-    },
-    {
-      "assemblers": {
-        "message_interact": {
-          "interact_text": "Touch seal",
-          "message": "The door is sealed by a spell."
-        },
-        "tile": {
-          "char": "+",
-          "color": "#8a5cff"
-        },
-        "unlock": {
-          "id": "work_bench",
-          "replacement": "closed_door",
-          "type": "hub"
-        }
-      },
-      "description": "A spell bars the way.",
-      "display_name": "Sealed Door",
-      "from_template": "base_dungeon_seal",
-      "name": "workbench_locked_door"
     },
     {
       "assemblers": {

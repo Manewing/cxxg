@@ -46,7 +46,8 @@ windows in `.../UI/`.
 
 - Recipe ids are the positions of the recipes in `crafting_db.yaml`, and save
   games store these ids. Add new recipes at the end; reordering or removing
-  recipes changes what saved players know.
+  recipes changes what saved players know. Saves store items the same way,
+  by their position in `item_db.json`.
 - A recipe can give ingredients back: `Fire Stone` is an ingredient and a
   result of every recipe that uses it. Look at the results before judging what
   a recipe costs.
@@ -92,7 +93,8 @@ windows in `.../UI/`.
   add it to `tiles_db.json`; for a new tile or entity run
   `PYTHONPATH=games/rogue/python games/rogue/scripts/setup_tiled_maps.sh build/games/rogue/data games/rogue/data`
   with `.venv/bin` first in `PATH`. It appends to the id map and never
-  renumbers, so existing maps keep their tiles.
+  renumbers, so existing maps keep their tiles. A removed template keeps its
+  entry; the tile set marks it as removed.
 
 ## Analysing the data
 
