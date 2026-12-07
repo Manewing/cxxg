@@ -14,8 +14,8 @@ target_compile_definitions(rogue_test_lib PRIVATE
 # Unit tests: build their inputs in the test, read none of the game's data
 set(UNIT_SOURCES
   unit/Components/BuffsTest.cpp
-  unit/Components/EntityAssemblersTest.cpp
   unit/Components/HelpersTest.cpp
+  unit/Components/MessageInteractAssemblerTest.cpp
   unit/ContextTest.cpp
   unit/CraftingSystemTest.cpp
   unit/EffectDescriptionTest.cpp
