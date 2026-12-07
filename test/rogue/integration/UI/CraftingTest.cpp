@@ -10,6 +10,7 @@
 //  - Up/down select in the focused column, or scroll the result column
 //  - q shows the selected item of the focused column
 
+#include "DataDir.h"
 #include <cxxg/Screen.h>
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
@@ -31,16 +32,12 @@
 #include <sstream>
 #include <utility>
 
-#ifndef ROGUE_DATA_DIR
-#error "ROGUE_DATA_DIR must point to the build data directory of rogue"
-#endif
-
 namespace {
 
 using rogue::ui::Controls;
 using rogue::ui::CraftingController;
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 constexpr cxxg::types::Size ScreenSize = {80, 24};
 

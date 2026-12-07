@@ -1,3 +1,4 @@
+#include "DataDir.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Visual.h>
 #include <rogue/Context.h>
@@ -17,7 +18,7 @@
 
 namespace {
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 /// Generates the halls of the Rune Forge from the game's own data
 class RuneForgeFloorTest : public ::testing::Test {

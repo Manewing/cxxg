@@ -1,5 +1,6 @@
 // Tests of the player's inventory window on the game's item data
 
+#include "DataDir.h"
 #include <cxxg/Screen.h>
 #include <gtest/gtest.h>
 #include <optional>
@@ -15,15 +16,11 @@
 #include <sstream>
 #include <utility>
 
-#ifndef ROGUE_DATA_DIR
-#error "ROGUE_DATA_DIR must point to the build data directory of rogue"
-#endif
-
 namespace {
 
 using rogue::ui::InventoryController;
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 class InventoryUITest : public ::testing::Test {
 public:

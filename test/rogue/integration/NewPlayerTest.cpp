@@ -1,3 +1,4 @@
+#include "DataDir.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/Items.h>
 #include <rogue/Components/Player.h>
@@ -10,13 +11,9 @@
 #include <string>
 #include <vector>
 
-#ifndef ROGUE_DATA_DIR
-#error "ROGUE_DATA_DIR must point to the build data directory of rogue"
-#endif
-
 namespace {
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 class NewPlayerTest : public ::testing::Test {
 public:

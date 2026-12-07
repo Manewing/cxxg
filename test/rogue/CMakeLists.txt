@@ -1,62 +1,84 @@
-set(SOURCES
-  Components/BuffsTest.cpp
-  Components/HelpersTest.cpp
-  ContextTest.cpp
-  CraftingSystemTest.cpp
-  EffectDescriptionTest.cpp
-  EntityAssemblersTest.cpp
-  EntityDatabaseHelpersTest.cpp
-  EntityDatabaseTest.cpp
-  ForgeEntitiesTest.cpp
-  EntityFactoryTest.cpp
-  EquipmentTest.cpp
-  EventHubTest.cpp
-  GameWorldTest.cpp
-  HistoryTest.cpp
-  InventoryHandlerTest.cpp
-  InventoryTest.cpp
-  ItemsCommon.cpp
-  ItemDatabaseTest.cpp
-  ItemPrototypeTest.cpp
-  ItemTest.cpp
-  LevelDatabaseTest.cpp
-  LevelGeneratorTest.cpp
-  LootTableTest.cpp
-  NewPlayerTest.cpp
-  RandomTest.cpp
-  RendererTest.cpp
-  RuneForgeFloorTest.cpp
-  Systems/CombatSystemTest.cpp
-  Systems/DeathSystemTest.cpp
-  Systems/LOSSystemTest.cpp
-  Systems/RegenSystemTest.cpp
-  Systems/StatsSystemTest.cpp
-  TextMarkupTest.cpp
-  UI/BuffsWindowTest.cpp
-  UI/StatsWindowTest.cpp
-  UI/ColorMarkupTest.cpp
-  UI/ControllerTest.cpp
-  UI/CraftingTest.cpp
-  UI/HistoryWindowTest.cpp
-  UI/InventoryTest.cpp
-  UI/ItemTextTest.cpp
-  UI/MenuTest.cpp
-  UI/TextBoxTest.cpp
-  UI/ThemeTest.cpp
-  UI/WordWrapTest.cpp
+# Helpers shared by the unit and the integration tests, e.g. dummy items
+add_library(rogue_test_lib STATIC
+  common/DataDir.cpp
+  common/ItemsCommon.cpp
+)
+target_include_directories(rogue_test_lib PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/common
+)
+target_link_libraries(rogue_test_lib PUBLIC rogue_lib)
+target_compile_definitions(rogue_test_lib PRIVATE
+  ROGUE_DATA_DIR="${CMAKE_BINARY_DIR}/games/rogue/data"
+)
+
+# Unit tests: build their inputs in the test, read none of the game's data
+set(UNIT_SOURCES
+  unit/Components/BuffsTest.cpp
+  unit/Components/EntityAssemblersTest.cpp
+  unit/Components/HelpersTest.cpp
+  unit/ContextTest.cpp
+  unit/CraftingSystemTest.cpp
+  unit/EffectDescriptionTest.cpp
+  unit/EntityDatabaseHelpersTest.cpp
+  unit/EntityDatabaseTest.cpp
+  unit/EntityFactoryTest.cpp
+  unit/EquipmentTest.cpp
+  unit/EventHubTest.cpp
+  unit/GameWorldTest.cpp
+  unit/HistoryTest.cpp
+  unit/InventoryHandlerTest.cpp
+  unit/InventoryTest.cpp
+  unit/ItemDatabaseTest.cpp
+  unit/ItemPrototypeTest.cpp
+  unit/ItemTest.cpp
+  unit/LevelDatabaseTest.cpp
+  unit/LevelGeneratorTest.cpp
+  unit/LootTableTest.cpp
+  unit/RandomTest.cpp
+  unit/RendererTest.cpp
+  unit/Systems/CombatSystemTest.cpp
+  unit/Systems/DeathSystemTest.cpp
+  unit/Systems/LOSSystemTest.cpp
+  unit/Systems/RegenSystemTest.cpp
+  unit/Systems/StatsSystemTest.cpp
+  unit/TextMarkupTest.cpp
+  unit/UI/BuffsWindowTest.cpp
+  unit/UI/ColorMarkupTest.cpp
+  unit/UI/ControllerTest.cpp
+  unit/UI/HistoryWindowTest.cpp
+  unit/UI/MenuTest.cpp
+  unit/UI/StatsWindowTest.cpp
+  unit/UI/TextBoxTest.cpp
+  unit/UI/ThemeTest.cpp
+  unit/UI/WordWrapTest.cpp
 )
 
 add_cxxg_unittest(
   NAME rogue
-  SOURCES ${SOURCES}
-  LIBRARIES rogue_lib
+  SOURCES ${UNIT_SOURCES}
+  LIBRARIES rogue_test_lib
 )
 
-# The UI integration tests use the game data from the build directory
-target_compile_definitions(unittest_rogue PRIVATE
-  ROGUE_DATA_DIR="${CMAKE_BINARY_DIR}/games/rogue/data"
+# Integration tests: load the game's data from the build directory
+set(INTEGRATION_SOURCES
+  integration/ContextTest.cpp
+  integration/EntitiesTest.cpp
+  integration/ForgeEntitiesTest.cpp
+  integration/NewPlayerTest.cpp
+  integration/RuneForgeFloorTest.cpp
+  integration/UI/CraftingTest.cpp
+  integration/UI/InventoryTest.cpp
+  integration/UI/ItemTextTest.cpp
 )
-add_dependencies(unittest_rogue rogue_create_data_dir)
+
+add_cxxg_unittest(
+  NAME rogue
+  PREFIX integrationtest
+  SOURCES ${INTEGRATION_SOURCES}
+  LIBRARIES rogue_test_lib
+)
+
+add_dependencies(integrationtest_rogue rogue_create_data_dir)
 
 set(DATA_DIR ${CMAKE_SOURCE_DIR}/games/rogue/data)
 set(BUILD_DATA_DIR ${CMAKE_BINARY_DIR}/games/rogue/data)

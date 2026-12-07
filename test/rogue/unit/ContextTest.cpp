@@ -1,17 +1,11 @@
 #include <gtest/gtest.h>
-#include <rogue/Components/Items.h>
 #include <rogue/Context.h>
 #include <rogue/CraftingDatabase.h>
 #include <rogue/CraftingHandler.h>
 #include <rogue/EntityDatabase.h>
 #include <rogue/EventHub.h>
 #include <rogue/ItemDatabase.h>
-#include <rogue/ItemEffect.h>
 #include <rogue/LevelDatabase.h>
-
-#ifndef ROGUE_DATA_DIR
-#error "ROGUE_DATA_DIR must point to the build data directory of rogue"
-#endif
 
 namespace {
 
@@ -86,22 +80,6 @@ TEST(ContextTest, InstallRegistersEveryService) {
   // The databases are read-only while the game runs
   EXPECT_EQ(rogue::findService<rogue::ItemDatabase>(Reg), nullptr);
   EXPECT_EQ(rogue::findService<rogue::CraftingDatabase>(Reg), nullptr);
-}
-
-TEST(ContextTest, DismantleNeedsOnlyTheItemDatabase) {
-  const auto ItemDb = rogue::ItemDatabase::load(
-      std::filesystem::path(ROGUE_DATA_DIR) / "item_db.json");
-  const auto ScrapId = ItemDb.getItemId("Leather Scrap");
-
-  entt::registry Reg;
-  rogue::setService(Reg, ItemDb);
-  const auto Entity = Reg.create();
-  auto &Inv = Reg.emplace<rogue::InventoryComp>(Entity).Inv;
-
-  rogue::DismantleEffect Effect({{ScrapId, 2, "Leather Scrap"}});
-  ASSERT_TRUE(Effect.canApplyTo(Entity, Entity, Reg));
-  Effect.applyTo(Entity, Entity, Reg);
-  EXPECT_EQ(Inv.getItemCount(ScrapId), 2);
 }
 
 } // namespace

@@ -1,7 +1,7 @@
 function(add_cxxg_unittest)
 
 set(options "")
-set(oneValueArgs NAME RENAME)
+set(oneValueArgs NAME RENAME PREFIX)
 set(multiValueArgs SOURCES INCLUDES LIBRARIES)
 
 cmake_parse_arguments(
@@ -12,13 +12,17 @@ cmake_parse_arguments(
   ${ARGN}
 )
 
-set(TARGET unittest_${ARGS_NAME})
+# The prefix tells the kind of test, e.g. integrationtest; unittest by default
+if(NOT ARGS_PREFIX)
+  set(ARGS_PREFIX unittest)
+endif()
+set(TARGET ${ARGS_PREFIX}_${ARGS_NAME})
 
 add_executable(${TARGET}
   ${ARGS_SOURCES}
 )
 
-add_test(unittest_${ARGS_NAME} ${TARGET})
+add_test(${TARGET} ${TARGET})
 
 target_link_libraries(${TARGET}
   gtest_main

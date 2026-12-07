@@ -1,3 +1,4 @@
+#include "DataDir.h"
 #include <gtest/gtest.h>
 #include <rogue/Components/AI.h>
 #include <rogue/Components/Buffs.h>
@@ -15,7 +16,7 @@
 
 namespace {
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 /// The constructs of the Rune Forge, created from the game's own data
 class ForgeEntitiesTest : public ::testing::Test {

@@ -2,19 +2,16 @@
 // expected texts are reviewed against item_db.json. The tags say what each
 // part is (TextMarkup.h), the theme colors them.
 
+#include "DataDir.h"
 #include <gtest/gtest.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/Random.h>
 #include <rogue/TextMarkup.h>
 #include <rogue/UI/Item.h>
 
-#ifndef ROGUE_DATA_DIR
-#error "ROGUE_DATA_DIR must point to the build data directory of rogue"
-#endif
-
 namespace {
 
-const std::filesystem::path DataDir = ROGUE_DATA_DIR;
+const std::filesystem::path DataDir = rogue::test::getDataDir();
 
 class ItemTextTest : public ::testing::Test {
 public:
