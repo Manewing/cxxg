@@ -192,6 +192,12 @@ makeMessageInteractAssembler(ItemDatabase &, const rapidjson::Value &Json) {
       JsonObj["interact_text"].GetString(), JsonObj["message"].GetString());
 }
 
+std::shared_ptr<GameExitAssembler>
+makeGameExitAssembler(ItemDatabase &, const rapidjson::Value &Json) {
+  return std::make_shared<GameExitAssembler>(
+      Json.GetObject()["interact_text"].GetString());
+}
+
 std::shared_ptr<UnlockAssembler>
 makeUnlockAssembler(ItemDatabase &, const rapidjson::Value &Json) {
   const auto &JsonObj = Json.GetObject();
@@ -300,6 +306,7 @@ const auto &getEntityAssemblerFactories() {
       {"level_entry_exit", makeLevelEntryExitAssembler},
       {"message_interact", makeMessageInteractAssembler},
       {"unlock", makeUnlockAssembler},
+      {"game_exit", makeGameExitAssembler},
       {"spawn_entity_post_interaction", makeSpawnEntityPostInteraction},
       {"serialization_id", makeSerializationIdCompAssembler},
       {"effect_executor", makeEffectExecutorCompAssembler},

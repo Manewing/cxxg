@@ -21,6 +21,7 @@
 #include <rogue/UI/Controls.h>
 #include <rogue/UI/EnterDungeon.h>
 #include <rogue/UI/Equipment.h>
+#include <rogue/UI/GameWon.h>
 #include <rogue/UI/Item.h>
 #include <rogue/UI/TargetUI.h>
 #include <sstream>
@@ -59,6 +60,7 @@ void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
   EHW.subscribe(*this, &Game::onEntityDiedEvent);
   EHW.subscribe(*this, &Game::onSwitchLevelEvent);
   EHW.subscribe(*this, &Game::onSwitchGameWorldEvent);
+  EHW.subscribe(*this, &Game::onExitGameEvent);
   EHW.subscribe(*this, &Game::onLootEvent);
   EHW.subscribe(*this, &Game::onCraftEvent);
   REC.setEventHub(&EvHub);
@@ -285,6 +287,8 @@ void Game::handleDraw() {
   if (GameRunning) {
     handleDrawLevel(false);
     REC.clear();
+  } else if (GameWon) {
+    handleDrawGameWon();
   } else {
     handleDrawGameOver();
   }
@@ -413,6 +417,13 @@ void Game::enterDungeon(const SwitchGameWorldEvent &E) {
 
   // We could update the level here, but we want to draw the initial state.
   handleUpdates(/*IsTick=*/false);
+}
+
+void Game::onExitGameEvent(const ExitGameEvent &) {
+  ui::askToLeave(UICtrl, [this]() {
+    GameWon = true;
+    GameRunning = false;
+  });
 }
 
 void Game::onLootEvent(const LootEvent &E) {
@@ -556,6 +567,16 @@ void Game::handleDrawLevel(bool UpdateScreen) {
 void Game::handleDrawGameOver() {
   info() << "Game Over! Press any key to retry";
   handleShowNotifications(true);
+  Scr.update();
+  Scr.clear();
+  cxxg::utils::sleep(1000000);
+  cxxg::utils::getChar(true);
+  throw GameOverException();
+}
+
+void Game::handleDrawGameWon() {
+  const auto &PC = getLvlReg().get<PlayerComp>(getPlayer());
+  ui::drawGameWon(Scr, ui::getGameWonText(LevelDb, PC.ClearedDungeons));
   Scr.update();
   Scr.clear();
   cxxg::utils::sleep(1000000);

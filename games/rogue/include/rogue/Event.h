@@ -113,6 +113,12 @@ struct SwitchGameWorldEvent : public BaseEvent {
   entt::entity SwitchEt = entt::null;
 };
 
+/// The player asks to leave through the final gate. The game asks the player
+/// first, leaving wins and ends the game.
+struct ExitGameEvent : public BaseEvent {
+  entt::entity TriggerEt = entt::null;
+};
+
 struct LootEvent : public BaseEvent {
   std::string LootName;
   entt::entity Entity = entt::null;

@@ -1227,12 +1227,33 @@
         "tile": {
           "char": "=",
           "color": "#d4af37"
+        },
+        "unlock": {
+          "id": "final_gate",
+          "replacement": "final_gate",
+          "type": "hub"
         }
       },
       "description": "A great gate. The way out, if it ever opens.",
       "display_name": "Sealed Gate",
       "from_template": "base_dungeon_seal",
       "name": "sealed_final_gate"
+    },
+    {
+      "assemblers": {
+        "game_exit": {
+          "interact_text": "Leave through the gate"
+        },
+        "remembered": true,
+        "tile": {
+          "char": "'",
+          "color": "#d4af37"
+        }
+      },
+      "description": "The great gate stands open. Beyond it lies the way out.",
+      "display_name": "Open Gate",
+      "from_template": "base_interact",
+      "name": "final_gate"
     },
     {
       "assemblers": {

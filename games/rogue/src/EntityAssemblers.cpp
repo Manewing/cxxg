@@ -235,6 +235,17 @@ void LevelEntryExitAssembler::assemble(entt::registry &Reg,
   }
 }
 
+GameExitAssembler::GameExitAssembler(std::string InteractText)
+    : InteractText(std::move(InteractText)) {}
+
+void GameExitAssembler::assemble(entt::registry &Reg,
+                                 entt::entity Entity) const {
+  auto &ITC = Reg.get_or_emplace<InteractableComp>(Entity);
+  ITC.Actions.push_back({InteractText, [](auto &EHC, auto SrcEt, auto &) {
+                           EHC.publish(ExitGameEvent{{}, SrcEt});
+                         }});
+}
+
 void HealerInteractableCompAssembler::assemble(entt::registry &Reg,
                                                entt::entity Entity) const {
   auto &ITC = Reg.get_or_emplace<InteractableComp>(Entity);

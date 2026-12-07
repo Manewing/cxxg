@@ -173,6 +173,17 @@
                 }
               ]
             },
+            "game_exit": {
+              "anyOf": [
+                {
+                  "$ref": "#/defs/assembler_types/game_exit"
+                },
+                {
+                  "type": "boolean",
+                  "const": false
+                }
+              ]
+            },
             "unlock": {
               "anyOf": [
                 {
@@ -363,6 +374,17 @@
           "message": {
             "type": "string",
             "description": "Message shown to the player; nothing else happens"
+          }
+        },
+        "additionalProperties": false
+      },
+      "game_exit": {
+        "type": "object",
+        "required": ["interact_text"],
+        "properties": {
+          "interact_text": {
+            "type": "string",
+            "description": "Text of the action that asks to leave the game and win, e.g. Leave through the gate"
           }
         },
         "additionalProperties": false

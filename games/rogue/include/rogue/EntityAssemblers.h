@@ -135,6 +135,18 @@ private:
   std::string Message;
 };
 
+/// The way out of the game, e.g. the open final gate: its action asks to
+/// leave, see ExitGameEvent
+class GameExitAssembler : public EntityAssembler {
+public:
+  /// @param InteractText Text of the action, e.g. "Leave through the gate"
+  explicit GameExitAssembler(std::string InteractText);
+  void assemble(entt::registry &Reg, entt::entity Entity) const override;
+
+private:
+  std::string InteractText;
+};
+
 /// A stand-in replaced by another entity once it is unlocked, see UnlockComp
 class UnlockAssembler : public EntityAssembler {
 public:

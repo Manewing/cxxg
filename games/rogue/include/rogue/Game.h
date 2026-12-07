@@ -26,6 +26,7 @@ struct GameConfig;
 struct EntityDiedEvent;
 struct SwitchLevelEvent;
 struct SwitchGameWorldEvent;
+struct ExitGameEvent;
 struct LootEvent;
 struct CraftEvent;
 struct SaveGameInfo;
@@ -77,11 +78,15 @@ private:
   void onSwitchGameWorldEvent(const SwitchGameWorldEvent &E);
   /// Enters the dungeon the player agreed to enter
   void enterDungeon(const SwitchGameWorldEvent &E);
+  /// Asks the player first, leaving wins the game
+  void onExitGameEvent(const ExitGameEvent &E);
   void onLootEvent(const LootEvent &E);
   void onCraftEvent(const CraftEvent &E);
 
   void handleDrawLevel(bool UpdateScreen);
   void handleDrawGameOver();
+  /// Shows the win screen, a key starts a new game
+  void handleDrawGameWon();
 
   void handleResize(cxxg::types::Size Size) final;
 
@@ -107,6 +112,8 @@ private:
   long unsigned GameTicks = 0;
 
   unsigned WorldSwitchCounter = 0;
+  /// The player left through the final gate, the game ends with a win
+  bool GameWon = false;
 };
 
 } // namespace rogue

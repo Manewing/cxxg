@@ -75,6 +75,7 @@ set(HEADER_FILES
   include/rogue/UI/Crafting.h
   include/rogue/UI/Decorator.h
   include/rogue/UI/EnterDungeon.h
+  include/rogue/UI/GameWon.h
   include/rogue/UI/Equipment.h
   include/rogue/UI/Frame.h
   include/rogue/UI/History.h
@@ -161,6 +162,7 @@ set(SOURCE_FILES
   src/UI/Crafting.cpp
   src/UI/Decorator.cpp
   src/UI/EnterDungeon.cpp
+  src/UI/GameWon.cpp
   src/UI/Equipment.cpp
   src/UI/Frame.cpp
   src/UI/History.cpp

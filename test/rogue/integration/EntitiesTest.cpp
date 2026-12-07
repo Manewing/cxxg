@@ -119,7 +119,7 @@ TEST_F(EntitiesTest, HubSpotsCanBeWalkedOverUntilTheirUnlock) {
   }
 }
 
-TEST_F(EntitiesTest, TheFinalGateBlocksTheWayAndOnlyShowsAMessage) {
+TEST_F(EntitiesTest, TheSealedGateBlocksTheWayUntilItsUnlock) {
   const auto Gate = create("sealed_final_gate");
   const auto Player = Reg.create();
 
@@ -128,6 +128,28 @@ TEST_F(EntitiesTest, TheFinalGateBlocksTheWayAndOnlyShowsAMessage) {
   EXPECT_TRUE(Reg.any_of<rogue::BlocksLOS>(Gate));
   EXPECT_EQ(interact(Gate, Player),
             std::vector<std::string>{"The gate is sealed by a strong spell."});
+  EXPECT_EQ(getUnlock(Reg.get<rogue::UnlockComp>(Gate)),
+            (UnlockInfo{"hub", "final_gate", "final_gate"}));
+}
+
+TEST_F(EntitiesTest, TheOpenGateAsksToLeaveTheGame) {
+  const auto Gate = create("final_gate");
+  const auto Player = Reg.create();
+  EXPECT_EQ(Reg.get<rogue::NameComp>(Gate).Name, "Open Gate");
+  const auto &ITC = Reg.get<rogue::InteractableComp>(Gate);
+  ASSERT_EQ(ITC.Actions.size(), 1);
+  EXPECT_EQ(ITC.Actions.at(0).Msg, "Leave through the gate");
+
+  rogue::EventHub Hub;
+  rogue::test::EventRecorder<rogue::ExitGameEvent> Rec;
+  Hub.subscribe(Rec,
+                &rogue::test::EventRecorder<rogue::ExitGameEvent>::onEvent);
+  rogue::EventHubConnector EHC;
+  EHC.setEventHub(&Hub);
+  ITC.Actions.at(0).Execute(EHC, Player, Reg);
+
+  ASSERT_EQ(Rec.Events.size(), 1);
+  EXPECT_EQ(Rec.Events.at(0).TriggerEt, Player);
 }
 
 TEST_F(EntitiesTest, StandInsUnlockKnownThingsAndKeepNoSavedState) {

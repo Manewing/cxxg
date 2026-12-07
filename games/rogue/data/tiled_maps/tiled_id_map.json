@@ -684,5 +684,9 @@
     {
         "key": "spot_work_bench",
         "tile_type": "entity"
+    },
+    {
+        "key": "final_gate",
+        "tile_type": "entity"
     }
 ]

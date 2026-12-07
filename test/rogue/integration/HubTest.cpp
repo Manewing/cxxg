@@ -132,10 +132,11 @@ TEST_F(HubTest, HoldsASealForEveryDungeonAndASpotForEveryHubUnlock) {
   for (const auto &[Id, Dungeon] : LevelDb.getDungeons()) {
     Dungeons.insert(Id);
   }
-  EXPECT_EQ(Unlocks, (std::map<std::string, std::multiset<std::string>>{
-                         {"entrance", Dungeons},
-                         {"hub", {"healer", "shop", "work_bench"}},
-                     }));
+  EXPECT_EQ(Unlocks,
+            (std::map<std::string, std::multiset<std::string>>{
+                {"entrance", Dungeons},
+                {"hub", {"final_gate", "healer", "shop", "work_bench"}},
+            }));
 
   std::multiset<std::string> Entrances;
   for (const auto &[Entity, WEC] :
@@ -300,6 +301,24 @@ TEST_F(HubWorldTest, FailingToLoadASaveKeepsTheGame) {
 
   EXPECT_EQ(World.getCurrentLevel(), HubLvl);
   EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"old_sewers"}));
+}
+
+TEST_F(HubWorldTest, TheGateOpensOnceTheTrollDungeonIsCleared) {
+  auto &HubLvl = World.getCurrentLevelOrFail();
+  auto &Cleared =
+      HubLvl.Reg.get<rogue::PlayerComp>(HubLvl.getPlayer()).ClearedDungeons;
+  // Every dungeon on the way to the Troll Dungeon, but not the Blob Cave
+  Cleared = {"old_sewers",   "arachnoth_nest",  "fungus_caves",
+             "mystic_grove", "rat_pit",         "sewers",
+             "rune_forge",   "arachnoth_brood", "grove_heart"};
+  HubLvl.update(false);
+  EXPECT_EQ(getNamesAtStandIn("final_gate"),
+            std::vector<std::string>{"Sealed Gate"});
+
+  clearDungeon("troll_dungeon");
+
+  EXPECT_EQ(getNamesAtStandIn("final_gate"),
+            std::vector<std::string>{"Open Gate"});
 }
 
 TEST_F(HubWorldTest, TheWorkBenchAppearsOnceTheArachnothNestIsCleared) {
