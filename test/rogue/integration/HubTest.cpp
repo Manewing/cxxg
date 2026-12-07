@@ -58,11 +58,19 @@ public:
     HubTest::SetUp();
     World.setEventHub(&Hub);
     World.switchLevel(0, true).createPlayer();
+    // Before the first update replaces the stand-ins the start unlocks
+    auto &HubLvl = World.getCurrentLevelOrFail();
+    for (const auto &[Et, UC, PC] :
+         HubLvl.Reg.view<rogue::UnlockComp, rogue::PositionComp>().each()) {
+      StandInPos.emplace(UC.Id, PC.Pos);
+    }
   }
 
-  /// Enters \p DungeonId from its entrance and walks down every floor
-  void clearDungeon(const std::string &DungeonId) {
+  /// Enters \p DungeonId from its entrance in the hub
+  void enterDungeon(const std::string &DungeonId) {
     auto &HubLvl = World.getCurrentLevelOrFail();
+    // Opens the entrances the player's clears unlock
+    HubLvl.update(false);
     entt::entity Entrance = entt::null;
     for (const auto &[Et, WEC] :
          HubLvl.Reg.view<rogue::WorldEntryComp>().each()) {
@@ -71,12 +79,33 @@ public:
       }
     }
     ASSERT_TRUE(HubLvl.Reg.valid(Entrance)) << "No entrance to " << DungeonId;
-
     World.switchWorld(/*Seed=*/1, DungeonId, Entrance);
+    ASSERT_NE(World.getCurrentLevel(), &HubLvl);
+  }
+
+  /// Enters \p DungeonId from its entrance and walks down every floor
+  void clearDungeon(const std::string &DungeonId) {
+    auto &HubLvl = World.getCurrentLevelOrFail();
+    enterDungeon(DungeonId);
     for (std::size_t Floor = 1; World.getCurrentLevel() != &HubLvl; ++Floor) {
       ASSERT_LT(Floor, 20U) << "Did not get back to the hub";
       World.switchLevel(Floor, true);
     }
+    HubLvl.update(false);
+  }
+
+  /// The names of the entities where the hub started with the stand-in for
+  /// \p Id
+  std::vector<std::string> getNamesAtStandIn(const std::string &Id) {
+    auto &HubLvl = World.getCurrentLevelOrFail();
+    std::vector<std::string> Names;
+    for (const auto &[Et, NC, PC] :
+         HubLvl.Reg.view<rogue::NameComp, rogue::PositionComp>().each()) {
+      if (PC.Pos == StandInPos.at(Id)) {
+        Names.push_back(NC.Name);
+      }
+    }
+    return Names;
   }
 
   const std::set<std::string> &getClearedDungeons() {
@@ -88,56 +117,166 @@ public:
       rogue::LevelGeneratorLoader(Ctx, DataDir)
           .load(0, DataDir / "levels/default.json");
   rogue::DungeonSweeper World{LevelDb, *HubGen};
+  /// The positions of the stand-ins in the new hub, by the id they unlock
+  std::map<std::string, ymir::Point2d<int>> StandInPos;
 };
 
-TEST_F(HubTest, EntrancesLeadToDungeonsAndCarryTheirNames) {
+TEST_F(HubTest, HoldsASealForEveryDungeonAndASpotForEveryHubUnlock) {
   const auto Lvl = generateHub();
 
-  std::map<std::string, std::string> NamesByDungeon;
-  for (const auto &[Entity, WEC, NC] :
-       Lvl->Reg.view<rogue::WorldEntryComp, rogue::NameComp>().each()) {
-    EXPECT_TRUE(NamesByDungeon.emplace(WEC.DungeonId, NC.Name).second)
-        << "Two entrances lead to " << WEC.DungeonId;
+  std::map<std::string, std::multiset<std::string>> Unlocks;
+  for (const auto &[Entity, UC] : Lvl->Reg.view<rogue::UnlockComp>().each()) {
+    Unlocks[UC.Kind].insert(UC.Id);
   }
-  // Until the new hub, its three entrances lead to one dungeon each
-  EXPECT_EQ(NamesByDungeon, (std::map<std::string, std::string>{
-                                {"arachnoth_brood", "Arachnoth Brood"},
-                                {"arachnoth_nest", "Arachnoth Nest"},
-                                {"troll_dungeon", "Troll Dungeon"},
-                            }));
+  std::multiset<std::string> Dungeons;
+  for (const auto &[Id, Dungeon] : LevelDb.getDungeons()) {
+    Dungeons.insert(Id);
+  }
+  EXPECT_EQ(Unlocks, (std::map<std::string, std::multiset<std::string>>{
+                         {"entrance", Dungeons},
+                         {"hub", {"healer", "shop", "work_bench"}},
+                     }));
+
+  std::multiset<std::string> Entrances;
+  for (const auto &[Entity, WEC] :
+       Lvl->Reg.view<rogue::WorldEntryComp>().each()) {
+    Entrances.insert(WEC.DungeonId);
+  }
+  EXPECT_EQ(Entrances, Dungeons);
+}
+
+/// The positions reachable from the arrival in \p Lvl. The player opens
+/// doors, seals block the way unless \p ThroughSeals
+std::set<std::pair<int, int>> getReachable(rogue::Level &Lvl,
+                                           bool ThroughSeals) {
+  std::set<std::pair<int, int>> Doors;
+  for (const auto &[Entity, DC, PC] :
+       Lvl.Reg.view<rogue::DoorComp, rogue::PositionComp>().each()) {
+    Doors.insert({PC.Pos.X, PC.Pos.Y});
+  }
+  std::set<std::pair<int, int>> Seals;
+  for (const auto &[Entity, UC, PC] :
+       Lvl.Reg.view<rogue::UnlockComp, rogue::PositionComp>().each()) {
+    if (UC.Kind == "entrance") {
+      Seals.insert({PC.Pos.X, PC.Pos.Y});
+    }
+  }
+  const auto Start = Lvl.getLevelStartPos();
+  std::set<std::pair<int, int>> Seen = {{Start.X, Start.Y}};
+  std::vector<ymir::Point2d<int>> Todo = {Start};
+  while (!Todo.empty()) {
+    const auto Pos = Todo.back();
+    Todo.pop_back();
+    for (const auto &Next :
+         {Pos + ymir::Point2d<int>{1, 0}, Pos + ymir::Point2d<int>{-1, 0},
+          Pos + ymir::Point2d<int>{0, 1}, Pos + ymir::Point2d<int>{0, -1}}) {
+      const bool IsSeal = Seals.count({Next.X, Next.Y}) > 0;
+      if (!Lvl.Map.contains(Next) || Seen.count({Next.X, Next.Y})) {
+        continue;
+      }
+      if (IsSeal) {
+        Seen.insert({Next.X, Next.Y});
+        if (ThroughSeals) {
+          Todo.push_back(Next);
+        }
+      } else if (!Lvl.isBodyBlocked(Next) || Doors.count({Next.X, Next.Y})) {
+        Seen.insert({Next.X, Next.Y});
+        Todo.push_back(Next);
+      }
+    }
+  }
+  return Seen;
+}
+
+/// Whether \p Pos or a free position next to it is in \p Reachable
+bool canReach(rogue::Level &Lvl, const std::set<std::pair<int, int>> &Reachable,
+              ymir::Point2d<int> Pos) {
+  bool Reached = Reachable.count({Pos.X, Pos.Y}) > 0;
+  for (const auto &Next : Lvl.getAllNonBodyBlockedPosNextTo(Pos)) {
+    Reached |= Reachable.count({Next.X, Next.Y}) > 0;
+  }
+  return Reached;
+}
+
+TEST_F(HubTest, EveryStandInCanBeReachedFromTheArrival) {
+  const auto Lvl = generateHub();
+  // Fills the position cache, so entities block the way as in the game
+  Lvl->update(false);
+  const auto Reachable = getReachable(*Lvl, /*ThroughSeals=*/false);
+
+  for (const auto &[Entity, UC, PC] :
+       Lvl->Reg.view<rogue::UnlockComp, rogue::PositionComp>().each()) {
+    EXPECT_TRUE(canReach(*Lvl, Reachable, PC.Pos)) << UC.Id << " at " << PC.Pos;
+  }
+}
+
+TEST_F(HubTest, EveryEntranceIsReachedOnlyPastASeal) {
+  const auto Lvl = generateHub();
+  Lvl->update(false);
+  const auto Sealed = getReachable(*Lvl, /*ThroughSeals=*/false);
+  const auto Open = getReachable(*Lvl, /*ThroughSeals=*/true);
+
+  for (const auto &[Entity, WEC, PC] :
+       Lvl->Reg.view<rogue::WorldEntryComp, rogue::PositionComp>().each()) {
+    EXPECT_FALSE(canReach(*Lvl, Sealed, PC.Pos))
+        << WEC.DungeonId << " can be reached without passing a seal";
+    EXPECT_TRUE(canReach(*Lvl, Open, PC.Pos))
+        << WEC.DungeonId << " can not be reached at all";
+  }
+}
+
+TEST_F(HubWorldTest, OnlyTheOldSewersAreOpenInANewGame) {
+  World.getCurrentLevelOrFail().update(false);
+
+  EXPECT_EQ(getNamesAtStandIn("old_sewers"), std::vector<std::string>{"Door"});
+
+  std::set<std::string> Sealed;
+  auto &HubLvl = World.getCurrentLevelOrFail();
+  for (const auto &[Et, UC] : HubLvl.Reg.view<rogue::UnlockComp>().each()) {
+    if (UC.Kind == "entrance") {
+      Sealed.insert(UC.Id);
+    }
+  }
+  std::set<std::string> AllButTheOldSewers;
+  for (const auto &[Id, Dungeon] : LevelDb.getDungeons()) {
+    AllButTheOldSewers.insert(Id);
+  }
+  AllButTheOldSewers.erase("old_sewers");
+  EXPECT_EQ(Sealed, AllButTheOldSewers);
 }
 
 TEST_F(HubWorldTest, ClearingADungeonIsRecordedOnThePlayer) {
   rogue::test::MessageRecorder Rec;
   Hub.subscribe(Rec, &rogue::test::MessageRecorder::onPlayerInfoMessageEvent);
 
-  clearDungeon("arachnoth_nest");
+  clearDungeon("old_sewers");
 
-  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"arachnoth_nest"}));
+  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"old_sewers"}));
   EXPECT_EQ(Rec.Messages, (std::vector<std::string>{
-                              "You cleared the Arachnoth Nest.",
-                              "The seal on the entrance to the Fungus Caves "
-                              "fades.",
-                              "Something has changed in the hub.",
+                              "You cleared the Old Sewers.",
+                              "The seal on the entrance to the Arachnoth "
+                              "Nest fades.",
                           }));
 }
 
+TEST_F(HubWorldTest, ClearingTheOldSewersLeavesADoorForTheArachnothNest) {
+  EXPECT_EQ(getNamesAtStandIn("arachnoth_nest"),
+            std::vector<std::string>{"Sealed Arch"});
+
+  clearDungeon("old_sewers");
+
+  EXPECT_EQ(getNamesAtStandIn("arachnoth_nest"),
+            std::vector<std::string>{"Door"});
+}
+
 TEST_F(HubWorldTest, EnteringADungeonRecordsNoClear) {
-  auto &HubLvl = World.getCurrentLevelOrFail();
-  for (const auto &[Et, WEC] :
-       HubLvl.Reg.view<rogue::WorldEntryComp>().each()) {
-    if (WEC.DungeonId == "arachnoth_nest") {
-      World.switchWorld(/*Seed=*/1, WEC.DungeonId, Et);
-      break;
-    }
-  }
-  ASSERT_NE(World.getCurrentLevel(), &HubLvl);
+  enterDungeon("old_sewers");
 
   EXPECT_TRUE(getClearedDungeons().empty());
 }
 
 TEST_F(HubWorldTest, ClearedDungeonsAreKeptInTheSave) {
-  clearDungeon("arachnoth_nest");
+  clearDungeon("old_sewers");
   const auto SGI =
       rogue::SaveGameInfo::fromPath("hub_cleared_save.json", /*JSON=*/true);
   World.storeSaveGame(SGI);
@@ -148,11 +287,11 @@ TEST_F(HubWorldTest, ClearedDungeonsAreKeptInTheSave) {
 
   auto &Lvl = Loaded.getCurrentLevelOrFail();
   EXPECT_EQ(Lvl.Reg.get<rogue::PlayerComp>(Lvl.getPlayer()).ClearedDungeons,
-            (std::set<std::string>{"arachnoth_nest"}));
+            (std::set<std::string>{"old_sewers"}));
 }
 
 TEST_F(HubWorldTest, FailingToLoadASaveKeepsTheGame) {
-  clearDungeon("arachnoth_nest");
+  clearDungeon("old_sewers");
   auto *HubLvl = World.getCurrentLevel();
 
   EXPECT_THROW(World.loadSaveGame(rogue::SaveGameInfo::fromPath(
@@ -160,32 +299,20 @@ TEST_F(HubWorldTest, FailingToLoadASaveKeepsTheGame) {
                std::runtime_error);
 
   EXPECT_EQ(World.getCurrentLevel(), HubLvl);
-  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"arachnoth_nest"}));
+  EXPECT_EQ(getClearedDungeons(), (std::set<std::string>{"old_sewers"}));
 }
 
-TEST_F(HubWorldTest, TheBenchRoomOpensOnceTheArachnothNestIsCleared) {
-  auto &HubLvl = World.getCurrentLevelOrFail();
-  HubLvl.update(false);
-  std::vector<ymir::Point2d<int>> Sealed;
-  for (const auto &[Et, UC, PC] :
-       HubLvl.Reg.view<rogue::UnlockComp, rogue::PositionComp>().each()) {
-    if (UC.Id == "work_bench") {
-      Sealed.push_back(PC.Pos);
-    }
-  }
-  ASSERT_EQ(Sealed.size(), 1U) << "Expect the sealed door of the bench room";
+TEST_F(HubWorldTest, TheWorkBenchAppearsOnceTheArachnothNestIsCleared) {
+  EXPECT_EQ(getNamesAtStandIn("work_bench"),
+            std::vector<std::string>{"Empty Spot"});
+
+  clearDungeon("old_sewers");
+  EXPECT_EQ(getNamesAtStandIn("work_bench"),
+            std::vector<std::string>{"Empty Spot"});
 
   clearDungeon("arachnoth_nest");
-  HubLvl.update(false);
-
-  std::vector<std::string> AtDoor;
-  for (const auto &[Et, NC, PC] :
-       HubLvl.Reg.view<rogue::NameComp, rogue::PositionComp>().each()) {
-    if (PC.Pos == Sealed.at(0)) {
-      AtDoor.push_back(NC.Name);
-    }
-  }
-  EXPECT_EQ(AtDoor, std::vector<std::string>{"Door"});
+  EXPECT_EQ(getNamesAtStandIn("work_bench"),
+            std::vector<std::string>{"Work Bench"});
 }
 
 } // namespace
