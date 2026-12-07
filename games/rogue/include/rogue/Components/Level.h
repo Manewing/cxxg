@@ -16,6 +16,11 @@ struct LevelEndComp {
   int NextLevelId = -1;
 };
 
+/// An entrance in the hub that leads into a dungeon of the level database
+struct WorldEntryComp {
+  std::string DungeonId;
+};
+
 struct DoorComp {
   static bool unlockDoor(entt::registry &Reg, const entt::entity &DoorEt,
                          const entt::entity &ActEt);

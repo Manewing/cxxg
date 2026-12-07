@@ -110,13 +110,15 @@ private:
   std::string LootName;
 };
 
+/// An entrance into a dungeon: takes its name, description and action from
+/// the dungeon in the level database, a service of the registry
 class WorldEntryInteractableCompAssembler : public EntityAssembler {
 public:
-  explicit WorldEntryInteractableCompAssembler(const std::string &LevelName);
+  explicit WorldEntryInteractableCompAssembler(std::string DungeonId);
   void assemble(entt::registry &Reg, entt::entity Entity) const override;
 
 private:
-  std::string LevelName;
+  std::string DungeonId;
 };
 
 /// An interaction that only shows a message, e.g. bones that are decoration:

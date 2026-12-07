@@ -112,14 +112,12 @@ TEST_F(RuneForgeFloorTest, ForgeIsTwoLevelsOfHallsAndThenTheHeart) {
   EXPECT_EQ(countNames(*generate("l1.json", 0, 2))["Forge Golem"], 1);
 }
 
-TEST_F(RuneForgeFloorTest, ForgeIsOneOfTheFirstFloors) {
+TEST_F(RuneForgeFloorTest, ForgeIsADungeonWithABoss) {
   const auto LevelDb = rogue::LevelDatabase::load(DataDir / "level_db.json");
-  std::map<std::string, int> Weights;
-  for (const auto &Slot : LevelDb.getLevelTable("level_1")->getSlots()) {
-    Weights[Slot.LC->getLevelInfo().LevelConfig.string()] = Slot.Weight;
-  }
+  const auto &Forge = LevelDb.getDungeon("rune_forge");
   // The database prefixes the paths with its own directory
-  EXPECT_EQ(Weights[(DataDir / "levels/rune_forge/l1.json").string()], 5);
+  EXPECT_EQ(Forge.Level.LevelConfig, DataDir / "levels/rune_forge/l1.json");
+  EXPECT_TRUE(Forge.HasBoss) << "The Forge Golem waits in the heart";
 }
 
 } // namespace

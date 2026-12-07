@@ -6,6 +6,7 @@
 #include <rogue/InventoryHandler.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffectImpl.h>
+#include <rogue/LevelDatabase.h>
 #include <rogue/TextMarkup.h>
 
 namespace rogue {
@@ -167,15 +168,23 @@ void LootedInteractCompAssembler::assemble(entt::registry &Reg,
 }
 
 WorldEntryInteractableCompAssembler::WorldEntryInteractableCompAssembler(
-    const std::string &LevelName)
-    : LevelName(LevelName) {}
+    std::string DungeonId)
+    : DungeonId(std::move(DungeonId)) {}
 
 void WorldEntryInteractableCompAssembler::assemble(entt::registry &Reg,
                                                    entt::entity Entity) const {
+  const auto &Dungeon =
+      getService<const LevelDatabase>(Reg).getDungeon(DungeonId);
+  Reg.emplace<WorldEntryComp>(Entity, DungeonId);
+  auto &NC = Reg.get_or_emplace<NameComp>(Entity);
+  NC.Name = Dungeon.DisplayName;
+  NC.Description = Dungeon.Description;
+
   auto &ITC = Reg.get_or_emplace<InteractableComp>(Entity);
   ITC.Actions.push_back(
-      {"Enter Dungeon", [this, Entity](auto &EHC, auto SrcEt, auto &) {
-         EHC.publish(SwitchGameWorldEvent{{}, LevelName, SrcEt, Entity});
+      {"Enter " + Dungeon.DisplayName,
+       [DungeonId = DungeonId, Entity](auto &EHC, auto SrcEt, auto &) {
+         EHC.publish(SwitchGameWorldEvent{{}, DungeonId, SrcEt, Entity});
        }});
 }
 

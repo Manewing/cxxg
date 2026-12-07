@@ -373,11 +373,11 @@
       },
       "world_entry": {
         "type": "object",
-        "required": ["level_name"],
+        "required": ["dungeon"],
         "properties": {
-          "level_name": {
+          "dungeon": {
             "type": "string",
-            "description": "Name of the level to enter"
+            "description": "Id of the dungeon in level_db.json the entrance leads to"
           }
         },
         "additionalProperties": false

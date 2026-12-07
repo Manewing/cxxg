@@ -16,6 +16,7 @@ set(UNIT_SOURCES
   unit/Components/BuffsTest.cpp
   unit/Components/HelpersTest.cpp
   unit/Components/MessageInteractAssemblerTest.cpp
+  unit/Components/WorldEntryAssemblerTest.cpp
   unit/ContextTest.cpp
   unit/CraftingSystemTest.cpp
   unit/EffectDescriptionTest.cpp
@@ -64,6 +65,8 @@ set(INTEGRATION_SOURCES
   integration/ContextTest.cpp
   integration/EntitiesTest.cpp
   integration/ForgeEntitiesTest.cpp
+  integration/HubTest.cpp
+  integration/LevelDatabaseTest.cpp
   integration/NewPlayerTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp

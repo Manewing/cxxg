@@ -47,10 +47,10 @@ Level &MultiLevelDungeon::switchLevel(std::size_t LevelIdx, bool ToEntry) {
   return getCurrentLevelOrFail();
 }
 
-void MultiLevelDungeon::switchWorld(unsigned, const std::string &LevelName,
+void MultiLevelDungeon::switchWorld(unsigned, const std::string &DungeonId,
                                     entt::entity) {
   throw std::runtime_error("MultiLevelDungeon: switchWorld not implemented: " +
-                           std::string(LevelName));
+                           DungeonId);
 }
 
 void MultiLevelDungeon::loadSaveGame(const SaveGameInfo &) {
@@ -149,9 +149,9 @@ void DungeonSweeper::storeSaveGame(const SaveGameInfo &SGI) {
   serialize::SaveGameSerializer::create(CurrLvl).saveToFile(SGI);
 }
 
-void DungeonSweeper::switchWorld(unsigned Seed, const std::string &LevelName,
+void DungeonSweeper::switchWorld(unsigned Seed, const std::string &DungeonId,
                                  entt::entity SwitchEt) {
-  auto LI = LevelDb.getLevelInfo(LevelName);
+  const auto &LI = LevelDb.getDungeon(DungeonId).Level;
   switchWorld(Seed, LI.WorldType, LI.LevelConfig, SwitchEt);
 }
 

@@ -106,7 +106,8 @@ struct SwitchLevelEvent : public BaseEvent {
 };
 
 struct SwitchGameWorldEvent : public BaseEvent {
-  std::string LevelName;
+  /// The dungeon to enter, an id of the level database
+  std::string DungeonId;
   entt::entity TriggerEt = entt::null;
   entt::entity SwitchEt = entt::null;
 };

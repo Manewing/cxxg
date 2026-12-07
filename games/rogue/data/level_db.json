@@ -1,74 +1,145 @@
 {
-  "level_tables": {
-    "level_1": {
-      "slots": [
+  "dungeons": {
+    "arachnoth_nest": {
+      "display_name": "Arachnoth Nest",
+      "description": "Webbed tunnels where the young arachnoth hatch.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/arachnoth/l1.json",
+      "unlocks": [
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/sewers/l1.json",
-          "type": "level",
-          "weight": 5
+          "type": "hub",
+          "id": "work_bench"
         },
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/mystic_grove/l1.json",
-          "type": "level",
-          "weight": 5
-        },
-        {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/arachnoth/l1.json",
-          "type": "level",
-          "weight": 5
-        },
-        {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/fungus/l1.json",
-          "type": "level",
-          "weight": 5
-        },
-        {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/rune_forge/l1.json",
-          "type": "level",
-          "weight": 5
+          "type": "entrance",
+          "id": "fungus_caves"
         }
       ]
     },
-    "level_2": {
-      "slots": [
+    "fungus_caves": {
+      "display_name": "Fungus Caves",
+      "description": "Damp caves overgrown by fungus that fights back.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/fungus/l1.json",
+      "unlocks": [
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/sewers/rat_pit.json",
-          "type": "level",
-          "weight": 5
+          "type": "hub",
+          "id": "healer"
         },
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/mystic_grove/l2.json",
-          "type": "level",
-          "weight": 10
-        },
-        {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/arachnoth/l2.json",
-          "type": "level",
-          "weight": 10
+          "type": "entrance",
+          "id": "mystic_grove"
         }
       ]
     },
-    "level_3": {
-      "slots": [
+    "mystic_grove": {
+      "display_name": "Mystic Grove",
+      "description": "A moonlit garden; its fairies are not all friendly.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/mystic_grove/l1.json",
+      "unlocks": [
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/troll_dungeon/troll_dungeon.json",
-          "type": "level",
-          "weight": 5
+          "type": "entrance",
+          "id": "rat_pit"
         },
         {
-          "game_world": "multi_level_dungeon",
-          "level_config": "levels/blobs/blob_cave.json",
-          "type": "level",
-          "weight": 5
+          "type": "entrance",
+          "id": "rune_forge"
+        }
+      ]
+    },
+    "rat_pit": {
+      "display_name": "Rat Pit",
+      "description": "A pit swarming with rats.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/sewers/rat_pit.json",
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "sewers"
+        },
+        {
+          "type": "hub",
+          "id": "shop"
+        }
+      ]
+    },
+    "sewers": {
+      "display_name": "Sewers",
+      "description": "The deep sewers. Something big lives at their end.",
+      "has_boss": true,
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/sewers/l1.json",
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "arachnoth_brood"
+        }
+      ]
+    },
+    "rune_forge": {
+      "display_name": "Rune Forge",
+      "description": "Abandoned forge halls, still guarded by their constructs.",
+      "has_boss": true,
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/rune_forge/l1.json",
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "arachnoth_brood"
+        }
+      ]
+    },
+    "arachnoth_brood": {
+      "display_name": "Arachnoth Brood",
+      "description": "The lair where the broodguards keep the eggs.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/arachnoth/l2.json",
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "grove_heart"
+        }
+      ]
+    },
+    "grove_heart": {
+      "display_name": "Grove Heart",
+      "description": "The heart of the grove, and what guards it.",
+      "has_boss": true,
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/mystic_grove/l2.json",
+      "unlocks": [
+        {
+          "type": "entrance",
+          "id": "troll_dungeon"
+        },
+        {
+          "type": "entrance",
+          "id": "blob_cave"
+        }
+      ]
+    },
+    "troll_dungeon": {
+      "display_name": "Troll Dungeon",
+      "description": "Old cells, now home to trolls and restless skeletons.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/troll_dungeon/troll_dungeon.json",
+      "unlocks": [
+        {
+          "type": "hub",
+          "id": "final_gate"
+        }
+      ]
+    },
+    "blob_cave": {
+      "display_name": "Blob Cave",
+      "description": "A cave flooded with living slime.",
+      "game_world": "multi_level_dungeon",
+      "level_config": "levels/blobs/blob_cave.json",
+      "unlocks": [
+        {
+          "type": "hub",
+          "id": "final_gate"
         }
       ]
     }

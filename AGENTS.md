@@ -31,7 +31,9 @@ windows in `.../UI/`.
   read-only, the item, entity, level and crafting databases and the
   `CraftingHandler`; the `Level *` has its own entry. Code asks for only what
   it uses, e.g. `getService<const ItemDatabase>(Reg)`, and tests register only
-  that with `setService`. The databases are const once loaded.
+  that with `setService`. The databases are const once loaded. Level
+  generators install the services before they create entities, so assemblers
+  can use them, e.g. an entrance looks up its dungeon.
 - UI windows derive from `ui::Widget`. A window that shows game state, e.g.
   an inventory that can change in another window, rebuilds it in `update()`.
   The controller updates all windows before drawing them, and `draw()` only
@@ -58,6 +60,11 @@ windows in `.../UI/`.
 - Entities that carry built-in items (claws, plating) get them from their loot
   table with weight `-1` and `auto_equip`; `drop_equipment: false` keeps them
   from dropping. See `fungus_cap_turret` or the Rune Forge constructs.
+- The dungeons are in `level_db.json` (`dungeons`): name, description, whether
+  a boss waits at the end (never which), the level config and what clearing
+  them unlocks. An entrance in the hub names its dungeon
+  (`"world_entry": {"dungeon": "sewers"}`) and takes its name, description
+  and action from it.
 - Every level needs a `level_exit` and a `level_entry`. The names are from the
   level's point of view: the player arrives at the `level_exit`, the way back
   up, and the `level_entry` leads down. Without a `level_exit` loading fails
@@ -203,13 +210,15 @@ reading the implementation.
 
 ### Examples
 
-- **Weighted level selection.** For slot weights `5, 10, 20`, rolls `4`, `5`,
-  `14` and `15` should select slots `0`, `1`, `1` and `2`. Put those pairs
-  straight into a test of `LevelTable::getSlotForRoll`. Recomputing cumulative
-  weights in the test could hide an off-by-one error at a slot boundary.
-- **Level lookup.** Test a registered level by checking its returned world
-  type and config. Test a missing name separately with `EXPECT_THROW` and
-  `std::out_of_range`. Both cases can call `getLevelInfo` directly.
+- **Unlocked dungeons.** For a small graph built with `addDungeon`, list
+  each set of cleared dungeons with the complete `UnlockMap` it unlocks, e.g.
+  `{"a"}` unlocks `{"entrance": {"a", "b", "d"}, "hub": {"work_bench"}}`.
+  Include something two dungeons unlock and an unknown id. Writing the maps
+  out catches a missing start entrance that a size check would miss.
+  See `test/rogue/unit/LevelDatabaseTest.cpp`.
+- **Dungeon lookup.** Test a registered dungeon by checking its fields. Test a
+  missing id separately with `EXPECT_THROW` and `std::out_of_range`. Both
+  cases can call `getDungeon` directly.
 - **Wrapped lines.** At width 10, `"Hello to this World"` produces the ordered
   lines `{"Hello to ", "this World"}`. Compare the whole vector. A loop that
   only checks line widths would also pass if the last word disappeared.

@@ -181,8 +181,8 @@ makeDoorCompAssembler(ItemDatabase &ItemDb, const rapidjson::Value &Json) {
 std::shared_ptr<WorldEntryInteractableCompAssembler>
 makeWorldEntryAssembler(ItemDatabase &, const rapidjson::Value &Json) {
   const auto &JsonObj = Json.GetObject();
-  std::string LevelName = JsonObj["level_name"].GetString();
-  return std::make_shared<WorldEntryInteractableCompAssembler>(LevelName);
+  return std::make_shared<WorldEntryInteractableCompAssembler>(
+      JsonObj["dungeon"].GetString());
 }
 
 std::shared_ptr<MessageInteractAssembler>

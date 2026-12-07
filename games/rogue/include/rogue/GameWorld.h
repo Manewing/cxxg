@@ -30,7 +30,9 @@ public:
   /// \return The level that was switched to
   virtual Level &switchLevel(std::size_t LevelIdx, bool ToEntry) = 0;
 
-  virtual void switchWorld(unsigned Seed, const std::string &LevelName,
+  /// Enters the dungeon \p DungeonId of the level database through the
+  /// entrance \p SwitchEt
+  virtual void switchWorld(unsigned Seed, const std::string &DungeonId,
                            entt::entity SwitchEt) = 0;
 
   virtual void loadSaveGame(const SaveGameInfo &SGI) = 0;
@@ -59,7 +61,7 @@ public:
   Level &switchLevel(std::size_t LevelIdx, bool ToEntry) override;
 
   // FIXME
-  void switchWorld(unsigned Seed, const std::string &LevelName,
+  void switchWorld(unsigned Seed, const std::string &DungeonId,
                    entt::entity SwitchEt) override;
 
   void loadSaveGame(const SaveGameInfo &SGI) override;
@@ -97,7 +99,7 @@ public:
   Level &switchLevel(std::size_t LevelIdx, bool ToEntry) override;
 
   // FIXME
-  void switchWorld(unsigned Seed, const std::string &LevelName,
+  void switchWorld(unsigned Seed, const std::string &DungeonId,
                    entt::entity SwitchEt) override;
 
   void loadSaveGame(const SaveGameInfo &SGI) override;
