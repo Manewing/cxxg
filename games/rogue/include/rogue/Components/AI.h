@@ -43,6 +43,10 @@ struct SearchAIComp {
 
 struct AttackAIComp {};
 
+/// Runs Effects in order on its entity, in a loop: the first fires on the
+/// first tick of the level, each later one after the delay drawn for the one
+/// before. Delays count ticks of the current level, not player actions; a
+/// player action takes several ticks, depending on the player's agility.
 struct EffectExecutorComp {
   struct Info {
     std::shared_ptr<ItemEffect> Effect;

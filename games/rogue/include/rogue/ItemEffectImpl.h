@@ -234,7 +234,11 @@ private:
   double DecreasePercent = 0;
   unsigned MinTicks = 0;
   unsigned MaxTicks = 0;
+  /// The damage and the attached effect may hit the source itself
   bool CanHurtSource = true;
+  /// True: the damage hits every faction, the attached effect (EffectName)
+  /// only the source's own faction, e.g. area heals. False: the damage spares
+  /// the source's faction and the attached effect reaches only the others.
   bool CanHurtFaction = true;
 };
 

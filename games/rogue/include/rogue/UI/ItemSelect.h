@@ -59,6 +59,8 @@ public:
 public:
   using Widget::Widget;
 
+  /// Adds \p Select and selects the next entry, the new one when the entries
+  /// are added in a row; call select(0) after adding to start on the first
   void addSelect(std::shared_ptr<Select> Select);
 
   template <typename T, typename... Args> void addSelect(Args &&...Arg) {

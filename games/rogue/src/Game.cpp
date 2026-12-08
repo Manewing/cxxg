@@ -86,6 +86,8 @@ void Game::initialize(bool BufferedInput, unsigned TickDelayUs) {
 }
 
 void Game::switchLevel(int Level, bool ToEntry) {
+  // The level_exit of the hub and of a dungeon's first floor leads to level
+  // -1: there is no way back before the end of a dungeon
   if (Level < 0) {
     Hist.add("One can never leave...");
     return;

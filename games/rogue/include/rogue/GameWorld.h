@@ -113,6 +113,9 @@ public:
                    entt::entity SwitchEt) override;
 
   void loadSaveGame(const SaveGameInfo &SGI) override;
+  /// Saves the hub, throws in a dungeon. A save holds only the state of
+  /// entities with a serialization id (the player and the stash); levels are
+  /// rebuilt from the data and the hub's stand-ins from the cleared dungeons.
   void storeSaveGame(const SaveGameInfo &SGI) override;
 
   // FIXME

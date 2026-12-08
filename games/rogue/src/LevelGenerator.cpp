@@ -49,6 +49,9 @@ void spawnAndPlaceEntity(EntityFactory &Factory, ymir::Point2d<int> Pos,
   if (auto *PC = Reg.try_get<PositionComp>(Entity)) {
     PC->Pos = Pos;
   }
+  // Names from the level's point of view: the level_exit (LevelStartComp) is
+  // where the player arrives and leads back up, the level_entry (LevelEndComp)
+  // leads down
   if (auto *LSC = Reg.try_get<LevelStartComp>(Entity)) {
     LSC->NextLevelId = LevelId - 1;
   }

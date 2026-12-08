@@ -45,6 +45,8 @@ public:
   const CraftingRecipe &getRecipe(CraftingRecipeId Id) const;
 
   const std::map<CraftingRecipeId, CraftingRecipe> &getRecipes() const;
+  /// Adds \p Recipe with the next id, its position in crafting_db.yaml. Save
+  /// games store these ids, so new recipes go at the end of the file.
   void addRecipe(const CraftingRecipe &Recipe);
 
 private:

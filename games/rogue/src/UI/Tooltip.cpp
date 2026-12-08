@@ -33,6 +33,8 @@ YesNoDialog::YesNoDialog(cxxg::types::Position Pos, cxxg::types::Size Size,
   cxxg::types::Position ItSelPos{Pos.X,
                                  Pos.Y + static_cast<int>(TextBoxSize.Y)};
   auto ItSel = std::make_shared<ItemSelect>(ItSelPos);
+  // No is added last and addSelect() selects what it adds, so the dialog
+  // starts on No: pressing [e] twice must not confirm, e.g. entering a dungeon
   ItSel->addSelect<Select>("Yes", ItSelPos + cxxg::types::Position{2, 0}, 3);
   ItSel->addSelect<Select>("No", ItSelPos + cxxg::types::Position{6, 0}, 2);
 

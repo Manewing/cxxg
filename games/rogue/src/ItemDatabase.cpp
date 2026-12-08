@@ -13,6 +13,9 @@
 
 namespace rogue {
 
+// An item's id is its position in item_prototypes. Save games store it, so
+// new items go at the end, and removing or reordering items changes the items
+// of existing saves.
 static std::map<std::string, ItemProtoId>
 getItemIdsByName(const rapidjson::Value &V) {
   std::map<std::string, ItemProtoId> ItemIdsByName;

@@ -40,6 +40,11 @@ private:
   unsigned MaxCount = 0;
 };
 
+/// A weighted loot table. Slots with weight -1 always drop, in addition to
+/// the rolls. Each roll picks one of the other slots by weight; unless
+/// PickAndReturn ("pick_and_return" in the data) is set, a picked slot is
+/// not put back, so it drops at most once per opening and a table needs one
+/// null slot per roll to be able to drop nothing.
 class LootTable : public LootContainer {
 public:
   struct LootSlot {
