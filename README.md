@@ -7,7 +7,7 @@ List of games:
 - 2048
 - MasterMind
 - Tetris
-- Rogue, a roguelike
+- Rogue, a roguelike, see [its design](games/rogue/DESIGN.md)
 
 # Build
 In order to build `cxxg` you need a C++17 compiler, `cmake (version >= 3.20)` and Python (version >= 3.11).
