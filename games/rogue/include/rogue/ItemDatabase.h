@@ -41,6 +41,13 @@ public:
   const std::shared_ptr<ItemEffect> &
   getItemEffect(const std::string &Name) const;
 
+  /// The loot table each item rolls its enhancements from, for the items
+  /// that have one
+  const std::map<ItemProtoId, std::shared_ptr<LootTable>> &
+  getItemEnhancements() const {
+    return ItemEnhancements;
+  }
+
 private:
   int MaxItemId = 0;
   std::map<std::string, ItemProtoId> ItemIdsByName;

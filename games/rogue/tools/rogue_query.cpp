@@ -490,6 +490,7 @@ int runUsers(const GameData &Data, const std::vector<std::string> &Positional,
   const auto Entities =
       rogue::query::getEntitiesUsing(Data.EntityDb, WithTable);
   const auto EntityTables = rogue::query::getEntityLootTables(Data.EntityDb);
+  const auto Enhanced = Index.getItemsEnhancedBy(Table);
   auto IsDirect = [&Index, &Table](const std::string &User) {
     return Index.getReferences(User).count(Table) > 0;
   };
@@ -503,6 +504,10 @@ int runUsers(const GameData &Data, const std::vector<std::string> &Positional,
     std::cout << "\nentities, with their loot table:\n";
     for (const auto &Entity : Entities) {
       std::cout << "  " << Entity << " (" << EntityTables.at(Entity) << ")\n";
+    }
+    std::cout << "\nitems that roll their enhancements from it:\n";
+    for (const auto Id : Enhanced) {
+      std::cout << "  " << Data.ItemDb.getItemProto(Id).Name << "\n";
     }
     return 0;
   }
@@ -528,6 +533,12 @@ int runUsers(const GameData &Data, const std::vector<std::string> &Positional,
     writeString(Writer, "name", Entity);
     writeString(Writer, "loot_table", EntityTables.at(Entity));
     Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.Key("enhanced_items");
+  Writer.StartArray();
+  for (const auto Id : Enhanced) {
+    Writer.String(Data.ItemDb.getItemProto(Id).Name.c_str());
   }
   Writer.EndArray();
   Writer.EndObject();
@@ -568,7 +579,8 @@ int runSources(const GameData &Data, const std::vector<std::string> &Positional,
            Rhs.Stats.getCountPerRoll(Rhs.ItemStats);
   };
 
-  // Entities whose table can drop the item, but keep it equipped
+  // Entities whose table can drop the item, but that left none of it in the
+  // openings: they keep it equipped, or it is rarer than the rolls show
   std::vector<std::string> NeverLeft;
   std::vector<ItemSource> Entities;
   for (const auto &Entity :
@@ -622,7 +634,9 @@ int runSources(const GameData &Data, const std::vector<std::string> &Positional,
       Print(Source);
     }
     if (!NeverLeft.empty()) {
-      std::cout << "\nKept equipped, never left to the player:";
+      std::cout << "\nNot left in " << Rolls
+                << " openings or deaths, kept equipped or too rare for the "
+                   "rolls:";
       for (const auto &Entity : NeverLeft) {
         std::cout << " " << Entity;
       }
@@ -657,7 +671,7 @@ int runSources(const GameData &Data, const std::vector<std::string> &Positional,
   Writer.Uint(Seed);
   Write("entities", Entities);
   Write("tables", TableSources);
-  Writer.Key("kept_equipped");
+  Writer.Key("not_left");
   Writer.StartArray();
   for (const auto &Entity : NeverLeft) {
     Writer.String(Entity.c_str());

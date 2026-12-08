@@ -63,6 +63,16 @@ TEST_F(LootTableIndexTest, TablesDroppingAnItemThroughOtherTables) {
   EXPECT_EQ(Index.getTablesDropping(ItemProtoId(99)), Names{});
 }
 
+TEST_F(LootTableIndexTest, ItemsEnhancedFromATable) {
+  rogue::ItemPrototype Ring(ItemProtoId(10), "ring", "", rogue::ItemType::Ring,
+                            1, {});
+  Db.addItemProto(Ring, nullptr, Db.getLootTable("herbs"));
+  const rogue::query::LootTableIndex Index(Db);
+  EXPECT_EQ(Index.getItemsEnhancedBy("herbs"),
+            std::set<ItemProtoId>{ItemProtoId(10)});
+  EXPECT_TRUE(Index.getItemsEnhancedBy("berries").empty());
+}
+
 TEST_F(LootTableIndexTest, ItemsOfATableThroughOtherTables) {
   const rogue::query::LootTableIndex Index(Db);
   using Ids = std::set<ItemProtoId>;

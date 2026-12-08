@@ -13,6 +13,9 @@ LootTableIndex::LootTableIndex(const ItemDatabase &ItemDb) {
   for (const auto &[Name, Table] : ItemDb.getLootTables()) {
     NamesByTable[Table.get()] = Name;
   }
+  for (const auto &[ItId, Table] : ItemDb.getItemEnhancements()) {
+    EnhancedItems[NamesByTable.at(Table.get())].insert(ItId);
+  }
   for (const auto &[Name, Table] : ItemDb.getLootTables()) {
     auto &Refs = References[Name];
     auto &TableItems = Items[Name];
@@ -62,6 +65,12 @@ LootTableIndex::getTablesDropping(ItemProtoId ItId) const {
     }
   }
   return Dropping;
+}
+
+std::set<ItemProtoId>
+LootTableIndex::getItemsEnhancedBy(const std::string &Table) const {
+  const auto It = EnhancedItems.find(Table);
+  return It == EnhancedItems.end() ? std::set<ItemProtoId>{} : It->second;
 }
 
 std::set<ItemProtoId> LootTableIndex::getItems(const std::string &Table) const {

@@ -15,8 +15,9 @@ struct EntityTemplateId;
 
 namespace rogue::query {
 
-/// Which loot table refers to which other tables and items, to look up where
-/// an item or a table is used. Slots that always drop (weight -1) count too.
+/// Which loot table refers to which other tables and items, and which items
+/// roll their enhancements from it, to look up where an item or a table is
+/// used. Slots that always drop (weight -1) count too.
 class LootTableIndex {
 public:
   explicit LootTableIndex(const ItemDatabase &ItemDb);
@@ -31,6 +32,9 @@ public:
   /// The tables that can drop \p ItId, directly or through other tables
   std::set<std::string> getTablesDropping(ItemProtoId ItId) const;
 
+  /// The items that roll their enhancements from \p Table
+  std::set<ItemProtoId> getItemsEnhancedBy(const std::string &Table) const;
+
   /// The items \p Table can drop, also through other tables, throws
   /// std::out_of_range for an unknown table
   std::set<ItemProtoId> getItems(const std::string &Table) const;
@@ -38,6 +42,7 @@ public:
 private:
   std::map<std::string, std::set<std::string>> References;
   std::map<std::string, std::set<ItemProtoId>> Items;
+  std::map<std::string, std::set<ItemProtoId>> EnhancedItems;
 };
 
 /// The loot table of each entity template with an inventory, by template name
