@@ -9,8 +9,9 @@ top of the repository.
 
 ## A run
 
-- A new game starts in the hub with base stats Str, Dex, Int and Vit of 4
-  each, and the starting items and recipes of `data/game_config.json`
+- A new game starts in the hub with the same base stats for every
+  character (`PlayerComp::createPlayer` in `src/Components/Player.cpp`) and
+  the starting items and recipes of `data/game_config.json`
   (`initial_items`, `initial_recipes`). The starting items are equipped.
 - The hub holds one entrance per dungeon, each behind a seal. At the start
   only the Old Sewers are open.
@@ -21,8 +22,8 @@ top of the repository.
   opens what the clear unlocks.
 - The goal is to open the final gate in the hub and leave through it.
   Clearing the Troll Dungeon or the Blob Cave opens it. Leaving asks first,
-  then a win screen shows how many of the dungeons the player cleared, e.g.
-  "n of 11". A key starts a new game.
+  then a win screen shows how many of the dungeons the player cleared out of
+  all dungeons in `level_db.json`. A key starts a new game.
 - When the player dies, the game is over and a key starts a new game. A seed
   given on the command line is kept for the new game (`src/main.cpp`).
 - The character grows only through items. Base stats never change, there is
@@ -38,7 +39,7 @@ leaves it (`src/GameWorld.cpp`, `DungeonSweeper`).
 ### The map
 
 - The map is the Tiled map `data/tiled_maps/default.tmx`, exported to
-  `data/levels/default.tmj`, 96x50. It was generated once by a script as a
+  `data/levels/default.tmj`. It was generated once by a script as a
   draft; the `.tmx` is its source since then.
 - The player arrives in a central hall with galleries around it. A wooden
   living area off the hall holds the stash and the spot for the work bench.
@@ -200,9 +201,9 @@ A level config (`data/levels/**/*.json`) maps characters to entity templates
   the rooms (`room_percentage`), then `room_count_min` to `room_count_max` in
   each chosen room. There is no total per level, so a generated level cannot
   promise exactly one of something. An entity that must exist goes into a
-  hand-made level. Example: the Rune Forge's halls place a work bench in 10%
-  of their rooms, which left about a third of the floors without one; the
-  hand-made Forge Heart always has one.
+  hand-made level. Example: the Rune Forge's halls placed a work bench in a
+  share of their rooms, which left many floors without one; the hand-made
+  Forge Heart always has one.
 - Hand-made levels are drawn in Tiled. A tile id in a `.tmj` is the position
   in `tiled_id_map.json` plus one. The id map is only appended to, never
   renumbered, so existing maps keep their tiles. Templates removed from the
@@ -220,17 +221,16 @@ ticks, not player actions; see "Turns and ticks".
 
 ## Turns and ticks
 
-- The game advances in ticks. Every tick each entity gains action points:
-  0.1 AP per point of agility (`src/Systems/AgilitySystem.cpp`). Agility
-  follows Dex on a log scale, 10 × ln(1.2 + Dex) / ln(2.2)
-  (`src/Systems/StatsSystem.cpp`), about 21 at Dex 4.
+- The game advances in ticks. Every tick each entity gains action points in
+  proportion to its agility (`src/Systems/AgilitySystem.cpp`). Agility
+  follows Dex on a log scale (`src/Systems/StatsSystem.cpp`), so more Dex
+  helps less and less.
 - After the player's input the game runs ticks until the player has the AP
-  for a move (10 AP, `MovementComp::MoveAPCost`) again. A player action
-  therefore takes several ticks: about 5 at the starting Dex of 4, about 2.3
-  at Dex 30.
+  for a move (`MovementComp::MoveAPCost`) again. A player action therefore
+  takes several ticks, fewer with more Dex.
 - Data that counts in ticks, like `effect_executor` delays, has to be read
-  with this ratio: a Repair Drone with a delay of 15 to 25 ticks fires about
-  every 3 to 5 player actions at Dex 4.
+  with this ratio in mind: a delay that looks long in ticks is only a few
+  player actions.
 - Keys handled inside a window (scrolling, selecting) take no tick. Closing
   the last open window passes a tick.
 
@@ -271,7 +271,8 @@ ticks, not player actions; see "Turns and ticks".
 ### The work bench
 
 All crafting happens in one window, opened from a work bench
-(`src/UI/Crafting.cpp`). It is 79x22 with three columns and four tabs:
+(`src/UI/Crafting.cpp`). It uses the largest window size and has three
+columns and four tabs:
 
 - Forge (equipment and consumables) and Refine (crafting materials) craft
   known recipes: `x` once, `A` as often as the inventory allows. Unknown
@@ -311,8 +312,8 @@ never used up. The bench lists it among both the ingredients and the results.
 - Block chance: a block buff gives the chance the player reads ("Chance to
   block 10%") against a normal attacker, twice that against a blinded
   attacker, at most 100% (`BlockBuffComp::getEffectiveBlockChance`).
-- The Rune Forge's constructs wear Construct Plating: 50 physical and no
-  magic armor, never dropped. It makes magic the better weapon there, which
+- The Rune Forge's constructs wear Construct Plating: high physical and no
+  magic armor (the `Construct Plating` item in `item_db.json`), never dropped. It makes magic the better weapon there, which
   no other dungeon teaches.
 
 ## The first dungeons
@@ -375,8 +376,9 @@ tooltip needs no scrolling. The quality color stays in the tooltip's title.
 
 - The history keeps messages as tagged text; the history window and the
   notification line color them through the theme.
-- At most 4 notifications show at the bottom of the screen. Each stays for 5
-  player turns (`NotificationLifetime` in `src/Game.cpp`, a lifetime of the
+- The newest notifications show at the bottom of the screen, each for a few
+  player turns (`MaxNotifications` and `NotificationLifetime` in
+  `Game::Game`, `src/Game.cpp`; the lifetime is a feature of the
   `cxxg::Game` notifications). They age only when a game tick passed since the
   last draw, so keys inside a window do not age them. This keeps a clear's
   messages readable after the player arrives back in the hub.
@@ -409,7 +411,8 @@ shops and doors are remembered. They are drawn as they are now, not as last seen
 - A window that shows game state rebuilds it in `update()`. The controller
   updates all windows before drawing them, and `draw()` only draws, so key
   handling acts on what the player sees, e.g. after the inventory changed in
-  another window.
+  another window. `update()` only prepares what is drawn, so it runs before
+  drawing and not after each key.
 - A window closed while the container handles a key stays alive until the
   key is handled, so a callback can close every window, its own included.
 - Yes/no dialogs start on No. The dismantle dialog names the item in its
@@ -422,8 +425,8 @@ shops and doors are remembered. They are drawn as they are now, not as last seen
   stand-ins follow from the cleared dungeons.
 - A save holds, per entity with a serialization id (`IdComp`): door states,
   inventories, equipment and player infos (known recipes and cleared
-  dungeons). Today these are the player (id 9999) and the stash
-  (`"serialization_id"` 20001). Items are stored by item id with their rolled
+  dungeons). Today these are the player (`PlayerComp::createPlayer`) and the stash
+  (`"serialization_id"` in `entity_db.json`). Items are stored by item id with their rolled
   specialization. Position, health and buffs are not stored; a loaded game
   starts at the hub's arrival.
 - Loading reads the whole save before it resets the game, so a save that

@@ -138,6 +138,11 @@ cd build && ctest --output-on-failure
 - Write a comment where the code alone does not say why, e.g. a rule the data
   relies on. Put design decisions that span several files into
   `games/rogue/DESIGN.md`.
+- In `DESIGN.md`, comments and other documents, name where a value is set
+  (a constant, a data key, a function) instead of copying it: starting
+  stats, numbers of enemies, recipes or dungeons go stale with the next data
+  change. Keep a number only where it is a requirement, like the 80x24
+  terminal.
 
 ## Tests
 
