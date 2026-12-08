@@ -279,6 +279,21 @@ ticks, not player actions; see "Turns and ticks".
   so inserting, reordering or removing items or recipes changes what existing
   saves hold. New recipes go at the end of the file.
 
+### What a recipe costs
+
+`rogue_query recipe <name>` expands a recipe down to the materials found in
+the dungeons and sets each next to its yield per run of every dungeon
+(`getRecipeCost` in `src/Query/RecipeCost.cpp`).
+
+- An item a recipe gives back, like the Fire Stone, is needed once on hand,
+  not per craft. If no loot drops it, it is crafted once.
+- An ingredient that drops is a material even if a recipe makes it, e.g.
+  Rune Dust: crafting it needs Fairy Dust, which only blood fairies leave.
+  `--craft <item>` crafts it all the same, `--craft-all` crafts everything a
+  recipe makes.
+- The needs of an item are added up before its crafts are rounded up, as a
+  player crafts the whole amount at once.
+
 ### The work bench
 
 All crafting happens in one window, opened from a work bench

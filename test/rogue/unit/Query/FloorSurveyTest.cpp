@@ -165,4 +165,14 @@ TEST(FloorSurveySeedTest, RunsShareNoFloors) {
   EXPECT_EQ(FloorSeeds.size(), 100u * 100u);
 }
 
+TEST(FloorSurveySummaryTest, ItemsPerRunAddContainersAndCreatures) {
+  rogue::query::SurveySummary Run;
+  Run.ContainerItems = {{ItemProtoId(1), {1.5, 0, 3}},
+                        {ItemProtoId(2), {0.25, 0, 1}}};
+  Run.CreatureItems = {{ItemProtoId(1), {2.0, 1, 3}}};
+  EXPECT_EQ(rogue::query::getItemsPerRun(Run),
+            (std::map<ItemProtoId, double>{{ItemProtoId(1), 3.5},
+                                           {ItemProtoId(2), 0.25}}));
+}
+
 } // namespace

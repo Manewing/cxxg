@@ -133,6 +133,16 @@ SurveySummary summarize(const std::vector<FloorCounts> &Runs) {
   return Summary;
 }
 
+std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run) {
+  std::map<ItemProtoId, double> Items;
+  for (const auto *Source : {&Run.ContainerItems, &Run.CreatureItems}) {
+    for (const auto &[Id, Count] : *Source) {
+      Items[Id] += Count.Mean;
+    }
+  }
+  return Items;
+}
+
 unsigned getRunSeed(unsigned FirstSeed, unsigned Run) {
   // Floor N of a run is generated with the run's seed + N, so consecutive
   // run seeds would share floors

@@ -73,6 +73,9 @@ struct SurveySummary {
 /// item counts as zero of it
 SurveySummary summarize(const std::vector<FloorCounts> &Runs);
 
+/// Average count of each item per run, from containers and creatures
+std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run);
+
 /// A dungeon generated over many runs
 struct DungeonSurvey {
   std::vector<unsigned> Seeds;

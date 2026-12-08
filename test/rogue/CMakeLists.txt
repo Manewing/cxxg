@@ -41,6 +41,7 @@ set(UNIT_SOURCES
   unit/Query/FloorSurveyTest.cpp
   unit/Query/LootSourcesTest.cpp
   unit/Query/LootStatisticsTest.cpp
+  unit/Query/RecipeCostTest.cpp
   unit/RandomTest.cpp
   unit/RendererTest.cpp
   unit/SerializationTest.cpp
@@ -84,6 +85,7 @@ set(INTEGRATION_SOURCES
   integration/QueryFloorSurveyTest.cpp
   integration/QueryGameDataTest.cpp
   integration/QueryLootSourcesTest.cpp
+  integration/QueryRecipeCostTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp
   integration/UI/EnterDungeonTest.cpp
@@ -251,6 +253,11 @@ add_cxxg_test(
   COMMAND ${ROGUE_QUERY} floors old_sewers 10
 )
 
+add_cxxg_test(
+  NAME rogue_query_recipe
+  COMMAND ${ROGUE_QUERY} recipe "Orb of Vitality" 2 --craft "Nature Brew"
+)
+
 # Sanity check: create every item many times
 add_cxxg_test(
   NAME rogue_query_create_all
@@ -260,7 +267,7 @@ add_cxxg_test(
 # The JSON output parses, scripts and the loot viewer read it
 foreach(QUERY "items" "item;Blueberry" "tables" "loot;common_chest;100"
         "entity;common_vase;10" "users;common_crafting" "sources;Blueberry;10"
-        "floors;arachnoth_brood;3")
+        "floors;arachnoth_brood;3" "recipe;Iron Sword;1")
   string(REPLACE ";" "_" QUERY_NAME "${QUERY}")
   add_cxxg_test(
     NAME rogue_query_json_${QUERY_NAME}

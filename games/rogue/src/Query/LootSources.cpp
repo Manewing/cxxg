@@ -64,6 +64,24 @@ LootTableIndex::getTablesDropping(ItemProtoId ItId) const {
   return Dropping;
 }
 
+std::set<ItemProtoId> LootTableIndex::getItems(const std::string &Table) const {
+  std::set<ItemProtoId> Found;
+  std::set<std::string> Seen = {Table};
+  std::vector<std::string> Open = {Table};
+  while (!Open.empty()) {
+    const auto Current = Open.back();
+    Open.pop_back();
+    const auto &TableItems = Items.at(Current);
+    Found.insert(TableItems.begin(), TableItems.end());
+    for (const auto &Ref : References.at(Current)) {
+      if (Seen.insert(Ref).second) {
+        Open.push_back(Ref);
+      }
+    }
+  }
+  return Found;
+}
+
 std::map<std::string, std::string>
 getEntityLootTables(const EntityDatabase &EntityDb) {
   std::map<std::string, std::string> Tables;
@@ -73,6 +91,20 @@ getEntityLootTables(const EntityDatabase &EntityDb) {
     }
   }
   return Tables;
+}
+
+std::set<ItemProtoId> getDroppedItems(const ItemDatabase &ItemDb,
+                                      const EntityDatabase &EntityDb) {
+  const LootTableIndex Index(ItemDb);
+  std::set<ItemProtoId> Dropped;
+  for (const auto &[Entity, Table] : getEntityLootTables(EntityDb)) {
+    if (ItemDb.getLootTables().count(Table) == 0) {
+      continue;
+    }
+    const auto Items = Index.getItems(Table);
+    Dropped.insert(Items.begin(), Items.end());
+  }
+  return Dropped;
 }
 
 std::set<std::string> getEntitiesUsing(const EntityDatabase &EntityDb,

@@ -11,6 +11,7 @@
 #include <rapidjson/ostreamwrapper.h>
 #include <rapidjson/prettywriter.h>
 #include <rogue/Context.h>
+#include <rogue/CraftingDatabase.h>
 #include <rogue/CraftingHandler.h>
 #include <rogue/EventHub.h>
 #include <rogue/ItemDatabase.h>
@@ -20,9 +21,11 @@
 #include <rogue/Query/GameData.h>
 #include <rogue/Query/LootSources.h>
 #include <rogue/Query/LootStatistics.h>
+#include <rogue/Query/RecipeCost.h>
 #include <rogue/Random.h>
 #include <rogue/TextMarkup.h>
 #include <rogue/UI/Item.h>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -42,6 +45,9 @@ struct Arguments {
   bool Json = false;
   bool Help = false;
   std::optional<unsigned> Seed;
+  /// Dropped items that recipe crafts all the same
+  std::vector<std::string> Craft;
+  bool CraftAll = false;
   /// The command and its arguments
   std::vector<std::string> Positional;
 };
@@ -70,6 +76,10 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "                         times (default 100) and counts containers,\n"
       << "                         creatures and their items per floor and\n"
       << "                         per run, every creature killed\n"
+      << "  recipe <name> [runs]   What crafting the recipe takes, down to "
+         "the\n"
+      << "                         materials, and how many runs of each\n"
+      << "                         dungeon (default 20) gather them\n"
       << "\n"
       << "options:\n"
       << "  --data <dir>           Data directory, sets every database\n"
@@ -80,6 +90,8 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "  --crafting-db <file>   Replaces the crafting database\n"
       << "  --schemas <dir>        Replaces the schema directory\n"
       << "  --seed <value>         Seed of the random generator\n"
+      << "  --craft <item>         recipe: craft the item, though it drops\n"
+      << "  --craft-all            recipe: craft every item a recipe makes\n"
       << "  --json                 Prints JSON instead of text\n"
       << "  -h, --help             Prints this help\n"
       << "\n"
@@ -113,6 +125,10 @@ Arguments parseArguments(int Argc, char *Argv[]) {
       Args.Data.CraftingDb = Value();
     } else if (Arg == "--schemas") {
       Args.Data.SchemaDir = Value();
+    } else if (Arg == "--craft") {
+      Args.Craft.push_back(Value());
+    } else if (Arg == "--craft-all") {
+      Args.CraftAll = true;
     } else if (Arg == "--seed") {
       Args.Seed = static_cast<unsigned>(std::stoul(Value()));
     } else if (Arg.size() > 1 && Arg[0] == '-') {
@@ -791,45 +807,70 @@ constexpr const char *SurveyAssumption =
     "Every creature and breakable is killed. Entities spawned during play, "
     "e.g. hatchlings, and their loot are not counted.";
 
+/// Surveys dungeons with the game's level generator
+class Surveyor {
+public:
+  explicit Surveyor(GameData &Data)
+      : Data(Data), Crafter(Data.ItemDb),
+        Ctx{Hub,          Data.ItemDb,     Data.EntityDb,
+            Data.LevelDb, Data.CraftingDb, Crafter} {}
+
+  rogue::query::DungeonSurvey survey(const std::string &DungeonId,
+                                     unsigned Runs, unsigned Seed) {
+    // A generated floor that fails is generated again, as in the game, and
+    // the failed map is written to std::cerr; count the retries instead
+    std::stringstream GeneratorLog;
+    auto *const CerrBuf = std::cerr.rdbuf(GeneratorLog.rdbuf());
+    std::optional<rogue::query::DungeonSurvey> Survey;
+    try {
+      // The level configs are checked against the schemas in "schemas" of
+      // the directory given to the loader
+      Survey = rogue::query::surveyDungeon(
+          Ctx, Data.Paths.SchemaDir.parent_path(), DungeonId, Runs, Seed);
+    } catch (...) {
+      std::cerr.rdbuf(CerrBuf);
+      throw;
+    }
+    std::cerr.rdbuf(CerrBuf);
+    for (std::string Line; std::getline(GeneratorLog, Line);) {
+      Retries += Line.rfind("Retries: ", 0) == 0 ? 1 : 0;
+    }
+    return *Survey;
+  }
+
+  /// Floors generated again after a failed attempt, over all surveys
+  unsigned getRetries() const { return Retries; }
+
+private:
+  GameData &Data;
+  rogue::EventHub Hub;
+  rogue::CraftingHandler Crafter;
+  const rogue::GameContext Ctx;
+  unsigned Retries = 0;
+};
+
+void printRetries(unsigned Retries) {
+  if (Retries > 0) {
+    std::cout << Retries << " generated floors failed and were generated "
+              << "again, as the game does\n";
+  }
+}
+
 int runFloors(GameData &Data, const std::vector<std::string> &Positional,
               unsigned Seed, bool Json) {
   expectArguments(Positional, 1, 2);
   const auto &DungeonId = Positional.at(1);
   const auto Runs = getCount(Positional, 2, 100);
-  rogue::EventHub Hub;
-  rogue::CraftingHandler Crafter(Data.ItemDb);
-  const rogue::GameContext Ctx{Hub,          Data.ItemDb,     Data.EntityDb,
-                               Data.LevelDb, Data.CraftingDb, Crafter};
-  // A generated floor that fails is generated again, as in the game, and the
-  // failed map is written to std::cerr; count the retries instead
-  std::stringstream GeneratorLog;
-  auto *const CerrBuf = std::cerr.rdbuf(GeneratorLog.rdbuf());
-  std::optional<rogue::query::DungeonSurvey> SurveyOrNone;
-  try {
-    // The level configs are checked against the schemas in "schemas" of the
-    // directory given to the loader
-    SurveyOrNone = rogue::query::surveyDungeon(
-        Ctx, Data.Paths.SchemaDir.parent_path(), DungeonId, Runs, Seed);
-  } catch (...) {
-    std::cerr.rdbuf(CerrBuf);
-    throw;
-  }
-  std::cerr.rdbuf(CerrBuf);
-  const auto &Survey = *SurveyOrNone;
-  unsigned Retries = 0;
-  for (std::string Line; std::getline(GeneratorLog, Line);) {
-    Retries += Line.rfind("Retries: ", 0) == 0 ? 1 : 0;
-  }
+  Surveyor Surv(Data);
+  const auto Survey = Surv.survey(DungeonId, Runs, Seed);
+  const auto Retries = Surv.getRetries();
 
   if (!Json) {
     std::cout << Data.LevelDb.getDungeon(DungeonId).DisplayName << " ("
               << DungeonId << "): " << Runs << " runs, first seed " << Seed
               << "\n"
               << SurveyAssumption << "\n";
-    if (Retries > 0) {
-      std::cout << Retries << " generated floors failed and were generated "
-                << "again, as the game does\n";
-    }
+    printRetries(Retries);
     for (std::size_t Floor = 0; Floor < Survey.Floors.size(); ++Floor) {
       std::cout << "\nFloor " << Floor + 1 << " of " << Survey.Floors.size()
                 << "\n";
@@ -861,6 +902,192 @@ int runFloors(GameData &Data, const std::vector<std::string> &Positional,
   Writer.EndArray();
   Writer.Key("run");
   writeSurveySummaryJson(Writer, Data, Survey.Run);
+  Writer.EndObject();
+  std::cout << std::endl;
+  return 0;
+}
+
+// recipe ---------------------------------------------------------------------
+
+int runRecipe(GameData &Data, const Arguments &Args, unsigned Seed) {
+  const auto &Positional = Args.Positional;
+  const auto Json = Args.Json;
+  expectArguments(Positional, 1, 2);
+  const auto &RecipeName = Positional.at(1);
+  const auto RecipeId = Data.CraftingDb.getRecipeId(RecipeName);
+  const auto Runs = getCount(Positional, 2, 20);
+
+  // Materials are what the entities' loot tables can drop
+  rogue::query::CraftChoice Choice;
+  Choice.Dropped = rogue::query::getDroppedItems(Data.ItemDb, Data.EntityDb);
+  for (const auto &Name : Args.Craft) {
+    Choice.Craft.insert(Data.ItemDb.getItemId(Name));
+  }
+  Choice.CraftAll = Args.CraftAll;
+  const auto Cost =
+      rogue::query::getRecipeCost(Data.CraftingDb, RecipeId, Choice);
+
+  // What a run of each dungeon yields
+  Surveyor Surv(Data);
+  std::map<std::string, std::map<rogue::ItemProtoId, double>> PerRun;
+  for (const auto &[DungeonId, Info] : Data.LevelDb.getDungeons()) {
+    PerRun[DungeonId] =
+        rogue::query::getItemsPerRun(Surv.survey(DungeonId, Runs, Seed).Run);
+  }
+  auto GetPerRun = [&PerRun](const std::string &Dungeon,
+                             rogue::ItemProtoId Id) {
+    const auto &Items = PerRun.at(Dungeon);
+    const auto It = Items.find(Id);
+    return It == Items.end() ? 0.0 : It->second;
+  };
+  auto ItemName = [&Data](rogue::ItemProtoId Id) {
+    return Data.ItemDb.getItemProto(Id).Name;
+  };
+  auto RecipeNameOf = [&Data](rogue::CraftingRecipeId Id) {
+    return Data.CraftingDb.getRecipe(Id).getName();
+  };
+  // Runs of one dungeon that gather every material, 0 if one is missing
+  std::vector<std::pair<std::string, double>> RunsForAll;
+  for (const auto &[Dungeon, Items] : PerRun) {
+    double Needed = 0.0;
+    for (const auto &[Id, Count] : Cost.Materials) {
+      const auto Yield = GetPerRun(Dungeon, Id);
+      if (Yield == 0.0) {
+        Needed = 0.0;
+        break;
+      }
+      Needed = std::max(Needed, Count / Yield);
+    }
+    if (Needed > 0.0) {
+      RunsForAll.emplace_back(Dungeon, Needed);
+    }
+  }
+  std::stable_sort(
+      RunsForAll.begin(), RunsForAll.end(),
+      [](const auto &Lhs, const auto &Rhs) { return Lhs.second < Rhs.second; });
+
+  if (!Json) {
+    std::cout << RecipeName << ": crafted once, " << Runs
+              << " runs of each dungeon, first seed " << Seed << "\n"
+              << SurveyAssumption << "\n";
+    printRetries(Surv.getRetries());
+    std::cout << "\nCrafts\n";
+    for (const auto &[Id, Count] : Cost.Crafts) {
+      std::cout << "  " << std::left << std::setw(32) << RecipeNameOf(Id)
+                << std::right << std::setw(4) << Count << "\n";
+    }
+    if (!Cost.Kept.empty()) {
+      std::cout << "Needed on hand, given back:";
+      for (const auto Id : Cost.Kept) {
+        std::cout << " " << ItemName(Id);
+      }
+      std::cout << "\n";
+    }
+    std::cout << "\n"
+              << std::left << std::setw(26) << "Material" << std::right
+              << std::setw(7) << "Needed" << "  " << std::left << std::setw(20)
+              << "Best dungeon" << std::right << std::setw(9) << "Per run"
+              << std::setw(8) << "Runs"
+              << "\n";
+    for (const auto &[Id, Count] : Cost.Materials) {
+      std::string Best = "-";
+      double BestYield = 0.0;
+      for (const auto &[Dungeon, Items] : PerRun) {
+        if (GetPerRun(Dungeon, Id) > BestYield) {
+          BestYield = GetPerRun(Dungeon, Id);
+          Best = Dungeon;
+        }
+      }
+      std::cout << std::left << std::setw(26) << ItemName(Id) << std::right
+                << std::setw(7) << Count << "  " << std::left << std::setw(20)
+                << Best << std::right << std::fixed << std::setprecision(2)
+                << std::setw(9) << BestYield << std::setw(8);
+      if (BestYield > 0.0) {
+        std::cout << std::setprecision(1) << Count / BestYield;
+      } else {
+        std::cout << "-";
+      }
+      std::cout << "\n";
+    }
+    for (const auto &[Id, Recipe] : Cost.AlsoCraftable) {
+      std::cout << "  " << ItemName(Id) << " drops but can also be crafted ("
+                << RecipeNameOf(Recipe) << "): --craft \"" << ItemName(Id)
+                << "\"\n";
+    }
+    for (const auto Id : Cost.Unobtainable) {
+      std::cout << "  " << ItemName(Id)
+                << " neither drops nor is made by a recipe\n";
+    }
+    std::cout << "\nRuns of one dungeon for all materials:";
+    if (RunsForAll.empty()) {
+      std::cout << " no dungeon yields all of them";
+    }
+    std::cout << "\n";
+    for (const auto &[Dungeon, Count] : RunsForAll) {
+      std::cout << "  " << std::left << std::setw(24) << Dungeon << std::right
+                << std::fixed << std::setprecision(1) << std::setw(8) << Count
+                << "\n";
+    }
+    return 0;
+  }
+
+  rapidjson::OStreamWrapper OSW(std::cout);
+  JsonWriter Writer(OSW);
+  Writer.StartObject();
+  writeString(Writer, "recipe", RecipeName);
+  Writer.Key("runs");
+  Writer.Uint(Runs);
+  Writer.Key("first_seed");
+  Writer.Uint(Seed);
+  writeString(Writer, "assumption", SurveyAssumption);
+  Writer.Key("floor_retries");
+  Writer.Uint(Surv.getRetries());
+  Writer.Key("crafts");
+  Writer.StartArray();
+  for (const auto &[Id, Count] : Cost.Crafts) {
+    Writer.StartObject();
+    writeString(Writer, "name", RecipeNameOf(Id));
+    Writer.Key("count");
+    Writer.Uint(Count);
+    Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.Key("kept");
+  Writer.StartArray();
+  for (const auto Id : Cost.Kept) {
+    Writer.String(ItemName(Id).c_str());
+  }
+  Writer.EndArray();
+  Writer.Key("materials");
+  Writer.StartArray();
+  for (const auto &[Id, Count] : Cost.Materials) {
+    Writer.StartObject();
+    writeString(Writer, "name", ItemName(Id));
+    Writer.Key("needed");
+    Writer.Uint(Count);
+    Writer.Key("unobtainable");
+    Writer.Bool(Cost.Unobtainable.count(Id) > 0);
+    if (const auto It = Cost.AlsoCraftable.find(Id);
+        It != Cost.AlsoCraftable.end()) {
+      writeString(Writer, "also_crafted_by", RecipeNameOf(It->second));
+    }
+    Writer.Key("per_run");
+    Writer.StartObject();
+    for (const auto &[Dungeon, Items] : PerRun) {
+      Writer.Key(Dungeon.c_str());
+      Writer.Double(GetPerRun(Dungeon, Id));
+    }
+    Writer.EndObject();
+    Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.Key("runs_for_all");
+  Writer.StartObject();
+  for (const auto &[Dungeon, Count] : RunsForAll) {
+    Writer.Key(Dungeon.c_str());
+    Writer.Double(Count);
+  }
+  Writer.EndObject();
   Writer.EndObject();
   std::cout << std::endl;
   return 0;
@@ -925,6 +1152,9 @@ int wrappedMain(int Argc, char *Argv[]) {
     }
     if (Command == "floors") {
       return runFloors(Data, Args.Positional, Seed, Args.Json);
+    }
+    if (Command == "recipe") {
+      return runRecipe(Data, Args, Seed);
     }
     throw UsageError("unknown command: " + Command);
   } catch (const UsageError &E) {

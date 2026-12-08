@@ -141,6 +141,7 @@ set(SOURCE_FILES
   src/Query/GameData.cpp
   src/Query/LootSources.cpp
   src/Query/LootStatistics.cpp
+  src/Query/RecipeCost.cpp
   src/Random.cpp
   src/RenderEventCollector.cpp
   src/Renderer.cpp

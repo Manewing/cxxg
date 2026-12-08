@@ -63,6 +63,15 @@ TEST_F(LootTableIndexTest, TablesDroppingAnItemThroughOtherTables) {
   EXPECT_EQ(Index.getTablesDropping(ItemProtoId(99)), Names{});
 }
 
+TEST_F(LootTableIndexTest, ItemsOfATableThroughOtherTables) {
+  const rogue::query::LootTableIndex Index(Db);
+  using Ids = std::set<ItemProtoId>;
+  EXPECT_EQ(Index.getItems("big_chest"),
+            (Ids{ItemProtoId(1), ItemProtoId(2), ItemProtoId(3)}));
+  EXPECT_EQ(Index.getItems("herbs"), (Ids{ItemProtoId(2), ItemProtoId(3)}));
+  EXPECT_THROW(Index.getItems("missing"), std::out_of_range);
+}
+
 /// A chest with a helmet and a sword, knights that get a helmet
 class EntityLootTest : public ::testing::Test {
 public:
@@ -134,6 +143,15 @@ TEST_F(EntityLootTest, DropEquipmentDropsTheEquippedItems) {
 
 TEST_F(EntityLootTest, EntityWithoutInventoryDropsNothing) {
   EXPECT_EQ(drops("statue", 2), (std::map<std::string, unsigned>{}));
+}
+
+TEST_F(EntityLootTest, DroppedItemsAreThoseOfTheEntitiesTables) {
+  ItemDb.addLootTable("unused").reset(
+      0, {{std::make_shared<LootItem>(Items.Ring.ItemId, 1, 1), -1}});
+  add("base", "<not defined>", {"inventory"});
+  EXPECT_EQ(rogue::query::getDroppedItems(ItemDb, EntityDb),
+            (std::set<ItemProtoId>{Items.HelmetA.ItemId, Items.Sword.ItemId}))
+      << "the ring is in no entity's table, the base names no real table";
 }
 
 TEST_F(EntityLootTest, LootTablesOfTheEntitiesWithAnInventory) {

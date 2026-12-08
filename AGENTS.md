@@ -57,7 +57,7 @@ windows in `.../UI/`.
   recipes and items at the end. Removing or reordering them changes what
   existing saves hold: do it in one pass and say so in the commit message.
 - A recipe can give ingredients back, e.g. `Fire Stone`. Look at the results
-  before judging what a recipe costs.
+  before judging what a recipe costs, or ask `rogue_query recipe <name>`.
 - Loot rolls do not put their slot back by default; a table needs one `null`
   slot per roll to drop nothing. Entities with built-in items get them from
   their loot table with weight `-1`, `auto_equip` and `drop_equipment: false`.
@@ -102,6 +102,8 @@ windows in `.../UI/`.
 - What a run yields: `rogue_query floors <dungeon> [runs]` generates the
   dungeon's floors and counts containers, creatures and their items per floor
   and per run, every creature killed. Spawned creatures are not counted.
+- What an item costs: `rogue_query recipe <name> [runs]` expands a recipe
+  down to the materials and gives the runs of each dungeon that gather them.
 - Use `.venv/bin/python` for scripts, it has `yaml` and the other packages.
 - Check claims about balance and drops against the data or a simulation, and
   give the numbers. Reading recipes and tables by eye misses nested tables and

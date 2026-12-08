@@ -31,6 +31,10 @@ public:
   /// The tables that can drop \p ItId, directly or through other tables
   std::set<std::string> getTablesDropping(ItemProtoId ItId) const;
 
+  /// The items \p Table can drop, also through other tables, throws
+  /// std::out_of_range for an unknown table
+  std::set<ItemProtoId> getItems(const std::string &Table) const;
+
 private:
   std::map<std::string, std::set<std::string>> References;
   std::map<std::string, std::set<ItemProtoId>> Items;
@@ -39,6 +43,12 @@ private:
 /// The loot table of each entity template with an inventory, by template name
 std::map<std::string, std::string>
 getEntityLootTables(const EntityDatabase &EntityDb);
+
+/// The items any entity's loot table can drop, also through other tables. A
+/// base template can name a table that does not exist; it is never placed
+/// and is skipped.
+std::set<ItemProtoId> getDroppedItems(const ItemDatabase &ItemDb,
+                                      const EntityDatabase &EntityDb);
 
 /// The entities whose loot table is one of \p Tables, by template name
 std::set<std::string> getEntitiesUsing(const EntityDatabase &EntityDb,
