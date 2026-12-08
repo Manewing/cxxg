@@ -257,6 +257,10 @@ ticks, not player actions; see "Turns and ticks".
   `fungus_cap_turret`, the constructs of the Rune Forge.
 - `rogue_query loot <table>` simulates a table and gives the numbers for any
   claim about drops.
+- Every loot table is used by an entity, another table or an item's
+  enhancements, and every ingredient that no recipe makes drops from an
+  entity (`test/rogue/integration/DataRulesTest.cpp`). Thresholds on what a
+  run yields can follow there once the numbers are known.
 - How much a run yields is measured, not set: chests and creatures are placed
   in a share of the rooms, so their number varies from floor to floor.
   `rogue_query floors <dungeon>` generates a dungeon's floors over many runs

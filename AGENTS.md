@@ -81,7 +81,9 @@ windows in `.../UI/`.
   with `.venv/bin` first in `PATH`. It appends to the id map and never
   renumbers, so existing maps keep their tiles.
 - Data changes must still validate against the schemas, the
-  `rogue_json_schema_*` tests check this.
+  `rogue_json_schema_*` tests check this. `DataRulesTest` checks rules a
+  schema cannot: every loot table is used, and every ingredient no recipe
+  makes drops from an entity.
 
 ## Analysing the data
 

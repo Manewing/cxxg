@@ -75,6 +75,7 @@ add_cxxg_unittest(
 set(INTEGRATION_SOURCES
   integration/AreaEffectsTest.cpp
   integration/ContextTest.cpp
+  integration/DataRulesTest.cpp
   integration/EntitiesTest.cpp
   integration/ForgeEntitiesTest.cpp
   integration/GameSaveTest.cpp
