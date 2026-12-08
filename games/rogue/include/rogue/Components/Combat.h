@@ -80,11 +80,12 @@ struct DamageComp {
   /// Number of ticks before the damage component will be removed
   unsigned Ticks = -1U;
 
-  // If the damage component can hurt the source entity
-  bool CanHurtSource = true;
+  /// The faction of the source when the damage was created, kept for when
+  /// the source is gone
+  std::optional<FactionKind> SourceFaction = std::nullopt;
 
-  /// If set the damage component will not affect an entity of the faction
-  std::optional<FactionKind> Faction = std::nullopt;
+  /// Whom the damage hits, seen from the source
+  TargetGroup Targets = TargetGroup::Others;
 
   StatValue total() const { return PhysDamage + MagicDamage; }
 };

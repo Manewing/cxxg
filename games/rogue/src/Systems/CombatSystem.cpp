@@ -179,9 +179,8 @@ bool performRangedAttack(entt::registry &Reg, entt::entity Attacker,
   DC.Source = Attacker;
   DC.MagicDamage = EffRAC.MagicDamage;
   DC.PhysDamage = EffRAC.PhysDamage;
-  DC.CanHurtSource = false;
   if (auto *FC = Reg.try_get<FactionComp>(Attacker)) {
-    DC.Faction = FC->Faction;
+    DC.SourceFaction = FC->Faction;
   }
 
   // Create projectile in the move direction
@@ -216,13 +215,13 @@ void applyDamageComp(entt::registry &Reg, DamageComp &DC, entt::entity DcEt,
         if (PC.Pos != TPC.Pos && (!TMC || (TPC.Pos + TMC->Dir) != PC.Pos)) {
           return;
         }
-        if (!DC.CanHurtSource && TEt == DC.Source) {
-          return;
-        }
+        std::optional<FactionKind> TargetFaction;
         if (auto *TFC = Reg.try_get<FactionComp>(TEt)) {
-          if (DC.Faction == TFC->Faction) {
-            return;
-          }
+          TargetFaction = TFC->Faction;
+        }
+        if (!contains(DC.Targets, getTargetGroup(DC.Source, DC.SourceFaction,
+                                                 TEt, TargetFaction))) {
+          return;
         }
         if (DC.Hits-- == 0) {
           return;

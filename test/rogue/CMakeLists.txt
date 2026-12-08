@@ -17,6 +17,7 @@ set(UNIT_SOURCES
   unit/Components/GameExitAssemblerTest.cpp
   unit/Components/HelpersTest.cpp
   unit/Components/MessageInteractAssemblerTest.cpp
+  unit/Components/TargetGroupTest.cpp
   unit/Components/WorldEntryAssemblerTest.cpp
   unit/ContextTest.cpp
   unit/CraftingSystemTest.cpp
@@ -67,6 +68,7 @@ add_cxxg_unittest(
 
 # Integration tests: load the game's data from the build directory
 set(INTEGRATION_SOURCES
+  integration/AreaEffectsTest.cpp
   integration/ContextTest.cpp
   integration/EntitiesTest.cpp
   integration/ForgeEntitiesTest.cpp

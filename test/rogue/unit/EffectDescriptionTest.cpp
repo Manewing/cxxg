@@ -53,7 +53,8 @@ TEST(EffectDescriptionTest, AreaHitTagsEachDamage) {
       "Nova", /*Radius=*/3, /*PhysDamage=*/4, /*MagicDamage=*/12, std::nullopt,
       std::nullopt, std::nullopt, Tile{},
       /*DecreasePercent=*/0, /*MinTicks=*/0, /*MaxTicks=*/0,
-      /*CanHurtSource=*/false, /*CanHurtFaction=*/false, std::nullopt);
+      /*DamageTargets=*/TargetGroup::Others,
+      /*EffectTargets=*/TargetGroup::None, std::nullopt);
   EXPECT_EQ(Effect.getDescription(),
             "Hits all enemies in a 3 tile radius for {damage}12 magic{/} and "
             "{damage}4 phys.{/} damage.");

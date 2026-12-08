@@ -1,4 +1,6 @@
 #include <rogue/Components/RaceFaction.h>
+#include <stdexcept>
+#include <string>
 
 namespace rogue {
 
@@ -13,6 +15,32 @@ FactionKind getFaction(std::string_view Name) {
     return FactionKind::Player;
   }
   return FactionKind::None;
+}
+
+TargetGroup getTargetGroup(std::string_view Name) {
+  if (Name == "self") {
+    return TargetGroup::Self;
+  }
+  if (Name == "allies") {
+    return TargetGroup::Allies;
+  }
+  if (Name == "others") {
+    return TargetGroup::Others;
+  }
+  throw std::runtime_error("Unknown target group: " + std::string(Name));
+}
+
+TargetGroup getTargetGroup(entt::entity Source,
+                           std::optional<FactionKind> SourceFaction,
+                           entt::entity Target,
+                           std::optional<FactionKind> TargetFaction) {
+  if (Source != entt::null && Target == Source) {
+    return TargetGroup::Self;
+  }
+  if (SourceFaction && TargetFaction && *SourceFaction == *TargetFaction) {
+    return TargetGroup::Allies;
+  }
+  return TargetGroup::Others;
 }
 
 RaceKind getRace(std::string_view Name) {

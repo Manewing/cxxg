@@ -195,7 +195,8 @@ public:
                     std::optional<CoHTargetPoisonDebuffComp> PoisonDebuff,
                     std::optional<CoHTargetBlindedDebuffComp> BlindedDebuff,
                     Tile EffectTile, double DecreasePercent, unsigned MinTicks,
-                    unsigned MaxTicks, bool CanHurtSource, bool CanHurtFaction,
+                    unsigned MaxTicks, TargetGroup DamageTargets,
+                    TargetGroup EffectTargets,
                     const std::optional<std::string> &EffectName);
 
   std::shared_ptr<ItemEffect> clone() const final;
@@ -209,7 +210,7 @@ public:
   template <class Archive> void serialize(Archive &Ar) {
     Ar(Name, Radius, PhysDamage, MagicDamage, BleedingDebuff, PoisonDebuff,
        BlindedDebuff, EffectTile, DecreasePercent, MinTicks, MaxTicks,
-       CanHurtSource, CanHurtFaction, Effect);
+       DamageTargets, EffectTargets, Effect);
   }
 
 protected:
@@ -234,12 +235,11 @@ private:
   double DecreasePercent = 0;
   unsigned MinTicks = 0;
   unsigned MaxTicks = 0;
-  /// The damage and the attached effect may hit the source itself
-  bool CanHurtSource = true;
-  /// True: the damage hits every faction, the attached effect (EffectName)
-  /// only the source's own faction, e.g. area heals. False: the damage spares
-  /// the source's faction and the attached effect reaches only the others.
-  bool CanHurtFaction = true;
+  /// Whom the damage and its debuffs hit
+  TargetGroup DamageTargets = TargetGroup::Others;
+  /// Whom the attached effect (EffectName) reaches, e.g. Self | Allies for an
+  /// area heal
+  TargetGroup EffectTargets = TargetGroup::None;
 };
 
 // Knowledge

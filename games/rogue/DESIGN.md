@@ -315,8 +315,21 @@ never used up. The bench lists it among both the ingredients and the results.
   block 10%") against a normal attacker, twice that against a blinded
   attacker, at most 100% (`BlockBuffComp::getEffectiveBlockChance`).
 - The Rune Forge's constructs wear Construct Plating: high physical and no
-  magic armor (the `Construct Plating` item in `item_db.json`), never dropped. It makes magic the better weapon there, which
-  no other dungeon teaches.
+  magic armor (the `Construct Plating` item in `item_db.json`), never
+  dropped. It makes magic the better weapon there, which no other dungeon
+  teaches.
+- Whom an effect reaches is given in target groups seen from the entity that
+  uses it: `self`, `allies` (the others of its faction) and `others`
+  (everyone else, also entities without a faction). Groups are bits, so any
+  combination is possible (`TargetGroup` in
+  `include/rogue/Components/RaceFaction.h`). Relative groups let the same
+  skill work for the player and for enemies, since enemies use skills too.
+- An area effect (`disc_area_hit_effect`) has two masks: `damage_targets`
+  for the damage and its debuffs, by default `["others"]`, and
+  `effect_targets` for the effect it attaches (`effect_name`). The second
+  has no default and is required with an attached effect: a heal needs
+  `["self", "allies"]` and a curse `["others"]`, so any default would be
+  wrong for one of them.
 
 ## The first dungeons
 

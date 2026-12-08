@@ -56,6 +56,15 @@ parseCoHTargetBlindedDebuffComp(const rapidjson::Value &V) {
   return Effect;
 }
 
+/// Reads a list of target group names into one mask
+static TargetGroup parseTargetGroups(const rapidjson::Value &V) {
+  auto Groups = TargetGroup::None;
+  for (const auto &Name : V.GetArray()) {
+    Groups = Groups | getTargetGroup(Name.GetString());
+  }
+  return Groups;
+}
+
 static std::shared_ptr<ItemEffect> createEffect(const ItemDatabase &DB,
                                                 const rapidjson::Value &V) {
   static const std::map<std::string,
@@ -233,25 +242,29 @@ static std::shared_ptr<ItemEffect> createEffect(const ItemDatabase &DB,
              if (V.HasMember("max_ticks")) {
                MaxTicks = V["max_ticks"].GetUint();
              }
-             bool CanHurtSource = true;
-             if (V.HasMember("can_hurt_source")) {
-               CanHurtSource = V["can_hurt_source"].GetBool();
-             }
-             bool CanHurtFaction = true;
-             if (V.HasMember("can_hurt_faction")) {
-               CanHurtFaction = V["can_hurt_faction"].GetBool();
+             auto DamageTargets = TargetGroup::Others;
+             if (V.HasMember("damage_targets")) {
+               DamageTargets = parseTargetGroups(V["damage_targets"]);
              }
              auto DecreasePercent = V["decrease_percent"].GetDouble();
              auto T = parseTile(V["effect_tile"]);
 
              std::optional<std::string> EffectName;
+             auto EffectTargets = TargetGroup::None;
              if (V.HasMember("effect_name")) {
                EffectName = std::string(V["effect_name"].GetString());
+               // A heal and a curse need opposite targets, no default fits
+               if (!V.HasMember("effect_targets")) {
+                 throw std::runtime_error("Area effect " + Name +
+                                          " has an effect_name but no "
+                                          "effect_targets");
+               }
+               EffectTargets = parseTargetGroups(V["effect_targets"]);
              }
              return std::make_shared<DiscAreaHitEffect>(
                  Name, Radius, PhysDamage, MagicDamage, Bleeding, Poison,
-                 Blinded, T, DecreasePercent, MinTicks, MaxTicks, CanHurtSource,
-                 CanHurtFaction, EffectName);
+                 Blinded, T, DecreasePercent, MinTicks, MaxTicks, DamageTargets,
+                 EffectTargets, EffectName);
            }},
           {"smite_effect",
            [](const auto &, const auto &V) {

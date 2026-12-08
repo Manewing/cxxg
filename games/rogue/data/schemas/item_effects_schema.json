@@ -508,15 +508,14 @@
             "minimum": 0,
             "description": "Maximum ticks the damage component persists after the effect is applied"
           },
-          "can_hurt_source": {
-            "type": "boolean",
-            "default": true,
-            "description": "If the damage component created can hurt the source entity of the effect"
+          "damage_targets": {
+            "$ref": "#/defs/target_groups",
+            "default": ["others"],
+            "description": "Whom the damage and its debuffs hit, seen from the entity that uses the effect"
           },
-          "can_hurt_faction": {
-            "type": "boolean",
-            "default": true,
-            "description": "If the damage component created can hurt any other entity of the faction of the entity"
+          "effect_targets": {
+            "$ref": "#/defs/target_groups",
+            "description": "Whom the effect of effect_name reaches, seen from the entity that uses the effect; required with effect_name"
           },
           "decrease_percent": {
             "type": "number",
@@ -544,6 +543,9 @@
           "radius",
           "effect_tile"
         ],
+        "dependentRequired": {
+          "effect_name": ["effect_targets"]
+        },
         "additionalProperties": false
       },
       "dismantle": {
@@ -593,6 +595,15 @@
         "required": ["entity_name", "chance", "type"],
         "additionalProperties": false
       }
+    },
+    "target_groups": {
+      "type": "array",
+      "description": "Groups seen from the entity that uses an effect: itself, the others of its faction and everyone else",
+      "items": {
+        "enum": ["self", "allies", "others"]
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "specialization": {
       "type": {

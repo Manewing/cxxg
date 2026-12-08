@@ -244,14 +244,14 @@ DiscAreaHitEffect::DiscAreaHitEffect(
     std::optional<CoHTargetPoisonDebuffComp> PoisonDebuff,
     std::optional<CoHTargetBlindedDebuffComp> BlindedDebuff, Tile EffectTile,
     double DecreasePercent, unsigned MinTicks, unsigned MaxTicks,
-    bool CanHurtSource, bool CanHurtFaction,
+    TargetGroup DamageTargets, TargetGroup EffectTargets,
     const std::optional<std::string> &EffectName)
     : SubEffectInterface(EffectName), Name(std::move(Name)), Radius(Radius),
       PhysDamage(PhysDamage), MagicDamage(MagicDamage),
       BleedingDebuff(BleedingDebuff), PoisonDebuff(PoisonDebuff),
       BlindedDebuff(BlindedDebuff), EffectTile(EffectTile),
       DecreasePercent(DecreasePercent), MinTicks(MinTicks), MaxTicks(MaxTicks),
-      CanHurtSource(CanHurtSource), CanHurtFaction(CanHurtFaction) {
+      DamageTargets(DamageTargets), EffectTargets(EffectTargets) {
   MaxTicks = std::max(MaxTicks, 1U);
   MinTicks = std::min(MinTicks, MaxTicks);
 }
@@ -380,11 +380,11 @@ void DiscAreaHitEffect::createDamageEt(entt::registry &Reg,
   }
   DamageComp DC;
   DC.Source = SrcEt;
-  DC.CanHurtSource = CanHurtSource;
+  DC.Targets = DamageTargets;
   DC.PhysDamage = PhysDamage * DecreaseFactor;
   DC.MagicDamage = MagicDamage * DecreaseFactor;
-  if (!CanHurtFaction && Reg.all_of<FactionComp>(SrcEt)) {
-    DC.Faction = Reg.get<FactionComp>(SrcEt).Faction;
+  if (auto *FC = Reg.try_get<FactionComp>(SrcEt)) {
+    DC.SourceFaction = FC->Faction;
   }
 
   unsigned Ticks = -1U;
@@ -412,16 +412,15 @@ void DiscAreaHitEffect::handleApplyEffect(entt::registry &Reg,
                                           const entt::entity &SrcEt,
                                           const entt::entity &DstEt) const {
   auto &PC = Reg.get<PositionComp>(DstEt);
-  auto *FC = Reg.try_get<FactionComp>(SrcEt);
+  std::optional<FactionKind> SourceFaction;
+  if (auto *FC = Reg.try_get<FactionComp>(SrcEt)) {
+    SourceFaction = FC->Faction;
+  }
   for (auto TEt : Reg.view<PositionComp, FactionComp>()) {
     auto &TFC = Reg.get<FactionComp>(TEt);
     auto &TPC = Reg.get<PositionComp>(TEt);
-    if (!CanHurtSource && TEt == SrcEt) {
-      continue;
-    }
-    if (CanHurtFaction && FC && TFC.Faction != FC->Faction) {
-      continue;
-    } else if (!CanHurtFaction && FC && TFC.Faction == FC->Faction) {
+    if (!contains(EffectTargets,
+                  getTargetGroup(SrcEt, SourceFaction, TEt, TFC.Faction))) {
       continue;
     }
     if (static_cast<unsigned>((TPC.Pos - PC.Pos).length()) <= Radius) {

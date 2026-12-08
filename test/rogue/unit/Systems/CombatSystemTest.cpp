@@ -1,10 +1,16 @@
 #include <gtest/gtest.h>
 #include <rogue/Components/Buffs.h>
 #include <rogue/Components/Combat.h>
+#include <rogue/Components/RaceFaction.h>
 #include <rogue/Components/Stats.h>
+#include <rogue/Components/Transform.h>
 #include <rogue/EventHub.h>
 #include <rogue/Random.h>
 #include <rogue/Systems/CombatSystem.h>
+
+#include <set>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -73,6 +79,63 @@ TEST_F(CombatSystemTest, BlockChanceIsThePercentShownToThePlayer) {
   const int Blocked = countBlockedAttacks(2000);
   EXPECT_GE(Blocked, 400);
   EXPECT_LE(Blocked, 600);
+}
+
+TEST_F(CombatSystemTest, DamageHitsOnlyItsTargetGroups) {
+  using rogue::TargetGroup;
+  struct Case {
+    TargetGroup Targets;
+    std::set<std::string> Hit;
+  };
+  const std::vector<Case> Cases = {
+      {TargetGroup::Others, {"other", "without faction"}},
+      {TargetGroup::Self, {"self"}},
+      {TargetGroup::Allies, {"ally"}},
+      {TargetGroup::Self | TargetGroup::Allies, {"self", "ally"}},
+      {TargetGroup::All, {"self", "ally", "other", "without faction"}},
+      {TargetGroup::None, {}},
+  };
+  for (const auto &C : Cases) {
+    // All stand on the tile the damage is on
+    entt::registry Reg;
+    std::vector<std::pair<std::string, entt::entity>> Entities;
+    auto Create = [&Reg, &Entities](const std::string &Name,
+                                    std::optional<rogue::FactionKind> Fac) {
+      const auto Et = Reg.create();
+      Reg.emplace<rogue::PositionComp>(Et, ymir::Point2d<int>{1, 1});
+      auto &HC = Reg.emplace<rogue::HealthComp>(Et);
+      HC.Value = HC.MaxValue = 100;
+      if (Fac) {
+        Reg.emplace<rogue::FactionComp>(Et, rogue::FactionComp{*Fac});
+      }
+      Entities.emplace_back(Name, Et);
+      return Et;
+    };
+    const auto Self = Create("self", rogue::FactionKind::Enemy);
+    Create("ally", rogue::FactionKind::Enemy);
+    Create("other", rogue::FactionKind::Player);
+    Create("without faction", std::nullopt);
+
+    rogue::DamageComp DC;
+    DC.Source = Self;
+    DC.SourceFaction = rogue::FactionKind::Enemy;
+    DC.PhysDamage = 10;
+    DC.Hits = 10;
+    DC.Targets = C.Targets;
+    const auto DcEt = Reg.create();
+    Reg.emplace<rogue::DamageComp>(DcEt, DC);
+    Reg.emplace<rogue::PositionComp>(DcEt, ymir::Point2d<int>{1, 1});
+
+    rogue::CombatSystem(Reg).update(rogue::System::UpdateType::Tick);
+
+    std::set<std::string> Hit;
+    for (const auto &[Name, Et] : Entities) {
+      if (Reg.get<rogue::HealthComp>(Et).Value < 100) {
+        Hit.insert(Name);
+      }
+    }
+    EXPECT_EQ(Hit, C.Hit) << "targets " << static_cast<unsigned>(C.Targets);
+  }
 }
 
 } // namespace
