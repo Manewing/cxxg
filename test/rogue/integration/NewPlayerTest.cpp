@@ -77,11 +77,25 @@ TEST_F(NewPlayerTest, GetsTheInitialItemsAndEquipsWhatItCan) {
   EXPECT_EQ(Weapon->getName(), "Small Sword");
 }
 
+TEST_F(NewPlayerTest, LearningInitialRecipesKeepsTheRecipesItKnew) {
+  // A loaded save knows recipes of its own; the starting ones are added
+  auto &KnownRecipes = Reg.get<rogue::PlayerComp>(Player).KnownRecipes;
+  KnownRecipes.insert(CraftingDb.getRecipeId("Wooden Bow"));
+  KnownRecipes.insert(CraftingDb.getRecipeId("Leather"));
+  Cfg.InitialRecipes = {"Leather", "Fire Stone"};
+
+  rogue::learnInitialRecipes(Reg, Player, Cfg, CraftingDb);
+
+  EXPECT_EQ(getKnownRecipeNames(),
+            (std::set<std::string>{"Leather", "Fire Stone", "Wooden Bow"}));
+}
+
 TEST(GameConfigTest, InitialRecipesOfTheGameConfig) {
   const auto Cfg = rogue::GameConfig::load(DataDir / "game_config.json");
-  EXPECT_EQ(Cfg.InitialRecipes,
-            (std::vector<std::string>{"Leather", "Iron Ingot",
-                                      "Minor Health Potion"}));
+  EXPECT_EQ(
+      Cfg.InitialRecipes,
+      (std::vector<std::string>{"Leather", "Iron Ingot", "Minor Health Potion",
+                                "Fire Stone", "Nature Brew", "Rune Dust"}));
 }
 
 TEST(GameConfigTest, InitialRecipesAreOptional) {

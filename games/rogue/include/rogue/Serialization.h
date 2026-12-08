@@ -75,6 +75,11 @@ public:
   std::vector<std::string> apply(Level &Lvl);
   void saveToFile(const SaveGameInfo &SGI) const;
 
+  /// The saved player infos by serialization id
+  const std::map<std::size_t, PlayerInfo> &getPlayerInfos() const {
+    return PlayerInfos;
+  }
+
   template <class Archive> void load(Archive &Ar) {
     Ar(Doors, EquipmentInfos, InventoryInfos, PlayerInfos);
   }

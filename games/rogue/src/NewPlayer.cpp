@@ -21,6 +21,12 @@ void setupNewPlayer(entt::registry &Reg, entt::entity Player,
   InventoryHandler InvHandler(Player, Reg, Crafter);
   InvHandler.autoEquipItems();
 
+  learnInitialRecipes(Reg, Player, Cfg, CraftingDb);
+}
+
+void learnInitialRecipes(entt::registry &Reg, entt::entity Player,
+                         const GameConfig &Cfg,
+                         const CraftingDatabase &CraftingDb) {
   auto &KnownRecipes = Reg.get<PlayerComp>(Player).KnownRecipes;
   for (const auto &Name : Cfg.InitialRecipes) {
     KnownRecipes.insert(CraftingDb.getRecipeId(Name));

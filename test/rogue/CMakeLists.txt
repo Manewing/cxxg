@@ -70,6 +70,7 @@ set(INTEGRATION_SOURCES
   integration/ContextTest.cpp
   integration/EntitiesTest.cpp
   integration/ForgeEntitiesTest.cpp
+  integration/GameSaveTest.cpp
   integration/HubTest.cpp
   integration/LevelDatabaseTest.cpp
   integration/NewPlayerTest.cpp

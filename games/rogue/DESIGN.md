@@ -295,8 +295,10 @@ columns and four tabs:
 
 - A new game knows the recipes in `initial_recipes` of the game config
   (`setupNewPlayer` in `src/NewPlayer.cpp`). An unknown name stops the game
-  at start. A loaded save keeps its own known recipes; the starting recipes
-  are not added to it. `test_game_config.json` lists none.
+  at start. Loading a save adds the starting recipes it lacks and keeps its
+  own (`learnInitialRecipes`), so a recipe that becomes a starting recipe
+  reaches existing saves too. Starting items are not added on load.
+  `test_game_config.json` lists no recipes.
 - A Book of crafting teaches a random recipe the player does not know yet
   (`LearnRecipeEffect`).
 

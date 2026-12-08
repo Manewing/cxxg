@@ -363,6 +363,7 @@ void Game::loadSaveGame(const SaveGameInfo &SGI) {
   REC.clear();
 
   World->loadSaveGame(SGI);
+  learnInitialRecipes(getLvlReg(), getPlayer(), Cfg, CraftingDb);
 
   // We could update the level here, but we want to draw the initial state.
   handleUpdates(/*IsTick=*/false);

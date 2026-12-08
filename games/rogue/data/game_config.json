@@ -24,7 +24,10 @@
   "initial_recipes": [
     "Leather",
     "Iron Ingot",
-    "Minor Health Potion"
+    "Minor Health Potion",
+    "Fire Stone",
+    "Nature Brew",
+    "Rune Dust"
   ],
   "item_db_config": "item_db.json",
   "level_db_config": "level_db.json"
