@@ -85,11 +85,14 @@ windows in `.../UI/`.
 
 ## Analysing the data
 
-- Drop chances: `loot_info` next to the `rogue` binary simulates a loot table
-  and prints each item's chance and average count. Run it from the build data
-  directory:
-  `../loot_info item_db.json schemas/item_db_schema.json --loot-table common_chest 20000`.
-  `--dump-item <name> <rolls>` prints the variants an item rolls.
+- `rogue_query` next to the `rogue` binary answers questions about the data
+  with the game's own code; `rogue_query --help` lists its commands. It reads
+  the data next to it, `--data <dir>` names another directory, and options
+  like `--item-db <file>` replace single databases. Add `--json` to read the
+  result in a script, and `--seed <value>` to repeat a simulation.
+- Drop chances: `rogue_query loot common_chest 20000` opens a loot table and
+  prints each item's chance and average count. `rogue_query item <name>
+  <rolls>` prints the variants an item rolls.
 - No tool lists which entity uses which table or counts the chests and
   enemies per floor yet; script it from `entity_db.json` and the level files,
   or count them in an integration test that generates the level over several
@@ -202,7 +205,7 @@ reading the implementation.
   registered names. For a crafting format change, for example, run
   `ctest --output-on-failure -R '(unit|integration)test_rogue|rogue_json_schema_.*crafting_db'`
   to exercise Rogue's crafting and UI tests and validate the generated JSON.
-  Include the relevant `rogue_loot_info` CLI tests or `pyrogue_tests` when a
+  Include the relevant `rogue_query` CLI tests or `pyrogue_tests` when a
   change affects those consumers.
 - Exercise new data values and forms through the loader and the code that uses
   them. Include nested references or explicit nulls when the format supports
@@ -244,7 +247,7 @@ reading the implementation.
   seeds and count its entities by name. See
   `test/rogue/integration/ForgeEntitiesTest.cpp` and
   `test/rogue/integration/RuneForgeFloorTest.cpp`. Give drop chances from
-  `loot_info`.
+  `rogue_query loot`.
 - **The hub.** Check the map, not only the data: every stand-in reachable from
   the arrival, every entrance only past its seal. See
   `test/rogue/integration/HubTest.cpp`.

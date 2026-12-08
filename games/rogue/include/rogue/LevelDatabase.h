@@ -40,7 +40,10 @@ struct DungeonInfo {
 /// Database containing configuration for all levels
 class LevelDatabase {
 public:
-  static LevelDatabase load(const std::filesystem::path &LevelDbConfig);
+  /// Loads the database, checked against \p SchemaPath or, if that is null,
+  /// against the schema in "schemas" next to the file if there is one
+  static LevelDatabase load(const std::filesystem::path &LevelDbConfig,
+                            const std::filesystem::path *SchemaPath = nullptr);
 
 public:
   /// Adds the dungeon \p Id, throws std::out_of_range if it exists already

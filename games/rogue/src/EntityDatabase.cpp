@@ -388,14 +388,15 @@ void createEntityTemplates(EntityDatabase &Db, ItemDatabase &ItemDb,
 
 } // namespace
 
-EntityDatabase
-EntityDatabase::load(ItemDatabase &ItemDb,
-                     const std::filesystem::path &EntityDbConfig) {
+EntityDatabase EntityDatabase::load(ItemDatabase &ItemDb,
+                                    const std::filesystem::path &EntityDbConfig,
+                                    const std::filesystem::path *SchemaPath) {
   EntityDatabase Db;
 
-  const auto SchemaPath =
+  const auto SchemaPathDefault =
       EntityDbConfig.parent_path() / "schemas" / "entity_db_schema.json";
-  auto [DocStr, Doc] = loadJSON(EntityDbConfig, &SchemaPath);
+  auto [DocStr, Doc] =
+      loadJSON(EntityDbConfig, SchemaPath ? SchemaPath : &SchemaPathDefault);
 
   // Create all entity templates
   const auto DefaultAssemblers = getDefaultEntityAssemblerCache();

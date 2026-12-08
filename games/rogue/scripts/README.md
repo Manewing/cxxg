@@ -19,7 +19,7 @@ These only need the packages from `requirements.txt`.
 
 These are started by hand and need the packages from `requirements-tools.txt`
 and a Python with Tk. `<bin dir>` is `games/rogue` in the build directory, it
-holds the `rogue`, `loot_info` and `map_viewer` binaries.
+holds the `rogue`, `rogue_query` and `map_viewer` binaries.
 
 | Script | Purpose |
 | --- | --- |

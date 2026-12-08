@@ -97,8 +97,11 @@ private:
 
 class EntityDatabase {
 public:
+  /// Loads the database, checked against \p SchemaPath or, if that is null,
+  /// against the schema in "schemas" next to the file
   static EntityDatabase load(ItemDatabase &ItemDb,
-                             const std::filesystem::path &EntityDbConfig);
+                             const std::filesystem::path &EntityDbConfig,
+                             const std::filesystem::path *SchemaPath = nullptr);
 
 public:
   inline auto empty() const { return EntityTemplateInfos.empty(); }

@@ -6,12 +6,14 @@ namespace rogue {
 
 CraftingDatabase
 CraftingDatabase::load(const ItemDatabase &ItemDb,
-                       const std::filesystem::path &CraftingDbConfig) {
+                       const std::filesystem::path &CraftingDbConfig,
+                       const std::filesystem::path *SchemaPath) {
   CraftingDatabase CraftingDb;
 
-  const auto SchemaPath =
+  const auto SchemaPathDefault =
       CraftingDbConfig.parent_path() / "schemas" / "crafting_db_schema.json";
-  auto [DocStr, Doc] = loadJSON(CraftingDbConfig, &SchemaPath);
+  auto [DocStr, Doc] =
+      loadJSON(CraftingDbConfig, SchemaPath ? SchemaPath : &SchemaPathDefault);
 
   for (const auto &Recipe : Doc["recipes"].GetArray()) {
     auto Name = Recipe["name"].GetString();

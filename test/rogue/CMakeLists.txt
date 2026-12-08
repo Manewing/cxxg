@@ -37,6 +37,8 @@ set(UNIT_SOURCES
   unit/LevelDatabaseTest.cpp
   unit/LevelGeneratorTest.cpp
   unit/LootTableTest.cpp
+  unit/Query/DataPathsTest.cpp
+  unit/Query/LootStatisticsTest.cpp
   unit/RandomTest.cpp
   unit/RendererTest.cpp
   unit/SerializationTest.cpp
@@ -77,6 +79,7 @@ set(INTEGRATION_SOURCES
   integration/LevelDatabaseTest.cpp
   integration/NewPlayerTest.cpp
   integration/OldSewersTest.cpp
+  integration/QueryGameDataTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp
   integration/UI/EnterDungeonTest.cpp
@@ -201,42 +204,42 @@ add_schema_test(
   SCHEMA ${BUILD_SCHEMAS_DIR}/level_config_schema.json
 )
 
-# Dump all items to stdout
+# rogue_query reads the build's data; each test runs one of its commands
+set(ROGUE_QUERY ${CMAKE_BINARY_DIR}/games/rogue/rogue_query --data ${BUILD_DATA_DIR})
+
 add_cxxg_test(
-  NAME rogue_loot_info_dump_items
-  COMMAND ${CMAKE_BINARY_DIR}/games/rogue/loot_info
-    ${BUILD_DATA_DIR}/item_db.json ${BUILD_SCHEMAS_DIR}/item_db_schema.json
+  NAME rogue_query_items
+  COMMAND ${ROGUE_QUERY} items
 )
 
-# Dump specifc item
 add_cxxg_test(
-  NAME rogue_loot_info_dump_item
-  COMMAND ${CMAKE_BINARY_DIR}/games/rogue/loot_info
-    ${BUILD_DATA_DIR}/item_db.json ${BUILD_SCHEMAS_DIR}/item_db_schema.json
-    --dump-item Blueberry
+  NAME rogue_query_item
+  COMMAND ${ROGUE_QUERY} item Blueberry
 )
 
-# Dump all loot tables
 add_cxxg_test(
-  NAME rogue_loot_info_dump_tables
-  COMMAND ${CMAKE_BINARY_DIR}/games/rogue/loot_info
-    ${BUILD_DATA_DIR}/item_db.json ${BUILD_SCHEMAS_DIR}/item_db_schema.json
-    --dump-tables
+  NAME rogue_query_tables
+  COMMAND ${ROGUE_QUERY} tables
 )
 
-# Dump specific loot table
 add_cxxg_test(
-  NAME rogue_loot_info_loot_table
-  COMMAND ${CMAKE_BINARY_DIR}/games/rogue/loot_info
-    ${BUILD_DATA_DIR}/item_db.json ${BUILD_SCHEMAS_DIR}/item_db_schema.json
-    --loot-table common_chest 1000
+  NAME rogue_query_loot
+  COMMAND ${ROGUE_QUERY} loot common_chest 1000
 )
 
-# Run sanity check creating all items multiple times
+# Sanity check: create every item many times
 add_cxxg_test(
-  NAME rogue_loot_info_create_all_items
-  COMMAND
-    ${CMAKE_BINARY_DIR}/games/rogue/loot_info
-    ${BUILD_DATA_DIR}/item_db.json ${BUILD_SCHEMAS_DIR}/item_db_schema.json
-    --create-all-items 1000
+  NAME rogue_query_create_all
+  COMMAND ${ROGUE_QUERY} create-all 1000
 )
+
+# The JSON output parses, scripts and the loot viewer read it
+foreach(QUERY "items" "item;Blueberry" "tables" "loot;common_chest;100")
+  string(REPLACE ";" "_" QUERY_NAME "${QUERY}")
+  add_cxxg_test(
+    NAME rogue_query_json_${QUERY_NAME}
+    COMMAND ${PYTHON_EXECUTABLE} -c
+      "import json, subprocess, sys; json.loads(subprocess.check_output(sys.argv[1:]))"
+      ${ROGUE_QUERY} ${QUERY} --json
+  )
+endforeach()

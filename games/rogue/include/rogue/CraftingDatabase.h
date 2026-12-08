@@ -33,8 +33,12 @@ private:
 
 class CraftingDatabase {
 public:
-  static CraftingDatabase load(const ItemDatabase &ItemDb,
-                               const std::filesystem::path &CraftingDbConfig);
+  /// Loads the database, checked against \p SchemaPath or, if that is null,
+  /// against the schema in "schemas" next to the file
+  static CraftingDatabase
+  load(const ItemDatabase &ItemDb,
+       const std::filesystem::path &CraftingDbConfig,
+       const std::filesystem::path *SchemaPath = nullptr);
 
 public:
   CraftingDatabase() = default;

@@ -255,8 +255,8 @@ ticks, not player actions; see "Turns and ticks".
   from their loot table with weight `-1` and `auto_equip`;
   `drop_equipment: false` keeps them from dropping. Examples:
   `fungus_cap_turret`, the constructs of the Rune Forge.
-- `loot_info` next to the `rogue` binary simulates a table and gives the
-  numbers for any claim about drops.
+- `rogue_query loot <table>` simulates a table and gives the numbers for any
+  claim about drops.
 
 ## Items and crafting
 
@@ -367,7 +367,7 @@ same everywhere, and the colors are in one place.
   goes through `markup::escape` before it enters a tagged text. A test reads
   the text of every item, plain and enchanted, and fails on a leftover brace.
 - Tools and tests get the plain text from the same reader
-  (`markup::toPlainText`), e.g. `loot_info`.
+  (`markup::toPlainText`), e.g. `rogue_query`.
 - The apply texts of buffs for the history stay plain.
 
 ### Item texts

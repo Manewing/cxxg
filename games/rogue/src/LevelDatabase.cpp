@@ -3,15 +3,16 @@
 
 namespace rogue {
 
-LevelDatabase LevelDatabase::load(const std::filesystem::path &LevelDbConfig) {
+LevelDatabase LevelDatabase::load(const std::filesystem::path &LevelDbConfig,
+                                  const std::filesystem::path *SchemaPath) {
   LevelDatabase DB;
 
   const auto BasePath = LevelDbConfig.parent_path();
 
-  const auto SchemaPath = BasePath / "schemas" / "level_db_schema.json";
+  const auto SchemaPathDefault = BasePath / "schemas" / "level_db_schema.json";
   // FIXME avoid requiring schema for tests
-  const auto *SchemaPathPtr = &SchemaPath;
-  if (!std::filesystem::exists(SchemaPath)) {
+  const auto *SchemaPathPtr = SchemaPath ? SchemaPath : &SchemaPathDefault;
+  if (!SchemaPath && !std::filesystem::exists(SchemaPathDefault)) {
     SchemaPathPtr = nullptr;
   }
   auto [DocStr, Doc] = loadJSON(LevelDbConfig, SchemaPathPtr);

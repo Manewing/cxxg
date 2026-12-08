@@ -23,7 +23,7 @@ from xzen.ui_gen import JSONFileManagerInterface
 
 from pyrogue.tools import RogueToolPaths
 from pyrogue.tools import ToolError
-from pyrogue.tools import LootInfoWrapper
+from pyrogue.tools import RogueQueryWrapper
 from pyrogue.item_db import ItemDb
 from pyrogue.tile_edit import TileEditor
 
@@ -38,7 +38,7 @@ class SelectLootTableViewer(ListEditorBase):
         self,
         parent: BaseInterface,
         item_db: ItemDb,
-        loot_info_wrapper: LootInfoWrapper,
+        rogue_query: RogueQueryWrapper,
         select_cb: Callable[[int], None],
     ):
         super().__init__(
@@ -53,7 +53,7 @@ class SelectLootTableViewer(ListEditorBase):
             size=(50, 35),
         )
         self.item_db = item_db
-        self.loot_info_wrapper = loot_info_wrapper
+        self.rogue_query = rogue_query
 
     def get_element(self) -> Element:
         elem = super().get_element()
@@ -112,9 +112,9 @@ class SelectLootTableViewer(ListEditorBase):
         del self.item_db.item_db["loot_tables"][self.values[idx]]
 
     def show_roll_for_loot(self, loot_table_name: str) -> None:
-        self.item_db.save(self.loot_info_wrapper.item_db_path)
+        self.item_db.save(self.rogue_query.item_db_path)
         try:
-            loot_dump = self.loot_info_wrapper.roll_for_loot(loot_table_name)
+            loot_dump = self.rogue_query.roll_for_loot(loot_table_name)
         except ToolError as e:
             sg.popup(str(e))
             return
@@ -126,17 +126,17 @@ class SelectLootTableViewer(ListEditorBase):
         )
 
     def show_loot_table_stat_plot(self, loot_table_name: str) -> None:
-        self.item_db.save(self.loot_info_wrapper.item_db_path)
+        self.item_db.save(self.rogue_query.item_db_path)
         try:
-            loot_info = self.loot_info_wrapper.get_loot_info(loot_table_name)
+            loot_info = self.rogue_query.get_loot_info(loot_table_name)
         except ToolError as e:
             sg.popup(str(e))
             return
 
         # Create bar char of loot table item rewards percentages
-        item_names = [x["name"] for x in loot_info["item_rewards"]]
-        item_cp_drops = [x["cp_drop"] for x in loot_info["item_rewards"]]
-        item_percentages = [x["pp_drop"] for x in loot_info["item_rewards"]]
+        item_names = [x["name"] for x in loot_info["items"]]
+        item_cp_drops = [x["count_per_drop"] for x in loot_info["items"]]
+        item_percentages = [x["chance_percent"] for x in loot_info["items"]]
 
         fig = plt.figure(figsize=(14, 8))
         fig.set_tight_layout(True)
@@ -178,7 +178,7 @@ class SelectItemTableViewer(ListEditorBase):
         self,
         parent: BaseInterface,
         item_db: ItemDb,
-        loot_info_wrapper: LootInfoWrapper,
+        rogue_query: RogueQueryWrapper,
         select_cb: Callable[[int], None],
     ):
         super().__init__(
@@ -193,7 +193,7 @@ class SelectItemTableViewer(ListEditorBase):
             size=(50, 35),
         )
         self.item_db = item_db
-        self.loot_info_wrapper = loot_info_wrapper
+        self.rogue_query = rogue_query
 
     def get_element(self) -> Element:
         elem = super().get_element()
@@ -234,9 +234,9 @@ class SelectItemTableViewer(ListEditorBase):
         del self.item_db.item_db["item_prototypes"][idx]
 
     def dump_item(self, item_name: str, rolls: int = 1) -> None:
-        self.item_db.save(self.loot_info_wrapper.item_db_path)
+        self.item_db.save(self.rogue_query.item_db_path)
         try:
-            item_dump = self.loot_info_wrapper.dump_item(item_name, rolls)
+            item_dump = self.rogue_query.dump_item(item_name, rolls)
         except ToolError as e:
             sg.popup(str(e))
             return
@@ -320,10 +320,10 @@ class LootSlotsEditor(GeneratedArrayEditor):
 
 
 class LootViewer(BaseWindow):
-    def __init__(self, item_db: ItemDb, loot_info_wrapper: LootInfoWrapper):
+    def __init__(self, item_db: ItemDb, rogue_query: RogueQueryWrapper):
         super().__init__("Loot Viewer")
         self.item_db = item_db
-        self.loot_info_wrapper = loot_info_wrapper
+        self.rogue_query = rogue_query
 
         schema_files = SCHEMAS_PATH.glob("*_schema.json")
 
@@ -384,7 +384,7 @@ class LootViewer(BaseWindow):
         self.select_loot_table = SelectLootTableViewer(
             self,
             self.item_db,
-            self.loot_info_wrapper,
+            self.rogue_query,
             self._on_select_loot_table,
         )
         self.loot_editor = self.generator.create_editor_interface_from_path(
@@ -409,7 +409,7 @@ class LootViewer(BaseWindow):
         self.select_item_table = SelectItemTableViewer(
             self,
             self.item_db,
-            self.loot_info_wrapper,
+            self.rogue_query,
             self._on_select_item,
         )
         self.item_editor = self.generator.create_editor_interface_from_path(
@@ -583,14 +583,15 @@ def main(args: List[str]) -> int:
     temp_item_db_path = os.path.abspath(".tmp.loot_viewer.json")
     item_db.save(temp_item_db_path)
 
-    loot_info_wrapper = LootInfoWrapper(
+    # The edited item database replaces the build's one, everything else
+    # comes from the build's data
+    rogue_query = RogueQueryWrapper(
+        rogue_query_path=tool_paths.rogue_query,
+        data_dir=tool_paths.data.data_dir,
         item_db_path=temp_item_db_path,
-        # FIXME we need to use the build schema here
-        schema_path=str(SCHEMAS_PATH / "item_db_schema.json"),
-        loot_info_excel_path=tool_paths.loot_info,
     )
 
-    loot_viewer = LootViewer(item_db, loot_info_wrapper)
+    loot_viewer = LootViewer(item_db, rogue_query)
     loot_viewer.setup()
     loot_viewer.run()
 

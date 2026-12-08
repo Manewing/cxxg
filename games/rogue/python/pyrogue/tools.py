@@ -88,8 +88,8 @@ class RogueToolPaths:
         return self.base_dir / "map_viewer"
 
     @property
-    def loot_info(self) -> Path:
-        return self.base_dir / "loot_info"
+    def rogue_query(self) -> Path:
+        return self.base_dir / "rogue_query"
 
     @property
     def rogue(self) -> Path:
@@ -186,72 +186,58 @@ class RogueToolWrapper:
             self.tool_paths.map_viewer, args, new_window=new_window
         )
 
-    def loot_info(self, args: List[str], /, *, new_window: bool = False) -> str:
+    def rogue_query(
+        self, args: List[str], /, *, new_window: bool = False
+    ) -> str:
         return self._run_tool(
-            self.tool_paths.loot_info, args, new_window=new_window
+            self.tool_paths.rogue_query, args, new_window=new_window
         )
 
     def build(self) -> None:
         self._run_cmd(["ninja", "-C", self.tool_paths.base_dir.parent.parent])
 
 
-class LootInfoWrapper:
-    def __init__(
-        self, item_db_path: str, schema_path: str, loot_info_excel_path: str
-    ):
-        self.item_db_path = item_db_path
-        self.schema_path = schema_path
-        self.loot_info_excel_path = loot_info_excel_path
+class RogueQueryWrapper:
+    """Runs rogue_query on the data directory, with the item database
+    replaced by item_db_path, e.g. an edited copy that is not saved yet."""
 
-    def _run_loot_info_exc(self, args: List[str]) -> str:
+    def __init__(self, rogue_query_path: Path, data_dir: Path, item_db_path: str):
+        self.rogue_query_path = rogue_query_path
+        self.data_dir = data_dir
+        self.item_db_path = item_db_path
+
+    def _run(self, args: List[str]) -> str:
         cmd = [
-            self.loot_info_excel_path,
+            self.rogue_query_path,
+            "--data",
+            self.data_dir,
+            "--item-db",
             self.item_db_path,
-            self.schema_path,
             *args,
         ]
         cmd = [str(x) for x in cmd]
         try:
-            output = subprocess.check_output(cmd, stderr=subprocess.STDOUT)
+            output = subprocess.check_output(cmd, stderr=subprocess.PIPE)
         except subprocess.CalledProcessError as e:
-            output = e.output.decode("utf-8")
-            raise ToolError(cmd, output, e.returncode)
-        output = output.decode("utf-8")
-        return output
+            raise ToolError(cmd, e.stderr.decode("utf-8"), e.returncode)
+        return output.decode("utf-8")
 
-    def _run_loot_info_exc_json(self, args: List[str]) -> dict:
-        output = self._run_loot_info_exc(args)
-        output = output.replace("'", '"')
+    def _run_json(self, args: List[str]):
+        output = self._run([*args, "--json"])
         try:
             return json.loads(output)
         except json.decoder.JSONDecodeError:
             raise ToolError(
-                [self.loot_info_excel_path],
-                f"Failed to decode loot info JSON: {output}",
+                [str(self.rogue_query_path), *args],
+                f"Failed to decode JSON: {output}",
                 1,
             )
 
-    def get_loot_info(
-        self, loot_table_name: str, rolls: int = 10000
-    ) -> Optional[dict]:
-        return self._run_loot_info_exc_json(
-            [
-                "--loot-table",
-                loot_table_name,
-                str(rolls),
-            ]
-        )
+    def get_loot_info(self, loot_table_name: str, rolls: int = 10000) -> dict:
+        return self._run_json(["loot", loot_table_name, str(rolls)])
 
-    def roll_for_loot(self, loot_table_name: str) -> Optional[str]:
-        return self._run_loot_info_exc(
-            ["--loot-table", loot_table_name, str(1)]
-        )
+    def roll_for_loot(self, loot_table_name: str) -> str:
+        return self._run(["loot", loot_table_name, "1"])
 
-    def dump_item(self, item_name: str, rolls: int = 1) -> Optional[str]:
-        return self._run_loot_info_exc(
-            [
-                "--dump-item",
-                item_name,
-                str(rolls),
-            ]
-        )
+    def dump_item(self, item_name: str, rolls: int = 1) -> str:
+        return self._run(["item", item_name, str(rolls)])

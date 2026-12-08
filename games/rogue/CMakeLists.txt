@@ -136,6 +136,9 @@ set(SOURCE_FILES
   src/SaveGame.cpp
   src/Serialization.cpp
   src/Parser.cpp
+  src/Query/DataPaths.cpp
+  src/Query/GameData.cpp
+  src/Query/LootStatistics.cpp
   src/Random.cpp
   src/RenderEventCollector.cpp
   src/Renderer.cpp
@@ -217,11 +220,11 @@ target_link_libraries(map_viewer
   ${TARGET}_lib
 )
 
-add_executable(loot_info
-  tools/loot_info.cpp
+add_executable(rogue_query
+  tools/rogue_query.cpp
 )
 
-target_link_libraries(loot_info
+target_link_libraries(rogue_query
   ${TARGET}_lib
 )
 
