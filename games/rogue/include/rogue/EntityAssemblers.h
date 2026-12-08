@@ -68,6 +68,9 @@ public:
                          const std::string &LootTable, unsigned MaxStackSize);
   void assemble(entt::registry &Reg, entt::entity Entity) const override;
 
+  /// Name of the loot table that fills the inventory
+  const std::string &getLootTable() const { return LootTable; }
+
 private:
   const ItemDatabase &ItemDb;
   std::string LootTable;

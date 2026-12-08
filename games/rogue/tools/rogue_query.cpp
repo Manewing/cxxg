@@ -2,6 +2,7 @@
 /// line. The queries live in the library (rogue/Query/), this file only reads
 /// the arguments and prints the results as text or JSON.
 
+#include <algorithm>
 #include <ctime>
 #include <filesystem>
 #include <iomanip>
@@ -13,6 +14,7 @@
 #include <rogue/ItemEffect.h>
 #include <rogue/Query/DataPaths.h>
 #include <rogue/Query/GameData.h>
+#include <rogue/Query/LootSources.h>
 #include <rogue/Query/LootStatistics.h>
 #include <rogue/Random.h>
 #include <rogue/TextMarkup.h>
@@ -52,6 +54,14 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "  loot <table> [rolls]   Opens the loot table <rolls> times\n"
       << "                         (default 100) and prints each item's\n"
       << "                         chance and average count\n"
+      << "  entity <name> [rolls]  An entity template with its loot table and\n"
+      << "                         what it leaves to the player in <rolls>\n"
+      << "                         openings or deaths (default 1000)\n"
+      << "  users <table>          The tables and entities that use a loot\n"
+      << "                         table, also through other tables\n"
+      << "  sources <item> [rolls] Every entity and table that can drop the\n"
+      << "                         item, with its chance in each\n"
+      << "                         (default 1000 rolls per source)\n"
       << "\n"
       << "options:\n"
       << "  --data <dir>           Data directory, sets every database\n"
@@ -293,6 +303,56 @@ int runTables(const GameData &Data, bool Json) {
 
 // loot -----------------------------------------------------------------------
 
+void printLootStats(const GameData &Data,
+                    const rogue::query::LootStatistics &Stats) {
+  std::cout << std::left << std::setw(32) << "Item" << std::right
+            << std::setw(9) << "Chance" << std::setw(10) << "Per drop"
+            << std::setw(10) << "Per open" << std::setw(9) << "Count"
+            << "\n";
+  for (const auto &ItemStats : Stats.Items) {
+    std::cout << std::left << std::setw(32)
+              << Data.ItemDb.getItemProto(ItemStats.ItId).Name << std::right
+              << std::fixed << std::setprecision(2) << std::setw(8)
+              << Stats.getChancePercent(ItemStats) << "%" << std::setw(10)
+              << Stats.getCountPerDrop(ItemStats) << std::setw(10)
+              << Stats.getCountPerRoll(ItemStats) << std::setw(9)
+              << ItemStats.Count << "\n";
+  }
+}
+
+void writeItemStatsJson(JsonWriter &Writer, const GameData &Data,
+                        const rogue::query::LootStatistics &Stats,
+                        const rogue::query::LootItemStats &ItemStats) {
+  Writer.StartObject();
+  writeString(Writer, "name", Data.ItemDb.getItemProto(ItemStats.ItId).Name);
+  Writer.Key("count");
+  Writer.Uint(ItemStats.Count);
+  Writer.Key("occurrences");
+  Writer.Uint(ItemStats.Occurrences);
+  Writer.Key("chance_percent");
+  Writer.Double(Stats.getChancePercent(ItemStats));
+  Writer.Key("count_per_drop");
+  Writer.Double(Stats.getCountPerDrop(ItemStats));
+  Writer.Key("count_per_roll");
+  Writer.Double(Stats.getCountPerRoll(ItemStats));
+  Writer.EndObject();
+}
+
+/// The keys rolls, total and items of a JSON object
+void writeLootStatsJson(JsonWriter &Writer, const GameData &Data,
+                        const rogue::query::LootStatistics &Stats) {
+  Writer.Key("rolls");
+  Writer.Uint(Stats.Rolls);
+  Writer.Key("total");
+  Writer.Uint(Stats.Total);
+  Writer.Key("items");
+  Writer.StartArray();
+  for (const auto &ItemStats : Stats.Items) {
+    writeItemStatsJson(Writer, Data, Stats, ItemStats);
+  }
+  Writer.EndArray();
+}
+
 int runLoot(const GameData &Data, const std::vector<std::string> &Positional,
             unsigned Seed, bool Json) {
   expectArguments(Positional, 1, 2);
@@ -304,20 +364,8 @@ int runLoot(const GameData &Data, const std::vector<std::string> &Positional,
   if (!Json) {
     std::cout << "Loot table " << TableName << ": " << Stats.Rolls
               << " openings, seed " << Seed << ", " << Stats.Total
-              << " items\n\n"
-              << std::left << std::setw(32) << "Item" << std::right
-              << std::setw(9) << "Chance" << std::setw(10) << "Per drop"
-              << std::setw(10) << "Per open" << std::setw(9) << "Count"
-              << "\n";
-    for (const auto &ItemStats : Stats.Items) {
-      std::cout << std::left << std::setw(32)
-                << Data.ItemDb.getItemProto(ItemStats.ItId).Name << std::right
-                << std::fixed << std::setprecision(2) << std::setw(8)
-                << Stats.getChancePercent(ItemStats) << "%" << std::setw(10)
-                << Stats.getCountPerDrop(ItemStats) << std::setw(10)
-                << Stats.getCountPerRoll(ItemStats) << std::setw(9)
-                << ItemStats.Count << "\n";
-    }
+              << " items\n\n";
+    printLootStats(Data, Stats);
     return 0;
   }
 
@@ -327,26 +375,268 @@ int runLoot(const GameData &Data, const std::vector<std::string> &Positional,
   writeString(Writer, "table", TableName);
   Writer.Key("seed");
   Writer.Uint(Seed);
-  Writer.Key("rolls");
-  Writer.Uint(Stats.Rolls);
-  Writer.Key("total");
-  Writer.Uint(Stats.Total);
-  Writer.Key("items");
+  writeLootStatsJson(Writer, Data, Stats);
+  Writer.EndObject();
+  std::cout << std::endl;
+  return 0;
+}
+
+// entity ---------------------------------------------------------------------
+
+int runEntity(const GameData &Data, const std::vector<std::string> &Positional,
+              unsigned Seed, bool Json) {
+  expectArguments(Positional, 1, 2);
+  const auto &Name = Positional.at(1);
+  const auto Id = Data.EntityDb.getEntityTemplateId(Name);
+  const auto &Info = Data.EntityDb.getEntityTemplate(Id);
+  const auto Tables = rogue::query::getEntityLootTables(Data.EntityDb);
+  const auto TableIt = Tables.find(Name);
+  const auto Stats = rogue::query::simulateEntityLoot(
+      Data.EntityDb, Id, getCount(Positional, 2, 1000));
+
+  if (!Json) {
+    std::cout << "Entity " << Name;
+    if (Info.DisplayName) {
+      std::cout << " (" << *Info.DisplayName << ")";
+    }
+    std::cout << "\n";
+    if (Info.Description) {
+      std::cout << *Info.Description << "\n";
+    }
+    std::cout << "\n"
+              << "Loot table: "
+              << (TableIt != Tables.end() ? TableIt->second : "none") << "\n"
+              << "Assemblers:";
+    for (const auto &[AsmName, Asm] : Info.Assemblers) {
+      std::cout << " " << AsmName;
+    }
+    std::cout << "\n\nWhat it leaves to the player in " << Stats.Rolls
+              << " openings or deaths, seed " << Seed << ", " << Stats.Total
+              << " items\n\n";
+    printLootStats(Data, Stats);
+    return 0;
+  }
+
+  rapidjson::OStreamWrapper OSW(std::cout);
+  JsonWriter Writer(OSW);
+  Writer.StartObject();
+  writeString(Writer, "name", Name);
+  auto WriteOptional = [&Writer](const char *Key,
+                                 const std::optional<std::string> &Value) {
+    Writer.Key(Key);
+    if (Value) {
+      Writer.String(Value->c_str());
+    } else {
+      Writer.Null();
+    }
+  };
+  WriteOptional("display_name", Info.DisplayName);
+  WriteOptional("description", Info.Description);
+  Writer.Key("loot_table");
+  if (TableIt != Tables.end()) {
+    Writer.String(TableIt->second.c_str());
+  } else {
+    Writer.Null();
+  }
+  Writer.Key("assemblers");
   Writer.StartArray();
-  for (const auto &ItemStats : Stats.Items) {
+  for (const auto &[AsmName, Asm] : Info.Assemblers) {
+    Writer.String(AsmName.c_str());
+  }
+  Writer.EndArray();
+  Writer.Key("seed");
+  Writer.Uint(Seed);
+  writeLootStatsJson(Writer, Data, Stats);
+  Writer.EndObject();
+  std::cout << std::endl;
+  return 0;
+}
+
+// users ----------------------------------------------------------------------
+
+int runUsers(const GameData &Data, const std::vector<std::string> &Positional,
+             bool Json) {
+  expectArguments(Positional, 1, 1);
+  const auto &Table = Positional.at(1);
+  Data.ItemDb.getLootTable(Table); // Throws for an unknown table
+  const rogue::query::LootTableIndex Index(Data.ItemDb);
+  const auto Tables = Index.getTablesUsing(Table);
+  auto WithTable = Tables;
+  WithTable.insert(Table);
+  const auto Entities =
+      rogue::query::getEntitiesUsing(Data.EntityDb, WithTable);
+  const auto EntityTables = rogue::query::getEntityLootTables(Data.EntityDb);
+  auto IsDirect = [&Index, &Table](const std::string &User) {
+    return Index.getReferences(User).count(Table) > 0;
+  };
+
+  if (!Json) {
+    std::cout << "Loot table " << Table << " is used by\n\ntables:\n";
+    for (const auto &User : Tables) {
+      std::cout << "  " << User << (IsDirect(User) ? " (directly)" : "")
+                << "\n";
+    }
+    std::cout << "\nentities, with their loot table:\n";
+    for (const auto &Entity : Entities) {
+      std::cout << "  " << Entity << " (" << EntityTables.at(Entity) << ")\n";
+    }
+    return 0;
+  }
+
+  rapidjson::OStreamWrapper OSW(std::cout);
+  JsonWriter Writer(OSW);
+  Writer.StartObject();
+  writeString(Writer, "table", Table);
+  Writer.Key("tables");
+  Writer.StartArray();
+  for (const auto &User : Tables) {
     Writer.StartObject();
-    writeString(Writer, "name", Data.ItemDb.getItemProto(ItemStats.ItId).Name);
-    Writer.Key("count");
-    Writer.Uint(ItemStats.Count);
-    Writer.Key("occurrences");
-    Writer.Uint(ItemStats.Occurrences);
-    Writer.Key("chance_percent");
-    Writer.Double(Stats.getChancePercent(ItemStats));
-    Writer.Key("count_per_drop");
-    Writer.Double(Stats.getCountPerDrop(ItemStats));
-    Writer.Key("count_per_roll");
-    Writer.Double(Stats.getCountPerRoll(ItemStats));
+    writeString(Writer, "name", User);
+    Writer.Key("direct");
+    Writer.Bool(IsDirect(User));
     Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.Key("entities");
+  Writer.StartArray();
+  for (const auto &Entity : Entities) {
+    Writer.StartObject();
+    writeString(Writer, "name", Entity);
+    writeString(Writer, "loot_table", EntityTables.at(Entity));
+    Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.EndObject();
+  std::cout << std::endl;
+  return 0;
+}
+
+// sources --------------------------------------------------------------------
+
+struct ItemSource {
+  std::string Name;
+  /// The entity's loot table, empty for a table
+  std::string LootTable;
+  rogue::query::LootStatistics Stats;
+  rogue::query::LootItemStats ItemStats;
+};
+
+int runSources(const GameData &Data, const std::vector<std::string> &Positional,
+               unsigned Seed, bool Json) {
+  expectArguments(Positional, 1, 2);
+  const auto &ItemName = Positional.at(1);
+  const auto ItId = Data.ItemDb.getItemId(ItemName);
+  const auto Rolls = getCount(Positional, 2, 1000);
+  const rogue::query::LootTableIndex Index(Data.ItemDb);
+  const auto Tables = Index.getTablesDropping(ItId);
+  const auto EntityTables = rogue::query::getEntityLootTables(Data.EntityDb);
+
+  auto FindItem = [ItId](const rogue::query::LootStatistics &Stats) {
+    for (const auto &ItemStats : Stats.Items) {
+      if (ItemStats.ItId == ItId) {
+        return ItemStats;
+      }
+    }
+    return rogue::query::LootItemStats{ItId, 0, 0};
+  };
+  auto ByCountPerRoll = [](const ItemSource &Lhs, const ItemSource &Rhs) {
+    return Lhs.Stats.getCountPerRoll(Lhs.ItemStats) >
+           Rhs.Stats.getCountPerRoll(Rhs.ItemStats);
+  };
+
+  // Entities whose table can drop the item, but keep it equipped
+  std::vector<std::string> NeverLeft;
+  std::vector<ItemSource> Entities;
+  for (const auto &Entity :
+       rogue::query::getEntitiesUsing(Data.EntityDb, Tables)) {
+    auto Stats = rogue::query::simulateEntityLoot(
+        Data.EntityDb, Data.EntityDb.getEntityTemplateId(Entity), Rolls);
+    const auto ItemStats = FindItem(Stats);
+    if (ItemStats.Count == 0) {
+      NeverLeft.push_back(Entity);
+      continue;
+    }
+    Entities.push_back({Entity, EntityTables.at(Entity), Stats, ItemStats});
+  }
+  std::stable_sort(Entities.begin(), Entities.end(), ByCountPerRoll);
+
+  std::vector<ItemSource> TableSources;
+  for (const auto &Table : Tables) {
+    auto Stats =
+        rogue::query::simulateLoot(*Data.ItemDb.getLootTable(Table), Rolls);
+    TableSources.push_back({Table, "", Stats, FindItem(Stats)});
+  }
+  std::stable_sort(TableSources.begin(), TableSources.end(), ByCountPerRoll);
+
+  if (!Json) {
+    auto Print = [](const ItemSource &Source) {
+      std::cout << std::left << std::setw(32) << Source.Name << std::right
+                << std::fixed << std::setprecision(2) << std::setw(8)
+                << Source.Stats.getChancePercent(Source.ItemStats) << "%"
+                << std::setw(10)
+                << Source.Stats.getCountPerDrop(Source.ItemStats)
+                << std::setw(10)
+                << Source.Stats.getCountPerRoll(Source.ItemStats);
+      if (!Source.LootTable.empty()) {
+        std::cout << "  " << Source.LootTable;
+      }
+      std::cout << "\n";
+    };
+    std::cout << ItemName << ": " << Rolls << " openings or deaths per source, "
+              << "seed " << Seed << "\n\n"
+              << std::left << std::setw(32) << "Entity" << std::right
+              << std::setw(9) << "Chance" << std::setw(10) << "Per drop"
+              << std::setw(10) << "Per open" << "  Loot table\n";
+    for (const auto &Source : Entities) {
+      Print(Source);
+    }
+    std::cout << "\n"
+              << std::left << std::setw(32) << "Loot table" << std::right
+              << std::setw(9) << "Chance" << std::setw(10) << "Per drop"
+              << std::setw(10) << "Per open" << "\n";
+    for (const auto &Source : TableSources) {
+      Print(Source);
+    }
+    if (!NeverLeft.empty()) {
+      std::cout << "\nKept equipped, never left to the player:";
+      for (const auto &Entity : NeverLeft) {
+        std::cout << " " << Entity;
+      }
+      std::cout << "\n";
+    }
+    return 0;
+  }
+
+  rapidjson::OStreamWrapper OSW(std::cout);
+  JsonWriter Writer(OSW);
+  auto Write = [&Writer, &Data](const char *Key,
+                                const std::vector<ItemSource> &Sources) {
+    Writer.Key(Key);
+    Writer.StartArray();
+    for (const auto &Source : Sources) {
+      Writer.StartObject();
+      writeString(Writer, "name", Source.Name);
+      if (!Source.LootTable.empty()) {
+        writeString(Writer, "loot_table", Source.LootTable);
+      }
+      Writer.Key("rolls");
+      Writer.Uint(Source.Stats.Rolls);
+      Writer.Key("item");
+      writeItemStatsJson(Writer, Data, Source.Stats, Source.ItemStats);
+      Writer.EndObject();
+    }
+    Writer.EndArray();
+  };
+  Writer.StartObject();
+  writeString(Writer, "item", ItemName);
+  Writer.Key("seed");
+  Writer.Uint(Seed);
+  Write("entities", Entities);
+  Write("tables", TableSources);
+  Writer.Key("kept_equipped");
+  Writer.StartArray();
+  for (const auto &Entity : NeverLeft) {
+    Writer.String(Entity.c_str());
   }
   Writer.EndArray();
   Writer.EndObject();
@@ -401,6 +691,15 @@ int wrappedMain(int Argc, char *Argv[]) {
     }
     if (Command == "loot") {
       return runLoot(Data, Args.Positional, Seed, Args.Json);
+    }
+    if (Command == "entity") {
+      return runEntity(Data, Args.Positional, Seed, Args.Json);
+    }
+    if (Command == "users") {
+      return runUsers(Data, Args.Positional, Args.Json);
+    }
+    if (Command == "sources") {
+      return runSources(Data, Args.Positional, Seed, Args.Json);
     }
     throw UsageError("unknown command: " + Command);
   } catch (const UsageError &E) {

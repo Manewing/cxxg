@@ -1,3 +1,4 @@
+#include "ItemsCommon.h"
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <rogue/Components/Combat.h>
@@ -6,6 +7,8 @@
 #include <rogue/Event.h>
 #include <rogue/EventHub.h>
 #include <rogue/Systems/DeathSystem.h>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -112,6 +115,49 @@ TEST(DeathSystemTest, ReapDeadEntitiesUpdateCombatComps) {
 
 TEST(DeathSystemTest, ReapDeadEntitiesDrops) {
   // TODO
+}
+
+std::vector<std::string> getNames(const rogue::Inventory &Inv) {
+  std::vector<std::string> Names;
+  for (const auto &It : Inv.getItems()) {
+    Names.push_back(It.getName());
+  }
+  return Names;
+}
+
+/// An entity with a sword in its inventory and a helmet equipped
+entt::entity createArmedEntity(entt::registry &Reg,
+                               const rogue::test::DummyItems &Items) {
+  const auto Et = Reg.create();
+  Reg.emplace<rogue::InventoryComp>(Et).Inv.addItem(rogue::Item(Items.Sword));
+  Reg.emplace<rogue::EquipmentComp>(Et).Equip.equip(rogue::Item(Items.HelmetA),
+                                                    Et, Reg);
+  return Et;
+}
+
+TEST(DeathSystemTest, DropIsTheInventoryWithoutTheEquipment) {
+  // Built-in items, like claws, stay with the creature
+  rogue::test::DummyItems Items;
+  entt::registry Reg;
+  const auto Et = createArmedEntity(Reg, Items);
+  EXPECT_EQ(getNames(rogue::takeDropInventory(Reg, Et)),
+            std::vector<std::string>{"sword"});
+}
+
+TEST(DeathSystemTest, DropEquipmentAddsTheEquipmentToTheDrop) {
+  rogue::test::DummyItems Items;
+  entt::registry Reg;
+  const auto Et = createArmedEntity(Reg, Items);
+  Reg.emplace<rogue::DropEquipmentComp>(Et);
+  EXPECT_EQ(getNames(rogue::takeDropInventory(Reg, Et)),
+            (std::vector<std::string>{"sword", "helmet_a"}));
+}
+
+TEST(DeathSystemTest, EntityWithoutItemsDropsNothing) {
+  entt::registry Reg;
+  const auto Et = Reg.create();
+  Reg.emplace<rogue::DropEquipmentComp>(Et);
+  EXPECT_TRUE(rogue::takeDropInventory(Reg, Et).empty());
 }
 
 } // namespace

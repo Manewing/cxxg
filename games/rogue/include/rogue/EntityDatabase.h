@@ -70,10 +70,7 @@ struct EntityTemplateInfo {
     if (!Asm) {
       return nullptr;
     }
-    if (auto *Cast = dynamic_cast<const T *>(Asm)) {
-      return *Cast;
-    }
-    return nullptr;
+    return dynamic_cast<const T *>(Asm);
   }
 };
 
@@ -115,6 +112,11 @@ public:
 
   EntityTemplateInfo &getEntityTemplate(EntityTemplateId Id);
   const EntityTemplateInfo &getEntityTemplate(EntityTemplateId Id) const;
+
+  /// All templates, in the order of their ids
+  const std::vector<EntityTemplateInfo> &getEntityTemplates() const {
+    return EntityTemplateInfos;
+  }
 
 private:
   /// Map entity name to it's Id

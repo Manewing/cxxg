@@ -93,10 +93,14 @@ windows in `.../UI/`.
 - Drop chances: `rogue_query loot common_chest 20000` opens a loot table and
   prints each item's chance and average count. `rogue_query item <name>
   <rolls>` prints the variants an item rolls.
-- No tool lists which entity uses which table or counts the chests and
-  enemies per floor yet; script it from `entity_db.json` and the level files,
-  or count them in an integration test that generates the level over several
-  seeds.
+- Where things come from: `rogue_query sources <item>` lists every entity and
+  table that can drop an item, also through nested tables, with its chance;
+  `rogue_query users <table>` the tables and entities that use a table;
+  `rogue_query entity <name>` an entity's loot table and what it leaves
+  behind. Drops count what the player gets: a creature's built-in equipment
+  is not dropped.
+- No tool counts the chests and enemies per floor yet; count them in an
+  integration test that generates the level over several seeds.
 - Use `.venv/bin/python` for scripts, it has `yaml` and the other packages.
 - Check claims about balance and drops against the data or a simulation, and
   give the numbers. Reading recipes and tables by eye misses nested tables and

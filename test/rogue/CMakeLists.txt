@@ -38,6 +38,7 @@ set(UNIT_SOURCES
   unit/LevelGeneratorTest.cpp
   unit/LootTableTest.cpp
   unit/Query/DataPathsTest.cpp
+  unit/Query/LootSourcesTest.cpp
   unit/Query/LootStatisticsTest.cpp
   unit/RandomTest.cpp
   unit/RendererTest.cpp
@@ -80,6 +81,7 @@ set(INTEGRATION_SOURCES
   integration/NewPlayerTest.cpp
   integration/OldSewersTest.cpp
   integration/QueryGameDataTest.cpp
+  integration/QueryLootSourcesTest.cpp
   integration/RuneForgeFloorTest.cpp
   integration/UI/CraftingTest.cpp
   integration/UI/EnterDungeonTest.cpp
@@ -227,6 +229,21 @@ add_cxxg_test(
   COMMAND ${ROGUE_QUERY} loot common_chest 1000
 )
 
+add_cxxg_test(
+  NAME rogue_query_entity
+  COMMAND ${ROGUE_QUERY} entity common_vase 100
+)
+
+add_cxxg_test(
+  NAME rogue_query_users
+  COMMAND ${ROGUE_QUERY} users common_crafting
+)
+
+add_cxxg_test(
+  NAME rogue_query_sources
+  COMMAND ${ROGUE_QUERY} sources "Rune Dust" 100
+)
+
 # Sanity check: create every item many times
 add_cxxg_test(
   NAME rogue_query_create_all
@@ -234,7 +251,8 @@ add_cxxg_test(
 )
 
 # The JSON output parses, scripts and the loot viewer read it
-foreach(QUERY "items" "item;Blueberry" "tables" "loot;common_chest;100")
+foreach(QUERY "items" "item;Blueberry" "tables" "loot;common_chest;100"
+        "entity;common_vase;10" "users;common_crafting" "sources;Blueberry;10")
   string(REPLACE ";" "_" QUERY_NAME "${QUERY}")
   add_cxxg_test(
     NAME rogue_query_json_${QUERY_NAME}

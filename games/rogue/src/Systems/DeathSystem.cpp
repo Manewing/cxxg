@@ -12,9 +12,7 @@
 
 namespace rogue {
 
-namespace {
-
-Inventory getDropInventoryFromEntity(entt::entity Entity, entt::registry &Reg) {
+Inventory takeDropInventory(entt::registry &Reg, entt::entity Entity) {
   Inventory Inv;
 
   if (auto *IC = Reg.try_get<InventoryComp>(Entity)) {
@@ -34,13 +32,15 @@ Inventory getDropInventoryFromEntity(entt::entity Entity, entt::registry &Reg) {
   return Inv;
 }
 
+namespace {
+
 void reapEntity(entt::registry &Reg, EventHubConnector &EHC,
                 const entt::entity Entity) {
   EHC.publish(EntityDiedEvent{{}, Entity, &Reg});
 
   // Create loot from entity
   if (auto *PC = Reg.try_get<PositionComp>(Entity)) {
-    if (auto Inv = getDropInventoryFromEntity(Entity, Reg); !Inv.empty()) {
+    if (auto Inv = takeDropInventory(Reg, Entity); !Inv.empty()) {
       createDropEntity(Reg, PC->Pos, Inv);
     }
   }

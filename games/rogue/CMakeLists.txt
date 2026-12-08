@@ -138,6 +138,7 @@ set(SOURCE_FILES
   src/Parser.cpp
   src/Query/DataPaths.cpp
   src/Query/GameData.cpp
+  src/Query/LootSources.cpp
   src/Query/LootStatistics.cpp
   src/Random.cpp
   src/RenderEventCollector.cpp

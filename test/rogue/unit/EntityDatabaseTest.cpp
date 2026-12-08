@@ -226,4 +226,43 @@ TEST_F(EntityDatabaseTest, LoadEntityWithComplexAssemblers) {
   EXPECT_FALSE(Child.Assemblers.count("door"));
 }
 
+TEST_F(EntityDatabaseTest, AssemblerOfATypeOrNull) {
+  loadDbJson(R"(
+  {
+    "entity_templates": [
+      {
+        "name": "chest",
+        "assemblers": {
+          "inventory": {"loot_table": "chest_loot"},
+          "tile": {"char": "c", "color": "#ff0000"}
+        }
+      }
+    ]
+  }
+  )");
+  const auto &Chest = Db.getEntityTemplate(Db.getEntityTemplateId("chest"));
+  const auto *Inv = Chest.getOrNull<rogue::InventoryCompAssembler>("inventory");
+  ASSERT_NE(Inv, nullptr);
+  EXPECT_EQ(Inv->getLootTable(), "chest_loot");
+  EXPECT_EQ(Chest.getOrNull<rogue::InventoryCompAssembler>("tile"), nullptr)
+      << "an assembler of another type";
+  EXPECT_EQ(Chest.getOrNull<rogue::InventoryCompAssembler>("door"), nullptr)
+      << "no assembler";
+}
+
+TEST_F(EntityDatabaseTest, TemplatesInTheOrderOfTheirIds) {
+  loadDbJson(R"(
+  {
+    "entity_templates": [
+      {"name": "b", "assemblers": {}},
+      {"name": "a", "assemblers": {}}
+    ]
+  }
+  )");
+  const auto &Templates = Db.getEntityTemplates();
+  ASSERT_EQ(Templates.size(), 2u);
+  EXPECT_EQ(Templates.at(0).Name, "b");
+  EXPECT_EQ(Templates.at(1).Name, "a");
+}
+
 } // namespace

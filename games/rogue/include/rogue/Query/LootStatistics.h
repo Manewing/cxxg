@@ -1,6 +1,7 @@
 #ifndef ROGUE_QUERY_LOOT_STATISTICS_H
 #define ROGUE_QUERY_LOOT_STATISTICS_H
 
+#include <map>
 #include <rogue/LootTable.h>
 #include <vector>
 
@@ -30,6 +31,18 @@ struct LootStatistics {
   static double getCountPerDrop(const LootItemStats &Stats);
   /// Average count per opening
   double getCountPerRoll(const LootItemStats &Stats) const;
+};
+
+/// Collects the rewards of one opening after the other
+class LootCounter {
+public:
+  void add(const std::vector<LootContainer::LootReward> &Rewards);
+  LootStatistics get() const;
+
+private:
+  unsigned Rolls = 0;
+  unsigned Total = 0;
+  std::map<ItemProtoId, LootItemStats> ById;
 };
 
 /// Opens \p LC \p Rolls times with the global random generator
