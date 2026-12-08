@@ -58,6 +58,8 @@ TEST_F(EntityFactoryTest, CreateEntity) {
   rogue::EntityFactory Factory(Reg, Db);
   auto Entity = Factory.createEntity(Db.getEntityTemplateId("foo"));
   EXPECT_TRUE(Reg.valid(Entity));
+  EXPECT_EQ(Reg.get<rogue::EntityTemplateComp>(Entity).Id,
+            Db.getEntityTemplateId("foo"));
   EXPECT_TRUE(Reg.any_of<rogue::CollisionComp>(Entity));
 }
 

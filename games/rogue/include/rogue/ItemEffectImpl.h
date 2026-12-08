@@ -271,6 +271,9 @@ public:
   void applyTo(const entt::entity &SrcEt, const entt::entity &DstEt,
                entt::registry &Reg) const final;
 
+  /// Name of the entity template it spawns
+  const std::string &getEntityName() const { return EntityName; }
+
   template <class Archive> void serialize(Archive &Ar) {
     Ar(EntityName, Chance);
   }

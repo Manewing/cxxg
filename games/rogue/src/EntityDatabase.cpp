@@ -454,6 +454,7 @@ entt::entity EntityFactory::createEntity(EntityTemplateId Id) const {
 
   Reg.emplace<NameComp>(Entity, EtTmpl.getDisplayName(),
                         EtTmpl.getDescription());
+  Reg.emplace<EntityTemplateComp>(Entity, Id);
 
   // Assemble entity
   try {

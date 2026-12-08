@@ -126,6 +126,13 @@ private:
   std::vector<EntityTemplateInfo> EntityTemplateInfos;
 };
 
+/// The template an entity was created from, set by EntityFactory. Tools and
+/// tests use it to tell entities apart; the game does not rely on it, and
+/// the player loses it when moved to another level.
+struct EntityTemplateComp {
+  EntityTemplateId Id;
+};
+
 class EntityFactory {
 public:
   EntityFactory(entt::registry &Reg, const EntityDatabase &EntityDb);

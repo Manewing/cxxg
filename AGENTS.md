@@ -99,8 +99,9 @@ windows in `.../UI/`.
   `rogue_query entity <name>` an entity's loot table and what it leaves
   behind. Drops count what the player gets: a creature's built-in equipment
   is not dropped.
-- No tool counts the chests and enemies per floor yet; count them in an
-  integration test that generates the level over several seeds.
+- What a run yields: `rogue_query floors <dungeon> [runs]` generates the
+  dungeon's floors and counts containers, creatures and their items per floor
+  and per run, every creature killed. Spawned creatures are not counted.
 - Use `.venv/bin/python` for scripts, it has `yaml` and the other packages.
 - Check claims about balance and drops against the data or a simulation, and
   give the numbers. Reading recipes and tables by eye misses nested tables and

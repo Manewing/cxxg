@@ -198,6 +198,8 @@ public:
                                       double Chance, unsigned Uses);
   void assemble(entt::registry &Reg, entt::entity Entity) const override;
 
+  const std::string &getEntityName() const { return EntityName; }
+
 private:
   std::string EntityName;
   double Chance;
@@ -228,6 +230,8 @@ class EffectExecutorCompAssembler : public EntityAssembler {
 public:
   explicit EffectExecutorCompAssembler(EffectExecutorComp Executer);
   void assemble(entt::registry &Reg, entt::entity Entity) const override;
+
+  const EffectExecutorComp &getExecutor() const { return Executer; }
 
 private:
   EffectExecutorComp Executer;

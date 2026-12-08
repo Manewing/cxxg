@@ -257,6 +257,17 @@ ticks, not player actions; see "Turns and ticks".
   `fungus_cap_turret`, the constructs of the Rune Forge.
 - `rogue_query loot <table>` simulates a table and gives the numbers for any
   claim about drops.
+- How much a run yields is measured, not set: chests and creatures are placed
+  in a share of the rooms, so their number varies from floor to floor.
+  `rogue_query floors <dungeon>` generates a dungeon's floors over many runs
+  and counts the containers, creatures and the items they leave, per floor
+  and per run. Loot is rolled when an entity is created, so the generated
+  floors hold the real items.
+- The survey assumes every creature and breakable is killed, as a player who
+  clears the dungeon does. Entities spawned during play (hatchlings from a
+  cocoon, a ghost from remains) and their loot are not counted, though they
+  can be farmed; the survey lists their spawners. The tools back up a
+  feeling from play testing with numbers, they need not be exact.
 
 ## Items and crafting
 

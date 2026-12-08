@@ -10,9 +10,13 @@
 #include <optional>
 #include <rapidjson/ostreamwrapper.h>
 #include <rapidjson/prettywriter.h>
+#include <rogue/Context.h>
+#include <rogue/CraftingHandler.h>
+#include <rogue/EventHub.h>
 #include <rogue/ItemDatabase.h>
 #include <rogue/ItemEffect.h>
 #include <rogue/Query/DataPaths.h>
+#include <rogue/Query/FloorSurvey.h>
 #include <rogue/Query/GameData.h>
 #include <rogue/Query/LootSources.h>
 #include <rogue/Query/LootStatistics.h>
@@ -62,6 +66,10 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "  sources <item> [rolls] Every entity and table that can drop the\n"
       << "                         item, with its chance in each\n"
       << "                         (default 1000 rolls per source)\n"
+      << "  floors <dungeon> [runs] Generates the dungeon's floors <runs>\n"
+      << "                         times (default 100) and counts containers,\n"
+      << "                         creatures and their items per floor and\n"
+      << "                         per run, every creature killed\n"
       << "\n"
       << "options:\n"
       << "  --data <dir>           Data directory, sets every database\n"
@@ -644,6 +652,220 @@ int runSources(const GameData &Data, const std::vector<std::string> &Positional,
   return 0;
 }
 
+// floors ---------------------------------------------------------------------
+
+const char *getKindName(rogue::query::LootSourceKind Kind) {
+  switch (Kind) {
+  case rogue::query::LootSourceKind::Container:
+    return "container";
+  case rogue::query::LootSourceKind::Creature:
+    return "creature";
+  case rogue::query::LootSourceKind::Other:
+    break;
+  }
+  return "other";
+}
+
+/// Names with their summaries, the highest mean first
+template <typename K, typename NameFn>
+std::vector<std::pair<std::string, rogue::query::CountSummary>>
+sortByMean(const std::map<K, rogue::query::CountSummary> &Summaries,
+           NameFn Name) {
+  std::vector<std::pair<std::string, rogue::query::CountSummary>> Sorted;
+  for (const auto &[Key, Summary] : Summaries) {
+    Sorted.emplace_back(Name(Key), Summary);
+  }
+  std::stable_sort(Sorted.begin(), Sorted.end(),
+                   [](const auto &Lhs, const auto &Rhs) {
+                     return Lhs.second.Mean > Rhs.second.Mean;
+                   });
+  return Sorted;
+}
+
+void printSummaryRows(
+    const char *Title,
+    const std::vector<std::pair<std::string, rogue::query::CountSummary>>
+        &Rows) {
+  std::cout << "  " << std::left << std::setw(34) << Title << std::right
+            << std::setw(8) << "Mean" << std::setw(6) << "Min" << std::setw(6)
+            << "Max" << "\n";
+  if (Rows.empty()) {
+    std::cout << "    none\n";
+  }
+  for (const auto &[Name, Summary] : Rows) {
+    std::cout << "    " << std::left << std::setw(32) << Name << std::right
+              << std::fixed << std::setprecision(2) << std::setw(8)
+              << Summary.Mean << std::setw(6) << Summary.Min << std::setw(6)
+              << Summary.Max << "\n";
+  }
+}
+
+void printSurveySummary(const GameData &Data,
+                        const rogue::query::SurveySummary &Summary) {
+  auto ItemName = [&Data](rogue::ItemProtoId Id) {
+    return Data.ItemDb.getItemProto(Id).Name;
+  };
+  for (const auto Kind : {rogue::query::LootSourceKind::Container,
+                          rogue::query::LootSourceKind::Creature}) {
+    std::map<std::string, rogue::query::CountSummary> OfKind;
+    for (const auto &[Name, Count] : Summary.Entities) {
+      if (Summary.Kinds.at(Name) == Kind) {
+        OfKind[Name] = Count;
+      }
+    }
+    printSummaryRows(Kind == rogue::query::LootSourceKind::Container
+                         ? "Containers, opened"
+                         : "Creatures and breakables, killed",
+                     sortByMean(OfKind, [](const auto &N) { return N; }));
+  }
+  printSummaryRows("Items in containers",
+                   sortByMean(Summary.ContainerItems, ItemName));
+  printSummaryRows("Items left by the killed",
+                   sortByMean(Summary.CreatureItems, ItemName));
+  if (!Summary.Spawners.empty()) {
+    std::cout << "  Spawners, what they spawn is not counted:\n";
+    for (const auto &[Spawner, Spawned] : Summary.Spawners) {
+      std::cout << "    " << Spawner << " ->";
+      for (const auto &Name : Spawned) {
+        std::cout << " " << Name;
+      }
+      std::cout << "\n";
+    }
+  }
+}
+
+void writeSurveySummaryJson(JsonWriter &Writer, const GameData &Data,
+                            const rogue::query::SurveySummary &Summary) {
+  auto WriteCount = [&Writer](const rogue::query::CountSummary &Count) {
+    Writer.Key("mean");
+    Writer.Double(Count.Mean);
+    Writer.Key("min");
+    Writer.Uint(Count.Min);
+    Writer.Key("max");
+    Writer.Uint(Count.Max);
+  };
+  auto WriteItems = [&](const char *Key,
+                        const std::map<rogue::ItemProtoId,
+                                       rogue::query::CountSummary> &Items) {
+    Writer.Key(Key);
+    Writer.StartArray();
+    for (const auto &[Id, Count] : Items) {
+      Writer.StartObject();
+      writeString(Writer, "name", Data.ItemDb.getItemProto(Id).Name);
+      WriteCount(Count);
+      Writer.EndObject();
+    }
+    Writer.EndArray();
+  };
+  Writer.StartObject();
+  Writer.Key("entities");
+  Writer.StartArray();
+  for (const auto &[Name, Count] : Summary.Entities) {
+    Writer.StartObject();
+    writeString(Writer, "name", Name);
+    writeString(Writer, "kind", getKindName(Summary.Kinds.at(Name)));
+    WriteCount(Count);
+    Writer.EndObject();
+  }
+  Writer.EndArray();
+  WriteItems("container_items", Summary.ContainerItems);
+  WriteItems("creature_items", Summary.CreatureItems);
+  Writer.Key("spawners");
+  Writer.StartArray();
+  for (const auto &[Spawner, Spawned] : Summary.Spawners) {
+    Writer.StartObject();
+    writeString(Writer, "name", Spawner);
+    Writer.Key("spawns");
+    Writer.StartArray();
+    for (const auto &Name : Spawned) {
+      Writer.String(Name.c_str());
+    }
+    Writer.EndArray();
+    Writer.EndObject();
+  }
+  Writer.EndArray();
+  Writer.EndObject();
+}
+
+constexpr const char *SurveyAssumption =
+    "Every creature and breakable is killed. Entities spawned during play, "
+    "e.g. hatchlings, and their loot are not counted.";
+
+int runFloors(GameData &Data, const std::vector<std::string> &Positional,
+              unsigned Seed, bool Json) {
+  expectArguments(Positional, 1, 2);
+  const auto &DungeonId = Positional.at(1);
+  const auto Runs = getCount(Positional, 2, 100);
+  rogue::EventHub Hub;
+  rogue::CraftingHandler Crafter(Data.ItemDb);
+  const rogue::GameContext Ctx{Hub,          Data.ItemDb,     Data.EntityDb,
+                               Data.LevelDb, Data.CraftingDb, Crafter};
+  // A generated floor that fails is generated again, as in the game, and the
+  // failed map is written to std::cerr; count the retries instead
+  std::stringstream GeneratorLog;
+  auto *const CerrBuf = std::cerr.rdbuf(GeneratorLog.rdbuf());
+  std::optional<rogue::query::DungeonSurvey> SurveyOrNone;
+  try {
+    // The level configs are checked against the schemas in "schemas" of the
+    // directory given to the loader
+    SurveyOrNone = rogue::query::surveyDungeon(
+        Ctx, Data.Paths.SchemaDir.parent_path(), DungeonId, Runs, Seed);
+  } catch (...) {
+    std::cerr.rdbuf(CerrBuf);
+    throw;
+  }
+  std::cerr.rdbuf(CerrBuf);
+  const auto &Survey = *SurveyOrNone;
+  unsigned Retries = 0;
+  for (std::string Line; std::getline(GeneratorLog, Line);) {
+    Retries += Line.rfind("Retries: ", 0) == 0 ? 1 : 0;
+  }
+
+  if (!Json) {
+    std::cout << Data.LevelDb.getDungeon(DungeonId).DisplayName << " ("
+              << DungeonId << "): " << Runs << " runs, first seed " << Seed
+              << "\n"
+              << SurveyAssumption << "\n";
+    if (Retries > 0) {
+      std::cout << Retries << " generated floors failed and were generated "
+                << "again, as the game does\n";
+    }
+    for (std::size_t Floor = 0; Floor < Survey.Floors.size(); ++Floor) {
+      std::cout << "\nFloor " << Floor + 1 << " of " << Survey.Floors.size()
+                << "\n";
+      printSurveySummary(Data, Survey.Floors.at(Floor));
+    }
+    if (Survey.Floors.size() > 1) {
+      std::cout << "\nWhole run\n";
+      printSurveySummary(Data, Survey.Run);
+    }
+    return 0;
+  }
+
+  rapidjson::OStreamWrapper OSW(std::cout);
+  JsonWriter Writer(OSW);
+  Writer.StartObject();
+  writeString(Writer, "dungeon", DungeonId);
+  Writer.Key("runs");
+  Writer.Uint(Runs);
+  Writer.Key("first_seed");
+  Writer.Uint(Seed);
+  writeString(Writer, "assumption", SurveyAssumption);
+  Writer.Key("floor_retries");
+  Writer.Uint(Retries);
+  Writer.Key("floors");
+  Writer.StartArray();
+  for (const auto &Floor : Survey.Floors) {
+    writeSurveySummaryJson(Writer, Data, Floor);
+  }
+  Writer.EndArray();
+  Writer.Key("run");
+  writeSurveySummaryJson(Writer, Data, Survey.Run);
+  Writer.EndObject();
+  std::cout << std::endl;
+  return 0;
+}
+
 int wrappedMain(int Argc, char *Argv[]) {
   Arguments Args;
   try {
@@ -667,7 +889,7 @@ int wrappedMain(int Argc, char *Argv[]) {
   if (!Args.Data.DataDir && !Args.Data.hasOverrides()) {
     Args.Data.DataDir = getDefaultDataDir(Argv[0]);
   }
-  const GameData Data(rogue::query::resolveDataPaths(Args.Data));
+  GameData Data(rogue::query::resolveDataPaths(Args.Data));
 
   const auto Seed =
       Args.Seed ? *Args.Seed : static_cast<unsigned>(std::time(nullptr));
@@ -700,6 +922,9 @@ int wrappedMain(int Argc, char *Argv[]) {
     }
     if (Command == "sources") {
       return runSources(Data, Args.Positional, Seed, Args.Json);
+    }
+    if (Command == "floors") {
+      return runFloors(Data, Args.Positional, Seed, Args.Json);
     }
     throw UsageError("unknown command: " + Command);
   } catch (const UsageError &E) {

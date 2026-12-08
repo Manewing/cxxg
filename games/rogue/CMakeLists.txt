@@ -137,6 +137,7 @@ set(SOURCE_FILES
   src/Serialization.cpp
   src/Parser.cpp
   src/Query/DataPaths.cpp
+  src/Query/FloorSurvey.cpp
   src/Query/GameData.cpp
   src/Query/LootSources.cpp
   src/Query/LootStatistics.cpp
