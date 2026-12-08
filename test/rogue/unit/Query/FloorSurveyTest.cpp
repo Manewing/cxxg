@@ -16,8 +16,8 @@ using rogue::query::CountSummary;
 using rogue::query::FloorCounts;
 using rogue::query::LootSourceKind;
 
-/// A floor with chests, rats and a door; a chest holds a helmet, a rat drops
-/// a sword and keeps its equipped helmet
+/// A floor with chests, rats, trees and a door; a chest holds a helmet, a rat
+/// drops a sword and keeps its equipped helmet, a tree drops a helmet
 class FloorSurveyTest : public ::testing::Test {
 public:
   void SetUp() override {
@@ -28,11 +28,15 @@ public:
     ItemDb.addLootTable("rat").reset(0, {{Helmet, -1}, {Sword, -1}});
 
     add("chest", {{"inventory", inventory("chest")}});
+    ItemDb.addLootTable("tree").reset(0, {{Helmet, -1}});
     add("rat",
         {{"inventory", inventory("rat")},
+         {"attack_ai", std::make_shared<rogue::AttackAICompAssembler>()},
          {"health", std::make_shared<rogue::HealthCompAssembler>()},
          {"equipment", std::make_shared<rogue::EquipmentCompAssembler>()},
          {"auto_equip", std::make_shared<rogue::AutoEquipAssembler>()}});
+    add("tree", {{"inventory", inventory("tree")},
+                 {"health", std::make_shared<rogue::HealthCompAssembler>()}});
     add("door", {});
     add("grave", {{"spawn_entity_post_interaction",
                    std::make_shared<rogue::SpawnEntityPostInteractionAssembler>(
@@ -84,7 +88,42 @@ TEST_F(FloorSurveyTest, CountsEntitiesAndTheItemsTheyLeave) {
   // The sword cannot be equipped, the helmet stays on the rat
   EXPECT_EQ(Counts.CreatureItems,
             (std::map<ItemProtoId, unsigned>{{Items.Sword.ItemId, 2}}));
+  EXPECT_TRUE(Counts.BreakableItems.empty());
   EXPECT_TRUE(Counts.Spawners.empty());
+}
+
+TEST_F(FloorSurveyTest, EntityWithHealthButNoAIIsABreakable) {
+  rogue::Level L(0, {5, 5});
+  spawn(L, "tree");
+  spawn(L, "tree");
+  const auto Counts = rogue::query::countFloor(L, EntityDb);
+  EXPECT_EQ(Counts.Kinds, (std::map<std::string, LootSourceKind>{
+                              {"tree", LootSourceKind::Breakable}}));
+  EXPECT_EQ(Counts.BreakableItems,
+            (std::map<ItemProtoId, unsigned>{{Items.HelmetA.ItemId, 2}}));
+  EXPECT_TRUE(Counts.CreatureItems.empty());
+}
+
+TEST_F(FloorSurveyTest, AnyAIMakesACreature) {
+  // A turret only attacks, a fairy only wanders
+  rogue::Level L(0, {5, 5});
+  add("turret",
+      {{"health", std::make_shared<rogue::HealthCompAssembler>()},
+       {"attack_ai", std::make_shared<rogue::AttackAICompAssembler>()}});
+  add("seeker",
+      {{"health", std::make_shared<rogue::HealthCompAssembler>()},
+       {"search_ai", std::make_shared<rogue::SearchAICompAssembler>()}});
+  add("fairy",
+      {{"health", std::make_shared<rogue::HealthCompAssembler>()},
+       {"wander_ai", std::make_shared<rogue::WanderAICompAssembler>()}});
+  spawn(L, "turret");
+  spawn(L, "seeker");
+  spawn(L, "fairy");
+  const auto Counts = rogue::query::countFloor(L, EntityDb);
+  EXPECT_EQ(Counts.Kinds, (std::map<std::string, LootSourceKind>{
+                              {"turret", LootSourceKind::Creature},
+                              {"seeker", LootSourceKind::Creature},
+                              {"fairy", LootSourceKind::Creature}}));
 }
 
 TEST_F(FloorSurveyTest, SpawnersAreListedWithWhatTheySpawn) {
@@ -142,6 +181,7 @@ TEST(FloorSurveySummaryTest, AddingFloorsAddsTheirCounts) {
   Floor1.Spawners = {{"grave", {"ghost"}}};
   Floor2.Entities = {{"chest", 1}, {"rat", 3}};
   Floor2.CreatureItems = {{ItemProtoId(1), 2}};
+  Floor2.BreakableItems = {{ItemProtoId(2), 5}};
   Floor2.Spawners = {{"nest", {"spider"}}};
   Run += Floor1;
   Run += Floor2;
@@ -149,6 +189,8 @@ TEST(FloorSurveySummaryTest, AddingFloorsAddsTheirCounts) {
             (std::map<std::string, unsigned>{{"chest", 3}, {"rat", 3}}));
   EXPECT_EQ(Run.CreatureItems,
             (std::map<ItemProtoId, unsigned>{{ItemProtoId(1), 3}}));
+  EXPECT_EQ(Run.BreakableItems,
+            (std::map<ItemProtoId, unsigned>{{ItemProtoId(2), 5}}));
   EXPECT_EQ(Run.Spawners, (std::map<std::string, std::set<std::string>>{
                               {"grave", {"ghost"}}, {"nest", {"spider"}}}));
 }
@@ -170,9 +212,22 @@ TEST(FloorSurveySummaryTest, ItemsPerRunAddContainersAndCreatures) {
   Run.ContainerItems = {{ItemProtoId(1), {1.5, 0, 3}},
                         {ItemProtoId(2), {0.25, 0, 1}}};
   Run.CreatureItems = {{ItemProtoId(1), {2.0, 1, 3}}};
-  EXPECT_EQ(rogue::query::getItemsPerRun(Run),
+  Run.BreakableItems = {{ItemProtoId(1), {10.0, 5, 15}},
+                        {ItemProtoId(3), {4.0, 0, 8}}};
+  EXPECT_EQ(rogue::query::getItemsPerRun(Run, false),
             (std::map<ItemProtoId, double>{{ItemProtoId(1), 3.5},
                                            {ItemProtoId(2), 0.25}}));
+}
+
+TEST(FloorSurveySummaryTest, ItemsPerRunWithBreakablesAddTheirItems) {
+  rogue::query::SurveySummary Run;
+  Run.ContainerItems = {{ItemProtoId(1), {1.5, 0, 3}}};
+  Run.CreatureItems = {{ItemProtoId(1), {2.0, 1, 3}}};
+  Run.BreakableItems = {{ItemProtoId(1), {10.0, 5, 15}},
+                        {ItemProtoId(3), {4.0, 0, 8}}};
+  EXPECT_EQ(rogue::query::getItemsPerRun(Run, true),
+            (std::map<ItemProtoId, double>{{ItemProtoId(1), 13.5},
+                                           {ItemProtoId(3), 4.0}}));
 }
 
 } // namespace

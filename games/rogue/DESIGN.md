@@ -267,8 +267,12 @@ ticks, not player actions; see "Turns and ticks".
   and counts the containers, creatures and the items they leave, per floor
   and per run. Loot is rolled when an entity is created, so the generated
   floors hold the real items.
-- The survey assumes every creature and breakable is killed, as a player who
-  clears the dungeon does. Entities spawned during play (hatchlings from a
+- The survey assumes every creature is killed, as a player who clears the
+  dungeon does. Breakables are counted apart: an entity with health but no
+  AI (`attack_ai`, `search_ai`, `wander_ai`), like a tree, rubble or a
+  cocoon. A player breaks only some of them, and the groves hold hundreds of
+  trees, so `rogue_query recipe` leaves their items out of a run's yield
+  unless `--breakables` asks for them. Entities spawned during play (hatchlings from a
   cocoon, a ghost from remains) and their loot are not counted, though they
   can be farmed; the survey lists their spawners. The tools back up a
   feeling from play testing with numbers, they need not be exact.

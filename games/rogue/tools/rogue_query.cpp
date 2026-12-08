@@ -48,6 +48,8 @@ struct Arguments {
   /// Dropped items that recipe crafts all the same
   std::vector<std::string> Craft;
   bool CraftAll = false;
+  /// recipe counts the items of breakables in a run's yield
+  bool Breakables = false;
   /// The command and its arguments
   std::vector<std::string> Positional;
 };
@@ -74,8 +76,8 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "                         (default 1000 rolls per source)\n"
       << "  floors <dungeon> [runs] Generates the dungeon's floors <runs>\n"
       << "                         times (default 100) and counts containers,\n"
-      << "                         creatures and their items per floor and\n"
-      << "                         per run, every creature killed\n"
+      << "                         creatures, breakables and their items per\n"
+      << "                         floor and per run, every creature killed\n"
       << "  recipe <name> [runs]   What crafting the recipe takes, down to "
          "the\n"
       << "                         materials, and how many runs of each\n"
@@ -92,6 +94,8 @@ void printUsage(std::ostream &Out, const char *PrgName) {
       << "  --seed <value>         Seed of the random generator\n"
       << "  --craft <item>         recipe: craft the item, though it drops\n"
       << "  --craft-all            recipe: craft every item a recipe makes\n"
+      << "  --breakables           recipe: count what trees, rubble and\n"
+      << "                         cocoons leave, every one broken\n"
       << "  --json                 Prints JSON instead of text\n"
       << "  -h, --help             Prints this help\n"
       << "\n"
@@ -129,6 +133,8 @@ Arguments parseArguments(int Argc, char *Argv[]) {
       Args.Craft.push_back(Value());
     } else if (Arg == "--craft-all") {
       Args.CraftAll = true;
+    } else if (Arg == "--breakables") {
+      Args.Breakables = true;
     } else if (Arg == "--seed") {
       Args.Seed = static_cast<unsigned>(std::stoul(Value()));
     } else if (Arg.size() > 1 && Arg[0] == '-') {
@@ -690,6 +696,8 @@ const char *getKindName(rogue::query::LootSourceKind Kind) {
     return "container";
   case rogue::query::LootSourceKind::Creature:
     return "creature";
+  case rogue::query::LootSourceKind::Breakable:
+    return "breakable";
   case rogue::query::LootSourceKind::Other:
     break;
   }
@@ -735,23 +743,26 @@ void printSurveySummary(const GameData &Data,
   auto ItemName = [&Data](rogue::ItemProtoId Id) {
     return Data.ItemDb.getItemProto(Id).Name;
   };
-  for (const auto Kind : {rogue::query::LootSourceKind::Container,
-                          rogue::query::LootSourceKind::Creature}) {
+  using Kind = rogue::query::LootSourceKind;
+  for (const auto &[K, Title] :
+       {std::make_pair(Kind::Container, "Containers, opened"),
+        std::make_pair(Kind::Creature, "Creatures, killed"),
+        std::make_pair(Kind::Breakable, "Breakables, broken")}) {
     std::map<std::string, rogue::query::CountSummary> OfKind;
     for (const auto &[Name, Count] : Summary.Entities) {
-      if (Summary.Kinds.at(Name) == Kind) {
+      if (Summary.Kinds.at(Name) == K) {
         OfKind[Name] = Count;
       }
     }
-    printSummaryRows(Kind == rogue::query::LootSourceKind::Container
-                         ? "Containers, opened"
-                         : "Creatures and breakables, killed",
+    printSummaryRows(Title,
                      sortByMean(OfKind, [](const auto &N) { return N; }));
   }
   printSummaryRows("Items in containers",
                    sortByMean(Summary.ContainerItems, ItemName));
   printSummaryRows("Items left by the killed",
                    sortByMean(Summary.CreatureItems, ItemName));
+  printSummaryRows("Items left by the broken",
+                   sortByMean(Summary.BreakableItems, ItemName));
   if (!Summary.Spawners.empty()) {
     std::cout << "  Spawners, what they spawn is not counted:\n";
     for (const auto &[Spawner, Spawned] : Summary.Spawners) {
@@ -800,6 +811,7 @@ void writeSurveySummaryJson(JsonWriter &Writer, const GameData &Data,
   Writer.EndArray();
   WriteItems("container_items", Summary.ContainerItems);
   WriteItems("creature_items", Summary.CreatureItems);
+  WriteItems("breakable_items", Summary.BreakableItems);
   Writer.Key("spawners");
   Writer.StartArray();
   for (const auto &[Spawner, Spawned] : Summary.Spawners) {
@@ -818,8 +830,10 @@ void writeSurveySummaryJson(JsonWriter &Writer, const GameData &Data,
 }
 
 constexpr const char *SurveyAssumption =
-    "Every creature and breakable is killed. Entities spawned during play, "
-    "e.g. hatchlings, and their loot are not counted.";
+    "Every container is opened and every creature killed. Breakables (health "
+    "but no AI: trees, rubble, cocoons) are counted apart, every one broken. "
+    "Entities spawned during play, e.g. hatchlings, and their loot are not "
+    "counted.";
 
 /// Surveys dungeons with the game's level generator
 class Surveyor {
@@ -945,8 +959,8 @@ int runRecipe(GameData &Data, const Arguments &Args, unsigned Seed) {
   Surveyor Surv(Data);
   std::map<std::string, std::map<rogue::ItemProtoId, double>> PerRun;
   for (const auto &[DungeonId, Info] : Data.LevelDb.getDungeons()) {
-    PerRun[DungeonId] =
-        rogue::query::getItemsPerRun(Surv.survey(DungeonId, Runs, Seed).Run);
+    PerRun[DungeonId] = rogue::query::getItemsPerRun(
+        Surv.survey(DungeonId, Runs, Seed).Run, Args.Breakables);
   }
   auto GetPerRun = [&PerRun](const std::string &Dungeon,
                              rogue::ItemProtoId Id) {
@@ -983,7 +997,11 @@ int runRecipe(GameData &Data, const Arguments &Args, unsigned Seed) {
   if (!Json) {
     std::cout << RecipeName << ": crafted once, " << Runs
               << " runs of each dungeon, first seed " << Seed << "\n"
-              << SurveyAssumption << "\n";
+              << SurveyAssumption << "\n"
+              << (Args.Breakables
+                      ? "The yields count the breakables.\n"
+                      : "The yields leave out the breakables, --breakables "
+                        "counts them.\n");
     printRetries(Surv.getRetries());
     std::cout << "\nCrafts\n";
     for (const auto &[Id, Count] : Cost.Crafts) {
@@ -1054,6 +1072,8 @@ int runRecipe(GameData &Data, const Arguments &Args, unsigned Seed) {
   Writer.Key("first_seed");
   Writer.Uint(Seed);
   writeString(Writer, "assumption", SurveyAssumption);
+  Writer.Key("breakables");
+  Writer.Bool(Args.Breakables);
   Writer.Key("floor_retries");
   Writer.Uint(Surv.getRetries());
   Writer.Key("crafts");

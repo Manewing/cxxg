@@ -84,4 +84,18 @@ TEST_F(QueryFloorSurveyTest, RunIsTheSumOfItsFloors) {
             std::set<std::string>{"arachnoth_hatchling"});
 }
 
+TEST_F(QueryFloorSurveyTest, TreesAndCocoonsAreBreakablesSpidersCreatures) {
+  using rogue::query::LootSourceKind;
+  const auto Brood = survey("arachnoth_brood", 1, 5);
+  EXPECT_EQ(Brood.Run.Kinds.at("silk_cocoon"), LootSourceKind::Breakable);
+  EXPECT_EQ(Brood.Run.Kinds.at("large_silk_cocoon"), LootSourceKind::Breakable);
+  EXPECT_EQ(Brood.Run.Kinds.at("arachnoth_broodguard"),
+            LootSourceKind::Creature);
+  const auto Grove = survey("grove_heart", 1, 5);
+  EXPECT_EQ(Grove.Run.Kinds.at("pine_tree"), LootSourceKind::Breakable);
+  EXPECT_EQ(Grove.Run.Kinds.at("grove_guardian"), LootSourceKind::Creature);
+  // The trees' logs are counted apart from what the creatures drop
+  EXPECT_FALSE(Grove.Run.BreakableItems.empty());
+}
+
 } // namespace

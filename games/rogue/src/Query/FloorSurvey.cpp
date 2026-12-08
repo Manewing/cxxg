@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <rogue/Components/AI.h>
 #include <rogue/Components/Items.h>
 #include <rogue/Components/Stats.h>
 #include <rogue/Context.h>
@@ -83,6 +84,7 @@ FloorCounts &FloorCounts::operator+=(const FloorCounts &Other) {
   Kinds.insert(Other.Kinds.begin(), Other.Kinds.end());
   addCounts(ContainerItems, Other.ContainerItems);
   addCounts(CreatureItems, Other.CreatureItems);
+  addCounts(BreakableItems, Other.BreakableItems);
   for (const auto &[Spawner, Spawned] : Other.Spawners) {
     Spawners[Spawner].insert(Spawned.begin(), Spawned.end());
   }
@@ -110,8 +112,13 @@ FloorCounts countFloor(Level &L, const EntityDatabase &EntityDb) {
         addItems(Counts.ContainerItems, IC->Inv);
       }
     } else if (L.Reg.all_of<HealthComp>(Entity)) {
-      Kind = LootSourceKind::Creature;
-      addItems(Counts.CreatureItems, takeDropInventory(L.Reg, Entity));
+      // Trees, rubble and cocoons have health but do not act; the player
+      // breaks some of them, so their items are counted apart
+      const bool Acts =
+          L.Reg.any_of<AttackAIComp, SearchAIComp, WanderAIComp>(Entity);
+      Kind = Acts ? LootSourceKind::Creature : LootSourceKind::Breakable;
+      addItems(Acts ? Counts.CreatureItems : Counts.BreakableItems,
+               takeDropInventory(L.Reg, Entity));
     }
     Counts.Kinds[Info.Name] = Kind;
   }
@@ -124,6 +131,7 @@ SurveySummary summarize(const std::vector<FloorCounts> &Runs) {
   Summary.Entities = summarizeKey(Runs, &FloorCounts::Entities);
   Summary.ContainerItems = summarizeKey(Runs, &FloorCounts::ContainerItems);
   Summary.CreatureItems = summarizeKey(Runs, &FloorCounts::CreatureItems);
+  Summary.BreakableItems = summarizeKey(Runs, &FloorCounts::BreakableItems);
   for (const auto &Run : Runs) {
     Summary.Kinds.insert(Run.Kinds.begin(), Run.Kinds.end());
     for (const auto &[Spawner, Spawned] : Run.Spawners) {
@@ -133,9 +141,14 @@ SurveySummary summarize(const std::vector<FloorCounts> &Runs) {
   return Summary;
 }
 
-std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run) {
+std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run,
+                                             bool WithBreakables) {
   std::map<ItemProtoId, double> Items;
-  for (const auto *Source : {&Run.ContainerItems, &Run.CreatureItems}) {
+  for (const auto *Source :
+       {&Run.ContainerItems, &Run.CreatureItems, &Run.BreakableItems}) {
+    if (Source == &Run.BreakableItems && !WithBreakables) {
+      continue;
+    }
     for (const auto &[Id, Count] : *Source) {
       Items[Id] += Count.Mean;
     }

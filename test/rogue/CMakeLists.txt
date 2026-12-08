@@ -268,7 +268,8 @@ add_cxxg_test(
 # The JSON output parses, scripts and the loot viewer read it
 foreach(QUERY "items" "item;Blueberry" "tables" "loot;common_chest;100"
         "entity;common_vase;10" "users;common_crafting" "sources;Blueberry;10"
-        "floors;arachnoth_brood;3" "recipe;Iron Sword;1")
+        "floors;arachnoth_brood;3" "recipe;Iron Sword;1"
+        "recipe;Iron Sword;1;--breakables")
   string(REPLACE ";" "_" QUERY_NAME "${QUERY}")
   add_cxxg_test(
     NAME rogue_query_json_${QUERY_NAME}

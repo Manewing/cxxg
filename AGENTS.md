@@ -103,7 +103,8 @@ windows in `.../UI/`.
   is not dropped.
 - What a run yields: `rogue_query floors <dungeon> [runs]` generates the
   dungeon's floors and counts containers, creatures and their items per floor
-  and per run, every creature killed. Spawned creatures are not counted.
+  and per run, every creature killed. Breakables (trees, rubble, cocoons:
+  health but no AI) are counted apart. Spawned creatures are not counted.
 - What an item costs: `rogue_query recipe <name> [runs]` expands a recipe
   down to the materials and gives the runs of each dungeon that gather them.
 - Use `.venv/bin/python` for scripts, it has `yaml` and the other packages.

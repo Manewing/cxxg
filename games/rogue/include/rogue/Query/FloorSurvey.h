@@ -21,9 +21,12 @@ namespace rogue::query {
 enum class LootSourceKind {
   /// Opened, e.g. a chest or a vase (it has a LootInteractComp)
   Container,
-  /// Killed or broken, e.g. a rat or a silk cocoon (it has health); it leaves
-  /// what it drops on death
+  /// Killed, e.g. a rat: it has health and an AI that attacks, searches or
+  /// wanders; it leaves what it drops on death
   Creature,
+  /// Broken, e.g. a tree, rubble or a silk cocoon: it has health but no AI.
+  /// It leaves what it drops like a creature, but a player breaks only some.
+  Breakable,
   /// Neither, e.g. a door
   Other
 };
@@ -41,6 +44,8 @@ struct FloorCounts {
   std::map<ItemProtoId, unsigned> ContainerItems;
   /// Items the creatures drop when killed, every creature killed
   std::map<ItemProtoId, unsigned> CreatureItems;
+  /// Items the breakables drop, every breakable broken
+  std::map<ItemProtoId, unsigned> BreakableItems;
   /// Templates on the floor that spawn entities during play, with what they
   /// spawn; neither those entities nor their loot are counted
   std::map<std::string, std::set<std::string>> Spawners;
@@ -66,6 +71,7 @@ struct SurveySummary {
   std::map<std::string, LootSourceKind> Kinds;
   std::map<ItemProtoId, CountSummary> ContainerItems;
   std::map<ItemProtoId, CountSummary> CreatureItems;
+  std::map<ItemProtoId, CountSummary> BreakableItems;
   std::map<std::string, std::set<std::string>> Spawners;
 };
 
@@ -73,8 +79,10 @@ struct SurveySummary {
 /// item counts as zero of it
 SurveySummary summarize(const std::vector<FloorCounts> &Runs);
 
-/// Average count of each item per run, from containers and creatures
-std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run);
+/// Average count of each item per run, from containers and creatures, and
+/// from breakables if \p WithBreakables
+std::map<ItemProtoId, double> getItemsPerRun(const SurveySummary &Run,
+                                             bool WithBreakables);
 
 /// A dungeon generated over many runs
 struct DungeonSurvey {
