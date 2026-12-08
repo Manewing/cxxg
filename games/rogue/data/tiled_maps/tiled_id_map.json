@@ -688,5 +688,14 @@
     {
         "key": "final_gate",
         "tile_type": "entity"
+    },
+    {
+        "key": "ground_forge_molten_channel",
+        "tile": {
+            "bg_color": "#2a1006",
+            "char": "~",
+            "color": "#e0702a"
+        },
+        "tile_type": "tile"
     }
 ]

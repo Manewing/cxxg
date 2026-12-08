@@ -168,7 +168,7 @@
     "char": "\"",
     "color": "#5fd0ff"
   },
-  "wall_forge_molten_channel": {
+  "ground_forge_molten_channel": {
     "char": "~",
     "color": "#e0702a",
     "bg_color": "#2a1006"

@@ -103,6 +103,28 @@ TEST_F(RuneForgeFloorTest, HeartHoldsTheGolemItsGuardsAndABench) {
   EXPECT_EQ(Heart->Map.getSize(), ymir::Size2d<int>(48, 14));
 }
 
+TEST_F(RuneForgeFloorTest, HeartsMoltenChannelIsFloorThatCanBeCrossed) {
+  // The channel is drawn as glowing ground; it looks like floor, so it must
+  // neither block the way nor the view
+  const auto Heart = generate("forge_heart.json", 0);
+  std::vector<ymir::Point2d<int>> Channel;
+  std::vector<ymir::Point2d<int>> Blocking;
+  for (std::size_t Layer = 0; Layer < rogue::Level::LayerNames.size();
+       ++Layer) {
+    Heart->Map.get(Layer).forEach([&](auto Pos, const rogue::Tile &T) {
+      if (T.kind() != '~') {
+        return;
+      }
+      Channel.push_back(Pos);
+      if (Heart->isBodyBlocked(Pos) || Heart->isLOSBlocked(Pos)) {
+        Blocking.push_back(Pos);
+      }
+    });
+  }
+  EXPECT_FALSE(Channel.empty());
+  EXPECT_EQ(Blocking, std::vector<ymir::Point2d<int>>{});
+}
+
 TEST_F(RuneForgeFloorTest, ForgeIsTwoLevelsOfHallsAndThenTheHeart) {
   for (int LevelId = 0; LevelId < 2; ++LevelId) {
     const auto Halls = generate("l1.json", 0, LevelId);
