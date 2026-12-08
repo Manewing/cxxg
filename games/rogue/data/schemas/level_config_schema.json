@@ -47,7 +47,7 @@
             "properties": {
               "end": {
                 "type": "integer",
-                "description": "The floor at which the level starts"
+                "description": "The last floor this level config covers, inclusive; the first config covers the floors from 0, each next one the floors after the previous end"
               },
               "config": {
                 "type": "string",
